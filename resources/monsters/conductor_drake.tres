@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_pru4e"]
+[ext_resource type="Resource" path="res://resources/monsters/lightning_rod_dragon.tres" id="2_y1pqt"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_j6vxx"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_dye8h"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_3nm2p"]
+
+[sub_resource type="Resource" id="Resource_to6b8"]
+script = ExtResource("1_pru4e")
+display_name = "Iron claw"
+
+[sub_resource type="Resource" id="Resource_g360e"]
+script = ExtResource("3_j6vxx")
+display_name = "Lightning Rod"
+description = "+8 Defense.
+In frontline: takes 22% less damage from enemy skills and stores it; its next skill deals that much extra."
+base_stats = Dictionary[int, float]({
+1: 8.0
+})
+preferred_row = 1
+position_effect = 19
+position_value = 22.0
+
+[sub_resource type="Resource" id="Resource_uulsl"]
+script = ExtResource("1_pru4e")
+display_name = "Static spark"
+projectile_color = Color(0.96, 0.86, 0.25, 1)
+
+[sub_resource type="Resource" id="Resource_716tt"]
+script = ExtResource("5_3nm2p")
+display_name = "Grounding Roar"
+description = "Taunts nearby enemies for 2 s and shocks them for 140% Attack."
+interval = 8.0
+target = 6
+radius = 80.0
+damage = 1.4
+taunt_seconds = 2.0
+
+[resource]
+script = ExtResource("4_dye8h")
+id = &"conductor_drake"
+display_name = "Conductor Drake"
+element = 4
+monster_class = 3
+form = 2
+next_form = ExtResource("2_y1pqt")
+summon_price = 2
+placeholder_shape = 3
+placeholder_color = Color(0.96, 0.86, 0.25, 1)
+max_hp = 1260.0
+attack = 50.0
+defense = 25.0
+speed = 50.0
+attack_speed = 0.75
+attack_range = 120.0
+passive = SubResource("Resource_g360e")
+skill = SubResource("Resource_716tt")
+melee_attack = SubResource("Resource_to6b8")
+ranged_attack = SubResource("Resource_uulsl")

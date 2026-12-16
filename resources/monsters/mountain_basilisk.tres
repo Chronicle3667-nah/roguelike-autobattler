@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_x06ba"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_7xa2i"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_mkqcw"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_3o1i0"]
+
+[sub_resource type="Resource" id="Resource_p8fp5"]
+script = ExtResource("1_x06ba")
+display_name = "Stone bite"
+
+[sub_resource type="Resource" id="Resource_v8n4c"]
+script = ExtResource("2_7xa2i")
+display_name = "Stoneskin"
+description = "+12 Defense.
+In frontline: takes 16% less damage while above 50% HP."
+base_stats = Dictionary[int, float]({
+1: 12.0
+})
+preferred_row = 1
+position_effect = 10
+position_value = 16.0
+
+[sub_resource type="Resource" id="Resource_tth8w"]
+script = ExtResource("1_x06ba")
+display_name = "Pebble spit"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_8lddf"]
+script = ExtResource("4_3o1i0")
+display_name = "Petrify Gaze"
+description = "Stuns the nearest enemy for 2 s."
+interval = 8.0
+stun_seconds = 2.0
+
+[resource]
+script = ExtResource("3_mkqcw")
+id = &"mountain_basilisk"
+display_name = "Mountain Basilisk"
+element = 3
+monster_class = 4
+form = 3
+summon_price = 3
+placeholder_shape = 4
+placeholder_color = Color(0.62, 0.46, 0.26, 1)
+max_hp = 2270.0
+attack = 91.0
+defense = 30.0
+speed = 50.0
+attack_speed = 0.7999999999999999
+attack_range = 120.0
+passive = SubResource("Resource_v8n4c")
+skill = SubResource("Resource_8lddf")
+melee_attack = SubResource("Resource_p8fp5")
+ranged_attack = SubResource("Resource_tth8w")

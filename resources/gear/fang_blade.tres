@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/claw.tres" id="1_tnadu"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="2_v60xu"]
+
+[resource]
+script = ExtResource("2_v60xu")
+id = &"fang_blade"
+display_name = "Fang Blade"
+description = "Large Attack bonus: an extra +15% Attack."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_tnadu"), ExtResource("1_tnadu")])
+stat_percent = Dictionary[int, float]({
+0: 35.0
+})

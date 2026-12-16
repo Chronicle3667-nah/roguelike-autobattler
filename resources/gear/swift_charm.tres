@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/feather.tres" id="1_2vway"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="2_0grcf"]
+
+[resource]
+script = ExtResource("2_0grcf")
+id = &"swift_charm"
+display_name = "Swift Charm"
+description = "An extra +15% attack speed."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_2vway"), ExtResource("1_2vway")])
+stat_percent = Dictionary[int, float]({
+4: 35.0
+})

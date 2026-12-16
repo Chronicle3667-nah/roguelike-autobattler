@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/claw.tres" id="1_6lupn"]
+[ext_resource type="Resource" path="res://resources/gear/lens.tres" id="2_1hqpe"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_14x6r"]
+
+[resource]
+script = ExtResource("3_14x6r")
+id = &"executioners_claw"
+display_name = "Executioner's Claw"
+description = "Attacks on enemies below 30% HP deal double damage."
+tier = 3
+recipe = Array[Resource]([ExtResource("1_6lupn"), ExtResource("1_6lupn"), ExtResource("2_1hqpe")])
+stat_percent = Dictionary[int, float]({
+0: 20.0
+})
+stat_flat = Dictionary[int, float]({
+5: 20.0
+})
+effects = Dictionary[int, float]({
+14: 100.0
+})

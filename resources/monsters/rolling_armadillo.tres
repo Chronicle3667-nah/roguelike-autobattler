@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_s7hdl"]
+[ext_resource type="Resource" path="res://resources/monsters/boulder_armadillo.tres" id="2_sokhr"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_6g4ny"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_02jfg"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_cmkma"]
+
+[sub_resource type="Resource" id="Resource_vkpeo"]
+script = ExtResource("1_s7hdl")
+display_name = "Headbutt"
+
+[sub_resource type="Resource" id="Resource_wt6sn"]
+script = ExtResource("3_6g4ny")
+display_name = "Armored Roll"
+description = "+8 Defense.
+In frontline: rolls into its first target each wave, dealing 160% Attack and stunning for 0.5 s."
+base_stats = Dictionary[int, float]({
+1: 8.0
+})
+preferred_row = 1
+position_effect = 14
+position_value = 160.0
+
+[sub_resource type="Resource" id="Resource_yehv8"]
+script = ExtResource("1_s7hdl")
+display_name = "Pebble flick"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_o3eal"]
+script = ExtResource("5_cmkma")
+display_name = "Curl Crash"
+description = "Curls up and crashes into the target for 180% Attack, then gains +15 Defense for 2 s."
+damage = 1.8
+self_buff_value = 15.0
+self_buff_seconds = 2.0
+
+[resource]
+script = ExtResource("4_02jfg")
+id = &"rolling_armadillo"
+display_name = "Rolling Armadillo"
+element = 3
+form = 2
+next_form = ExtResource("2_sokhr")
+summon_price = 2
+placeholder_shape = 1
+placeholder_color = Color(0.62, 0.46, 0.26, 1)
+max_hp = 810.0
+attack = 90.0
+speed = 75.0
+attack_speed = 1.05
+attack_range = 120.0
+passive = SubResource("Resource_wt6sn")
+skill = SubResource("Resource_o3eal")
+melee_attack = SubResource("Resource_vkpeo")
+ranged_attack = SubResource("Resource_yehv8")

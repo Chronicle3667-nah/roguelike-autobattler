@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/crystal.tres" id="1_3krt2"]
+[ext_resource type="Resource" path="res://resources/gear/heart.tres" id="2_00w71"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_gtcs3"]
+
+[resource]
+script = ExtResource("3_gtcs3")
+id = &"twin_soul_gem"
+display_name = "Twin Soul Gem"
+description = "Every 2nd skill cast repeats at 50% power."
+tier = 3
+recipe = Array[Resource]([ExtResource("1_3krt2"), ExtResource("1_3krt2"), ExtResource("2_00w71")])
+stat_percent = Dictionary[int, float]({
+6: 30.0
+})
+stat_flat = Dictionary[int, float]({
+2: 150.0
+})
+effects = Dictionary[int, float]({
+33: 50.0
+})

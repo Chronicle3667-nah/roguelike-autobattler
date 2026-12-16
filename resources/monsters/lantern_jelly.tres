@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_n80n6"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_im14b"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_rywk8"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_j841v"]
+
+[sub_resource type="Resource" id="Resource_t72ta"]
+script = ExtResource("1_n80n6")
+display_name = "Tentacle sting"
+
+[sub_resource type="Resource" id="Resource_rg537"]
+script = ExtResource("2_im14b")
+display_name = "Stinging Bloom"
+description = "+16% max HP.
+In backline: its skill also slows all hit enemies by 30% for 2 s."
+base_stats = Dictionary[int, float]({
+2: 16.0
+})
+preferred_row = 2
+position_effect = 42
+position_value = 30.0
+
+[sub_resource type="Resource" id="Resource_ocqut"]
+script = ExtResource("1_n80n6")
+display_name = "Glow bubble"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_v2g7q"]
+script = ExtResource("4_j841v")
+display_name = "Jelly Burst"
+description = "Bursts a bubble of stingers on an area for 240% Attack."
+interval = 5.0
+target = 5
+damage = 2.4
+
+[resource]
+script = ExtResource("3_rywk8")
+id = &"lantern_jelly"
+display_name = "Lantern Jelly"
+element = 1
+monster_class = 1
+form = 3
+summon_price = 3
+placeholder_color = Color(0.25, 0.52, 0.95, 1)
+max_hp = 1380.0
+attack = 156.0
+defense = 15.0
+speed = 55.0
+attack_speed = 0.85
+attack_range = 160.0
+passive = SubResource("Resource_rg537")
+skill = SubResource("Resource_v2g7q")
+melee_attack = SubResource("Resource_t72ta")
+ranged_attack = SubResource("Resource_ocqut")

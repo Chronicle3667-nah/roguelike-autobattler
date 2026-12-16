@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_thunder_mf.tres" id="1_5wl27"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_vhqw4"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_m5oup"]
+
+[sub_resource type="Resource" id="Resource_upr3j"]
+script = ExtResource("3_m5oup")
+display_name = "Thunderclap"
+description = "stuns all enemies in melee range for 2 s and deals 300% Attack."
+interval = 30.0
+target = 6
+damage = 3.0
+stun_seconds = 2.0
+
+[resource]
+script = ExtResource("2_vhqw4")
+monster = ExtResource("1_5wl27")
+team_bonus_name = "Lightning Wyrm"
+team_bonus_description = "Draconics +5% all stats."
+team_filter = 2
+team_class = 3
+team_all_stats = 5.0
+ultimate = SubResource("Resource_upr3j")

@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_gnpd2"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_q1biy"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_caeec"]
+
+[sub_resource type="Resource" id="Resource_oddvt"]
+script = ExtResource("1_gnpd2")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_xrrt4"]
+script = ExtResource("1_gnpd2")
+display_name = "Bolt"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_b6dgw"]
+script = ExtResource("3_caeec")
+display_name = "Flame Spit"
+description = "3 fireballs, 90% Attack each."
+interval = 5.0
+target = 4
+count = 3
+damage = 0.9
+
+[resource]
+script = ExtResource("2_q1biy")
+id = &"leader_fire_ranged"
+display_name = "Ignis Lynx"
+rarity = 2
+form = 2
+summon_price = 0
+summonable = false
+placeholder_shape = 1
+placeholder_color = Color(0.94, 0.52, 0.4, 1)
+max_hp = 1220.0
+attack = 138.0
+speed = 55.0
+attack_range = 160.0
+skill = SubResource("Resource_b6dgw")
+melee_attack = SubResource("Resource_oddvt")
+ranged_attack = SubResource("Resource_xrrt4")

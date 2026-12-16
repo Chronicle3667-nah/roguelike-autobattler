@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_4himj"]
+[ext_resource type="Resource" path="res://resources/monsters/blast_puffer.tres" id="2_bf61c"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_ywlw6"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_08l41"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_d4808"]
+
+[sub_resource type="Resource" id="Resource_tqfs0"]
+script = ExtResource("1_4himj")
+display_name = "Spine jab"
+
+[sub_resource type="Resource" id="Resource_mctlc"]
+script = ExtResource("3_ywlw6")
+display_name = "Volatile"
+description = "+15% max HP.
+In frontline: when it dies, explodes for 20% of its max HP to nearby enemies and burns them."
+base_stats = Dictionary[int, float]({
+2: 15.0
+})
+preferred_row = 1
+position_effect = 4
+position_value = 20.0
+
+[sub_resource type="Resource" id="Resource_8orxe"]
+script = ExtResource("1_4himj")
+display_name = "Hot bubble"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_sig0y"]
+script = ExtResource("5_d4808")
+display_name = "Puff Up"
+description = "Puffs up for 3 s: +22 Defense, and melee attackers are burned."
+interval = 8.0
+target = 14
+self_buff_value = 22.0
+self_buff_seconds = 3.0
+status = 7
+status_value = 10.0
+status_seconds = 3.0
+
+[resource]
+script = ExtResource("4_08l41")
+id = &"scorch_puffer"
+display_name = "Scorch Puffer"
+monster_class = 1
+form = 2
+next_form = ExtResource("2_bf61c")
+summon_price = 2
+placeholder_color = Color(0.92, 0.36, 0.2, 1)
+max_hp = 1260.0
+attack = 50.0
+defense = 25.0
+speed = 50.0
+attack_speed = 0.75
+attack_range = 120.0
+passive = SubResource("Resource_mctlc")
+skill = SubResource("Resource_sig0y")
+melee_attack = SubResource("Resource_tqfs0")
+ranged_attack = SubResource("Resource_8orxe")

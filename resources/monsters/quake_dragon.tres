@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_qhs4q"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_pjes0"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_77bg0"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_0igrq"]
+
+[sub_resource type="Resource" id="Resource_du72w"]
+script = ExtResource("1_qhs4q")
+display_name = "Claw"
+
+[sub_resource type="Resource" id="Resource_xdbti"]
+script = ExtResource("2_pjes0")
+display_name = "Earth Blood"
+description = "+7% all stats.
+In frontline: melee hits give a shield of 30% of damage dealt."
+base_all_stats = 7.0
+preferred_row = 1
+position_effect = 12
+position_value = 30.0
+
+[sub_resource type="Resource" id="Resource_tvdaa"]
+script = ExtResource("1_qhs4q")
+display_name = "Rock shard"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_84nse"]
+script = ExtResource("4_0igrq")
+display_name = "Tremor"
+description = "Stomps, dealing 230% Attack to nearby enemies and slowing them by 30% for 2 s."
+interval = 8.0
+target = 6
+radius = 70.0
+damage = 2.3
+slow_percent = 30.0
+slow_seconds = 2.0
+
+[resource]
+script = ExtResource("3_77bg0")
+id = &"quake_dragon"
+display_name = "Quake Dragon"
+element = 3
+monster_class = 3
+form = 3
+summon_price = 3
+placeholder_shape = 3
+placeholder_color = Color(0.62, 0.46, 0.26, 1)
+max_hp = 1940.0
+attack = 130.0
+defense = 22.0
+attack_speed = 0.9
+attack_range = 120.0
+passive = SubResource("Resource_xdbti")
+skill = SubResource("Resource_84nse")
+melee_attack = SubResource("Resource_du72w")
+ranged_attack = SubResource("Resource_tvdaa")

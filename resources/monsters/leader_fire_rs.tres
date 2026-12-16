@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_b2sa1"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_xn6xm"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_ejoho"]
+
+[sub_resource type="Resource" id="Resource_2pus7"]
+script = ExtResource("1_b2sa1")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_w0gmp"]
+script = ExtResource("1_b2sa1")
+display_name = "Bolt"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_xm0op"]
+script = ExtResource("3_ejoho")
+display_name = "Warm Glow"
+description = "heals all allies 10% max HP."
+interval = 7.0
+target = 16
+heal_max_hp = 0.1
+
+[resource]
+script = ExtResource("2_xn6xm")
+id = &"leader_fire_rs"
+display_name = "Ignis Hearth Spirit"
+rarity = 2
+form = 3
+summon_price = 0
+summonable = false
+placeholder_shape = 1
+placeholder_color = Color(0.94, 0.52, 0.4, 1)
+max_hp = 2590.0
+attack = 166.0
+defense = 20.0
+speed = 55.0
+attack_speed = 0.9
+attack_range = 150.0
+skill = SubResource("Resource_xm0op")
+melee_attack = SubResource("Resource_2pus7")
+ranged_attack = SubResource("Resource_w0gmp")

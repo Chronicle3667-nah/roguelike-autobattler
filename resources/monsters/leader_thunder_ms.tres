@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_6cu50"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_fspm6"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_skq0e"]
+
+[sub_resource type="Resource" id="Resource_fdnll"]
+script = ExtResource("1_6cu50")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_d2iv5"]
+script = ExtResource("1_6cu50")
+display_name = "Bolt"
+projectile_color = Color(0.96, 0.86, 0.25, 1)
+
+[sub_resource type="Resource" id="Resource_d4ec4"]
+script = ExtResource("3_skq0e")
+display_name = "Charge Up"
+description = "all allies' skill bars +25%."
+interval = 7.0
+target = 16
+special = 1
+special_value = 0.25
+
+[resource]
+script = ExtResource("2_fspm6")
+id = &"leader_thunder_ms"
+display_name = "Thunder Herald"
+element = 4
+monster_class = 3
+rarity = 2
+form = 3
+summon_price = 0
+summonable = false
+placeholder_shape = 3
+placeholder_color = Color(0.96999997, 0.895, 0.4375, 1)
+max_hp = 2590.0
+attack = 166.0
+defense = 20.0
+speed = 55.0
+attack_speed = 0.9
+attack_range = 150.0
+skill = SubResource("Resource_d4ec4")
+melee_attack = SubResource("Resource_fdnll")
+ranged_attack = SubResource("Resource_d2iv5")

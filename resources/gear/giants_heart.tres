@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/heart.tres" id="1_ff636"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="2_p3deo"]
+
+[resource]
+script = ExtResource("2_p3deo")
+id = &"giants_heart"
+display_name = "Giant's Heart"
+description = "An extra +15% max HP."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_ff636"), ExtResource("1_ff636")])
+stat_percent = Dictionary[int, float]({
+2: 15.0
+})
+stat_flat = Dictionary[int, float]({
+2: 300.0
+})

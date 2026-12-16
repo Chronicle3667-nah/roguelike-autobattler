@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_j1lhv"]
+[ext_resource type="Resource" path="res://resources/monsters/volt_eel.tres" id="2_k2gm1"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_tvmeg"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_wj4fa"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_fi6fl"]
+
+[sub_resource type="Resource" id="Resource_qhul8"]
+script = ExtResource("1_j1lhv")
+display_name = "Shock bite"
+
+[sub_resource type="Resource" id="Resource_osger"]
+script = ExtResource("3_tvmeg")
+display_name = "Conductive"
+description = "+8% max HP.
+In backline: skill damage chains to 1 extra enemies."
+base_stats = Dictionary[int, float]({
+2: 8.0
+})
+preferred_row = 2
+position_effect = 40
+position_value = 1.0
+
+[sub_resource type="Resource" id="Resource_m563d"]
+script = ExtResource("1_j1lhv")
+display_name = "Volt orb"
+projectile_color = Color(0.96, 0.86, 0.25, 1)
+
+[sub_resource type="Resource" id="Resource_rki2p"]
+script = ExtResource("5_fi6fl")
+display_name = "Discharge"
+description = "Releases a shock, dealing 170% Attack to the target and stunning it for 0.5 s."
+interval = 5.0
+damage = 1.7
+stun_seconds = 0.5
+
+[resource]
+script = ExtResource("4_wj4fa")
+id = &"eelet"
+display_name = "Eelet"
+element = 4
+monster_class = 1
+next_form = ExtResource("2_k2gm1")
+placeholder_color = Color(0.96, 0.86, 0.25, 1)
+max_hp = 430.0
+attack = 48.0
+defense = 5.0
+speed = 55.0
+attack_speed = 0.75
+attack_range = 160.0
+passive = SubResource("Resource_osger")
+skill = SubResource("Resource_rki2p")
+melee_attack = SubResource("Resource_qhul8")
+ranged_attack = SubResource("Resource_m563d")

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_wind_rs.tres" id="1_2ibie"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_sfno7"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_a4tf5"]
+
+[sub_resource type="Resource" id="Resource_au20y"]
+script = ExtResource("3_a4tf5")
+display_name = "Eye of the Storm"
+description = "fills every ally's skill bar instantly."
+interval = 30.0
+target = 16
+special = 1
+special_value = 1.0
+
+[resource]
+script = ExtResource("2_sfno7")
+monster = ExtResource("1_2ibie")
+team_bonus_name = "Zephyr Oracle"
+team_bonus_description = "skill bars fill 15% faster."
+team_stats = Dictionary[int, float]({
+6: 15.0
+})
+ultimate = SubResource("Resource_au20y")
+is_support = true

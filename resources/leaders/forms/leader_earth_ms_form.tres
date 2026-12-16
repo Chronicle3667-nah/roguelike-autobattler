@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_earth_ms.tres" id="1_l0bcj"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_vaorn"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_wbwql"]
+
+[sub_resource type="Resource" id="Resource_te3u2"]
+script = ExtResource("3_wbwql")
+display_name = "Bulwark"
+description = "all allies take 50% less damage for 4 s."
+interval = 30.0
+target = 16
+status = 1
+status_value = 50.0
+status_seconds = 4.0
+
+[resource]
+script = ExtResource("2_vaorn")
+monster = ExtResource("1_l0bcj")
+team_bonus_name = "Ancient Shell Sage"
+team_bonus_description = "all allies start each wave with a 10% max HP shield."
+team_effect = 7
+team_effect_value = 10.0
+ultimate = SubResource("Resource_te3u2")
+is_support = true

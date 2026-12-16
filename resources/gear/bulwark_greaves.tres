@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_blo4q"]
+[ext_resource type="Resource" path="res://resources/gear/talon.tres" id="2_irlqg"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_010hx"]
+
+[resource]
+script = ExtResource("3_010hx")
+id = &"bulwark_greaves"
+display_name = "Bulwark Greaves"
+description = "In frontline: allies next to it gain +5% Defense."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_blo4q"), ExtResource("2_irlqg")])
+stat_flat = Dictionary[int, float]({
+1: 8.0,
+3: 10.0
+})
+effects = Dictionary[int, float]({
+18: 5.0
+})

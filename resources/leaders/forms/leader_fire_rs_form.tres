@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_fire_rs.tres" id="1_x5xib"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_reot0"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_l0ci6"]
+
+[sub_resource type="Resource" id="Resource_0y47e"]
+script = ExtResource("3_l0ci6")
+display_name = "Rekindle"
+description = "revives the first ally to die this wave at 50% HP."
+interval = 30.0
+target = 14
+special = 2
+special_value = 0.5
+
+[resource]
+script = ExtResource("2_reot0")
+monster = ExtResource("1_x5xib")
+team_bonus_name = "Ignis Hearth Spirit"
+team_bonus_description = "allies heal 2% max HP per burn tick they deal."
+team_effect = 5
+team_effect_value = 2.0
+ultimate = SubResource("Resource_0y47e")
+is_support = true

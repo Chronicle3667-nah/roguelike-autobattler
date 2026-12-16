@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_j7fnj"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_14wiy"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_kp7f4"]
+
+[sub_resource type="Resource" id="Resource_tp6o2"]
+script = ExtResource("1_j7fnj")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_dkndv"]
+script = ExtResource("1_j7fnj")
+display_name = "Bolt"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_jutdb"]
+script = ExtResource("3_kp7f4")
+display_name = "Crystal Barrier"
+description = "shield all allies 12% max HP."
+interval = 7.0
+target = 16
+shield_max_hp = 0.12
+
+[resource]
+script = ExtResource("2_14wiy")
+id = &"leader_earth_rs"
+display_name = "Crystal Shell Oracle"
+element = 3
+monster_class = 4
+rarity = 2
+form = 3
+summon_price = 0
+summonable = false
+placeholder_shape = 4
+placeholder_color = Color(0.71500003, 0.595, 0.445, 1)
+max_hp = 2590.0
+attack = 166.0
+defense = 20.0
+speed = 55.0
+attack_speed = 0.9
+attack_range = 150.0
+skill = SubResource("Resource_jutdb")
+melee_attack = SubResource("Resource_tp6o2")
+ranged_attack = SubResource("Resource_dkndv")

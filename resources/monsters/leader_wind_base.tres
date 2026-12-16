@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_augr6"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_pke6w"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_vjnsi"]
+
+[sub_resource type="Resource" id="Resource_rccos"]
+script = ExtResource("1_augr6")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_mko4w"]
+script = ExtResource("1_augr6")
+display_name = "Bolt"
+projectile_color = Color(0.55, 0.9, 0.6, 1)
+
+[sub_resource type="Resource" id="Resource_ve72p"]
+script = ExtResource("3_vjnsi")
+display_name = "Gust"
+description = "knocks back the nearest enemy."
+knockback = 40.0
+
+[resource]
+script = ExtResource("2_pke6w")
+id = &"leader_wind_base"
+display_name = "Aero Chick"
+element = 2
+monster_class = 2
+rarity = 2
+summon_price = 0
+summonable = false
+placeholder_shape = 2
+placeholder_color = Color(0.6625, 0.92499995, 0.70000005, 1)
+max_hp = 800.0
+attack = 64.0
+attack_speed = 0.9
+attack_range = 140.0
+skill = SubResource("Resource_ve72p")
+melee_attack = SubResource("Resource_rccos")
+ranged_attack = SubResource("Resource_mko4w")

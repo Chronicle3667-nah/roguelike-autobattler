@@ -1,0 +1,20 @@
+﻿# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Exported game builds (shared through GitHub Releases, not committed)
+/build/
+*.exe
+*.pck
+*.zip
+
+# Godot AI addon update backups and state
+addons/.godot_ai_update/
+
+# Editor / OS clutter
+*.tmp
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

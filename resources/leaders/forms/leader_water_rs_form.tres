@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_water_rs.tres" id="1_p57jd"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_8bi11"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_xe0xd"]
+
+[sub_resource type="Resource" id="Resource_8hdur"]
+script = ExtResource("3_xe0xd")
+display_name = "Song of the Deep"
+description = "all allies heal 10% max HP per second for 4 s."
+interval = 30.0
+target = 16
+pulses = 4
+heal_max_hp = 0.1
+
+[resource]
+script = ExtResource("2_8bi11")
+monster = ExtResource("1_p57jd")
+team_bonus_name = "Songwhale Matron"
+team_bonus_description = "Water heals +20%."
+team_effect = 12
+team_effect_value = 20.0
+ultimate = SubResource("Resource_8hdur")
+is_support = true

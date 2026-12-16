@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/talon.tres" id="1_2oo5r"]
+[ext_resource type="Resource" path="res://resources/gear/claw.tres" id="2_e55f5"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_276km"]
+
+[resource]
+script = ExtResource("3_276km")
+id = &"stampede_hooves"
+display_name = "Stampede Hooves"
+description = "In frontline: every melee hit knocks the target back."
+tier = 3
+recipe = Array[Resource]([ExtResource("1_2oo5r"), ExtResource("1_2oo5r"), ExtResource("2_e55f5")])
+stat_percent = Dictionary[int, float]({
+0: 10.0
+})
+stat_flat = Dictionary[int, float]({
+3: 20.0
+})
+effects = Dictionary[int, float]({
+39: 1.0
+})

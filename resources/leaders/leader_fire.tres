@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LeaderData" format=3]
+
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_fire_base_form.tres" id="1_3u5wa"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_fire_mf_form.tres" id="2_ccd18"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_fire_melee_form.tres" id="3_ajucx"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_fire_ms_form.tres" id="4_4ov33"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_fire_rf_form.tres" id="5_fqct5"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_fire_ranged_form.tres" id="6_oak2j"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_fire_rs_form.tres" id="7_4a30o"]
+[ext_resource type="Script" path="res://scripts/resources/leader_data.gd" id="8_lbi4y"]
+
+[resource]
+script = ExtResource("8_lbi4y")
+first_evolution_goal = 15
+final_evolution_goal = 150
+id = &"fire"
+display_name = "Ignis"
+base_form = ExtResource("1_3u5wa")
+melee_form = ExtResource("3_ajucx")
+ranged_form = ExtResource("6_oak2j")
+melee_fighter_form = ExtResource("2_ccd18")
+melee_support_form = ExtResource("4_4ov33")
+ranged_fighter_form = ExtResource("5_fqct5")
+ranged_support_form = ExtResource("7_4a30o")

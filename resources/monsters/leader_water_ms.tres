@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_dmjib"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_j2q8c"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_gaoqh"]
+
+[sub_resource type="Resource" id="Resource_8kogu"]
+script = ExtResource("1_dmjib")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_jjrdw"]
+script = ExtResource("1_dmjib")
+display_name = "Bolt"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_tcdha"]
+script = ExtResource("3_gaoqh")
+display_name = "Hammer Guard"
+description = "frontline allies +20 Defense for 4 s."
+interval = 7.0
+target = 18
+buff_stat = 1
+buff_value = 20.0
+buff_seconds = 4.0
+
+[resource]
+script = ExtResource("2_j2q8c")
+id = &"leader_water_ms"
+display_name = "Hammerhead Guardian"
+element = 1
+monster_class = 1
+rarity = 2
+form = 3
+summon_price = 0
+summonable = false
+placeholder_color = Color(0.4375, 0.64, 0.9625, 1)
+max_hp = 2590.0
+attack = 166.0
+defense = 20.0
+speed = 55.0
+attack_speed = 0.9
+attack_range = 150.0
+skill = SubResource("Resource_tcdha")
+melee_attack = SubResource("Resource_8kogu")
+ranged_attack = SubResource("Resource_jjrdw")

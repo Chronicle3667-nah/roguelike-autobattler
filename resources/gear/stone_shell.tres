@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_qw2m8"]
+[ext_resource type="Resource" path="res://resources/gear/heart.tres" id="2_0i61w"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_f8uku"]
+
+[resource]
+script = ExtResource("3_f8uku")
+id = &"stone_shell"
+display_name = "Stone Shell"
+description = "Starts each wave with a shield of 20% max HP."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_qw2m8"), ExtResource("2_0i61w")])
+stat_flat = Dictionary[int, float]({
+1: 8.0,
+2: 150.0
+})
+effects = Dictionary[int, float]({
+3: 0.2
+})

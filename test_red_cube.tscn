@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://cpbdojqp5hg0d"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w7xbv"]
+albedo_color = Color(1, 0, 0, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_o8n5x"]
+
+[node name="RedCubeTest" type="Node3D" unique_id=1100779044]
+
+[node name="Cube" type="MeshInstance3D" parent="." unique_id=1588249170]
+material_override = SubResource("StandardMaterial3D_w7xbv")
+mesh = SubResource("BoxMesh_o8n5x")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1147231042]
+transform = Transform3D(0.8525245, -0.1938754, 0.48540115, 0, 0.9286646, 0.37092048, -0.52268726, -0.3162188, 0.79170936, 2, 1.6, 3)
+current = true
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=54858124]
+transform = Transform3D(0.8253356, -0.44229966, 0.3509874, 0, 0.62161, 0.7833269, -0.5646425, -0.6465076, 0.51303685, 0, 0, 0)

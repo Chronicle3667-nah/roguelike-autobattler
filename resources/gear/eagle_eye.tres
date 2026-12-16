@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/lens.tres" id="1_yv07m"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="2_8bu7d"]
+
+[resource]
+script = ExtResource("2_8bu7d")
+id = &"eagle_eye"
+display_name = "Eagle Eye"
+description = "An extra +30 px Range; ranged hits on enemies near max range deal +15% damage."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_yv07m"), ExtResource("1_yv07m")])
+stat_flat = Dictionary[int, float]({
+5: 70.0
+})
+effects = Dictionary[int, float]({
+27: 15.0
+})

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_earth_base.tres" id="1_0jm8d"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_mbxcv"]
+
+[resource]
+script = ExtResource("2_mbxcv")
+monster = ExtResource("1_0jm8d")
+team_bonus_name = "Pebble Tortoise"
+team_bonus_description = "+3 Defense."
+team_stats = Dictionary[int, float]({
+1: 3.0
+})

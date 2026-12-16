@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_1vjpk"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_e5lxj"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_japhy"]
+
+[sub_resource type="Resource" id="Resource_k6ojt"]
+script = ExtResource("1_1vjpk")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_y1q68"]
+script = ExtResource("1_1vjpk")
+display_name = "Bolt"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_dkqod"]
+script = ExtResource("3_japhy")
+display_name = "Frenzy"
+description = "3 bites on the lowest-HP enemy, 110% Attack each."
+target = 1
+hits = 3
+damage = 1.1
+
+[resource]
+script = ExtResource("2_e5lxj")
+id = &"leader_water_mf"
+display_name = "Megalodon"
+element = 1
+monster_class = 1
+rarity = 2
+form = 3
+summon_price = 0
+summonable = false
+placeholder_color = Color(0.4375, 0.64, 0.9625, 1)
+max_hp = 2330.0
+attack = 259.0
+defense = 15.0
+speed = 75.0
+attack_speed = 1.1
+attack_range = 120.0
+skill = SubResource("Resource_dkqod")
+melee_attack = SubResource("Resource_k6ojt")
+ranged_attack = SubResource("Resource_y1q68")

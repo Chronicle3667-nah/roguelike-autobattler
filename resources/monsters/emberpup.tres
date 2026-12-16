@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_gw5uf"]
+[ext_resource type="Resource" path="res://resources/monsters/cinderhound.tres" id="2_8eqcg"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_t8dqj"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_5rr4p"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_7hf5s"]
+
+[sub_resource type="Resource" id="Resource_n4f2s"]
+script = ExtResource("1_gw5uf")
+display_name = "Bite"
+
+[sub_resource type="Resource" id="Resource_3t3cx"]
+script = ExtResource("3_t8dqj")
+display_name = "Hot Blood"
+description = "+8% Attack.
+In frontline: melee hits burn the target for 5% of Attack per second for 3 s."
+base_stats = Dictionary[int, float]({
+0: 8.0
+})
+preferred_row = 1
+position_effect = 1
+position_value = 5.0
+
+[sub_resource type="Resource" id="Resource_tircf"]
+script = ExtResource("1_gw5uf")
+display_name = "Spark spit"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_gn3u3"]
+script = ExtResource("5_7hf5s")
+display_name = "Flame Pounce"
+description = "Leaps at the lowest-HP enemy in range and deals 150% Attack."
+target = 1
+dash = true
+damage = 1.5
+
+[resource]
+script = ExtResource("4_5rr4p")
+id = &"emberpup"
+display_name = "Emberpup"
+next_form = ExtResource("2_8eqcg")
+placeholder_shape = 1
+placeholder_color = Color(0.92, 0.36, 0.2, 1)
+max_hp = 450.0
+attack = 50.0
+defense = 5.0
+speed = 75.0
+attack_speed = 1.0
+attack_range = 120.0
+passive = SubResource("Resource_3t3cx")
+skill = SubResource("Resource_gn3u3")
+melee_attack = SubResource("Resource_n4f2s")
+ranged_attack = SubResource("Resource_tircf")

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_wind_mf.tres" id="1_wtxfq"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_ificx"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_4tr7k"]
+
+[sub_resource type="Resource" id="Resource_duf03"]
+script = ExtResource("3_4tr7k")
+display_name = "Tempest Dive"
+description = "dives through every enemy, 250% Attack each."
+interval = 30.0
+target = 12
+damage = 2.5
+
+[resource]
+script = ExtResource("2_ificx")
+monster = ExtResource("1_wtxfq")
+team_bonus_name = "Storm Griffin"
+team_bonus_description = "frontline allies +15% attack speed."
+team_filter = 1
+team_stats = Dictionary[int, float]({
+4: 15.0
+})
+ultimate = SubResource("Resource_duf03")

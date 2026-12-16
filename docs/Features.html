@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature Suggestions</title>
+<style>
+:root{
+  --bg:#f7f7f5; --panel:#fff; --text:#1d1f24; --muted:#636874; --line:#e2e3e0;
+  --accent:#5b4bdb; --accent-soft:#ecebff; --ok:#1f7a4d; --ok-soft:#e3f4ea; --bad:#b3261e; --bad-soft:#fbe7e5;
+  --fire:#d9482b; --water:#2c78d4; --wind:#1f9e78; --earth:#9a6a33; --thunder:#b38f00;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#15161a; --panel:#1d1f24; --text:#e7e8ea; --muted:#9a9fab; --line:#2e3038;
+    --accent:#9d92ff; --accent-soft:#2a2750; --ok:#6fd19f; --ok-soft:#183326; --bad:#ff8a80; --bad-soft:#3a1d1b;
+    --fire:#ff7a5c; --water:#6aa8ff; --wind:#4fd1a8; --earth:#d19a5c; --thunder:#f0cc3a;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:700}
+header .sub{color:var(--muted);font-size:13px}
+.counts{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.pill{padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.pill.ok{color:var(--ok);background:var(--ok-soft);border-color:transparent}
+.pill.bad{color:var(--bad);background:var(--bad-soft);border-color:transparent}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.layout{display:grid;grid-template-columns:180px 1fr;min-height:calc(100vh - 54px)}
+aside{border-right:1px solid var(--line);background:var(--panel);padding:14px 10px;position:sticky;top:54px;height:calc(100vh - 54px);overflow:auto}
+.flabel{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin:4px 8px 8px}
+.efilter{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;margin-bottom:2px}
+.efilter:hover{background:var(--bg)}
+.efilter.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.efilter .n{margin-left:auto;color:var(--muted);font-size:12px;font-weight:400}
+main{padding:14px 16px 60px;min-width:0}
+.cbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13.5px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .n{opacity:.7;font-size:12px;margin-left:4px}
+.sbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px;font-size:13px;color:var(--muted)}
+.sbar .chip{font-size:12.5px;padding:3px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left;display:flex;gap:10px;align-items:center;position:relative}
+.card:hover{border-color:var(--accent)}
+.card .nm{font-weight:600;line-height:1.25}
+.card .meta{font-size:12px;color:var(--muted)}
+.card .st{position:absolute;top:8px;right:8px;font-size:11px;font-weight:700}
+.card.confirmed{border-color:var(--ok)} .card.scratched{opacity:.55}
+.st.ok{color:var(--ok)} .st.bad{color:var(--bad)}
+.art{width:48px;height:48px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.art img{width:100%;height:100%;image-rendering:pixelated}
+.art .ph{font-weight:800;font-size:15px;color:#fff;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;font-weight:600;border:1px solid var(--line);margin:0 4px 4px 0}
+.tag.el{color:#fff;border-color:transparent}
+.empty{color:var(--muted);padding:30px;text-align:center}
+/* detail */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20}
+.overlay.open{display:block}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:min(720px,100%);background:var(--bg);overflow:auto;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+.dhead{display:flex;gap:14px;align-items:flex-start;padding:16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.dhead .art{width:72px;height:72px}
+.dhead h2{margin:0 0 4px;font-size:19px}
+.close{margin-left:auto;border:0;background:none;font-size:22px;line-height:1;padding:4px 8px;color:var(--muted)}
+.dbody{padding:16px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 8px}
+.chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.node{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;display:flex;align-items:center;gap:8px;font-size:13px;text-align:left}
+.node .art{width:32px;height:32px}
+.node.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.node small{display:block;color:var(--muted);font-size:11px}
+.arr{color:var(--muted)}
+.tree{display:grid;grid-template-columns:auto 20px auto 20px auto;gap:6px 0;align-items:center}
+.tree .col{display:flex;flex-direction:column;gap:6px}
+.tree .branch{display:flex;flex-direction:column;gap:6px;padding:4px 0}
+.ttree{display:flex;flex-direction:column;gap:10px}
+.trow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.finals{display:flex;flex-direction:column;gap:6px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13.5px}
+td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{width:34%;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td,tr:last-child th{border-bottom:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.stat b{display:block;font-size:16px}
+.stat span{font-size:11.5px;color:var(--muted)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.box .t{font-weight:600}
+.pos{margin-top:4px;padding-left:10px;border-left:3px solid var(--accent);color:var(--text)}
+.spec{font-size:11px;font-weight:700;color:var(--accent);margin-left:6px}
+.decide{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.decide .btn.ok{border-color:var(--ok);color:var(--ok)} .decide .btn.ok.sel{background:var(--ok);color:#fff}
+.decide .btn.bad{border-color:var(--bad);color:var(--bad)} .decide .btn.bad.sel{background:var(--bad);color:#fff}
+textarea{width:100%;min-height:60px;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;padding:8px}
+.note{font-size:12.5px;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);width:min(560px,92vw)}
+dialog textarea{min-height:240px;font:12.5px ui-monospace,Consolas,monospace}
+@media (max-width:700px){
+  .layout{grid-template-columns:1fr}
+  aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px}
+  aside .flabel{display:none}
+  .efilter{width:auto;white-space:nowrap}
+  .efilter .n{margin-left:4px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  header .sub{display:none}
+}
+
+.list{display:flex;flex-direction:column;gap:10px;max-width:900px}
+.sg{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.sg.confirmed{border-color:var(--ok)} .sg.scratched{opacity:.6}
+.sg .hd{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.sg .tt{font-weight:650;font-size:15px}
+.sg .cat{font-size:12px;color:var(--muted)}
+.cmp{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:8px 0;font-size:13.5px}
+.cmp .k{color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.cmp .sug{font-weight:600}
+.why{font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
+.sg .decide{margin-top:10px}
+.sg textarea{min-height:44px}
+.tag.src-Pending{color:var(--thunder);border-color:var(--thunder)} .tag.src-Gap{color:var(--water);border-color:var(--water)} .tag.src-New{color:var(--accent);border-color:var(--accent)}
+.banner{max-width:900px;background:var(--accent-soft);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13.5px}
+@media (max-width:700px){.cmp{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Feature Suggestions</h1><span class="sub">Gear sources, mutation, items, leader, events, hub and UI · confirm or scratch each one</span>
+  <div class="counts"><span class="pill ok" id="cOk"></span><span class="pill bad" id="cBad"></span><span class="pill" id="cPend"></span><button class="btn" id="copyBtn">Copy decisions</button></div>
+</header>
+<div class="layout">
+  <aside id="cBar"></aside>
+  <main>
+    <div class="banner"><b>New ways to get gear, plus ideas for mutation, items, events and more.</b> Nothing here is in the design until you confirm it. "Open decision" items are ones the GDD already lists as undecided. Start with <b>My top picks</b> for gear: elite drop, boss chest and mixed wave reward.</div>
+    <div class="sbar" id="sBar"></div>
+    <div class="list" id="list"></div>
+  </main>
+</div>
+<dialog id="dlg"><p style="margin-top:0"><b>Decisions</b> <span class="note">(copied to clipboard if allowed; otherwise copy from here)</span></p><textarea id="dlgText" readonly></textarea><p style="text-align:right;margin-bottom:0"><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></p></dialog>
+<script>const CATS=['Gear sources','Mutation','Items','Leader','Events & blessings','Hub & meta','UI & quality of life'];
+/* src: Pending = open decision in the GDD, Gap = GDD mentions it but has no details, New = new idea */
+const S=[
+ // ---------- Gear sources ----------
+ {id:'g_elite',cat:'Gear sources',title:'Elite drop',src:'New',top:true,
+  cur:'Elite rewards are "monsters, items, currency, …" with no gear rule.',
+  sug:'Winning an elite wave always gives 1 tier 1 component, picked from 3.',
+  why:'Makes harder fights the steady way to build gear, and pairs with elites being optional on the map.'},
+ {id:'g_boss',cat:'Gear sources',title:'Boss chest',src:'New',top:true,
+  cur:'Act bosses give no gear.',
+  sug:'Each act boss (acts 1 and 2) drops 1 tier 2 piece, picked from 3. The final boss does not (the run ends).',
+  why:'A big reward right before a new act, when the team needs a power bump for tougher enemies.'},
+ {id:'g_mixed',cat:'Gear sources',title:'Mixed wave reward',src:'New',top:true,
+  cur:'After each wave: pick 1 of 3 monsters.',
+  sug:'Each of the 3 reward cards has a 20% chance to be a component instead of a monster.',
+  why:'Gear arrives through the loop players already use, with a real choice between a monster and a piece.'},
+ {id:'g_geared',cat:'Gear sources',title:'Geared enemies',src:'New',
+  cur:'Enemies have no gear.',
+  sug:'From act 2, some enemies wear a visible gear piece (shown on their card). Killing them drops it.',
+  why:'Gives players a target to focus, and makes enemy waves easier to read: that one hits harder because of its gear.'},
+ {id:'g_loot',cat:'Gear sources',title:'Loot drop',src:'New',
+  cur:'Normal waves give Gold and a monster pick.',
+  sug:'Each normal wave won has a 15% chance to also drop a random component.',
+  why:'Small random surprise, like TFT loot orbs, that feeds snowballing on lucky runs.'},
+ {id:'g_leader',cat:'Gear sources',title:'Leader milestone gear',src:'New',
+  cur:'Leader evolutions unlock team passives only.',
+  sug:'The Lv 3 and Lv 7 evolutions also give a gear pick (1 of 3), matched to the branch: melee pieces (Claw, Hide, Heart, Talon) or ranged pieces (Lens, Feather, Crystal).',
+  why:'Makes evolving the leader feel like an event, and nudges the team toward the chosen branch.'},
+ {id:'g_synergy',cat:'Gear sources',title:'Synergy milestone Emblem',src:'New',
+  cur:'Emblems are only crafted (tier 3).',
+  sug:'The first time a synergy reaches its top tier in a run, the player gets that trait\'s Emblem.',
+  why:'Rewards going deep into one trait with a piece that helps push a second one.'},
+ {id:'g_forge',cat:'Gear sources',title:'Forge event',src:'New',
+  cur:'Not in the event list.',
+  sug:'Choose one: trade 2 components for a random tier 2 piece, or reroll one piece into another of the same tier.',
+  why:'Fixes bad component luck without adding Gold.'},
+ {id:'g_altar',cat:'Gear sources',title:'Trade-off altar',src:'Gap',
+  cur:'Listed in event ideas: sacrifice a monster for a strong gear piece or a random evolution.',
+  sug:'Sacrifice a monster: Common gives a tier 2 pick (1 of 3), Rare or Mythical gives a tier 3 pick (1 of 3).',
+  why:'Turns spare monsters into power, and gives the event concrete numbers.'},
+ {id:'g_salvage',cat:'Gear sources',title:'Salvage camp',src:'New',
+  cur:'Combined gear can\'t be taken apart.',
+  sug:'Event: break one tier 2 or 3 piece back into its components.',
+  why:'Lets players change direction mid-run instead of being stuck with an early build.'},
+ // ---------- Mutation ----------
+ {id:'m_cost',cat:'Mutation',title:'Mutation cost',src:'Pending',
+  cur:'10 Gold per use, max 2 per shop (still under review).',
+  sug:'8 Gold for the first use in a shop, 12 for the second.',
+  why:'A cheaper first try makes players actually test it; the second use costs more so it stays a choice.'},
+ {id:'m_names',cat:'Mutation',title:'Name the mutation items',src:'Pending',
+  cur:'Placeholder names "Shift" and "Transfer".',
+  sug:'Shift → "Twist Serum" (swap the inherited passive). Transfer → "Graft Stone" (move a mutation, including onto the leader).',
+  why:'Names that say what they do and fit the creature theme.'},
+ {id:'m_lab',cat:'Mutation',title:'Unstable Lab event',src:'New',
+  cur:'Mutation events exist but have no variants.',
+  sug:'A free mutation, but only 2 monsters are offered instead of 3, and no rerolls.',
+  why:'A free but riskier version keeps events interesting next to the paid shop mutation.'},
+ {id:'m_preview',cat:'Mutation',title:'Mutation preview',src:'New',
+  cur:'The inherited passive is random.',
+  sug:'Before confirming, show both possible inherited passives side by side (50 / 50).',
+  why:'The player still gambles, but knows what they are gambling for.'},
+ {id:'m_elite',cat:'Mutation',title:'Mutant elites',src:'New',
+  cur:'Only the player mutates monsters.',
+  sug:'From act 2, some elites are mutated (marked with an icon, using another monster\'s passive). Beating one gives a Twist Serum or Graft Stone.',
+  why:'Shows players what mutation can do before they try it, and is a source for the mutation items.'},
+ // ---------- Items ----------
+ {id:'i_list',cat:'Items',title:'Starter consumable list',src:'Gap',
+  cur:'Items are "consumables used during Preparation", with no list yet.',
+  sug:'Healing Draught (restore 1 life) · Reroll Token (free refresh) · Evolution Catalyst (counts as 1 copy toward evolving a Common or Rare) · Copycat Mirror (copy a Form 1 Common) · Rally Horn (next wave starts with full skill bars) · Ultimate Shard (ultimate bar starts full next wave).',
+  why:'6 items cover the main needs (survive, find copies, burst a hard wave) without new systems.'},
+ {id:'i_price',cat:'Items',title:'Item prices',src:'New',
+  cur:'Not set.',
+  sug:'Shop: Reroll Token 2, Rally Horn 4, Copycat Mirror 5, Evolution Catalyst 6, Ultimate Shard 6, Healing Draught 8. Hub Shop sells the same for Summoner Essence at 1 Essence per 3 Gold, rounded up.',
+  why:'Priced against refresh (2) and monster prices, so items are a side choice, not the main Gold sink.'},
+ {id:'i_slots',cat:'Items',title:'Item bag limit',src:'New',
+  cur:'No limit.',
+  sug:'Carry up to 5 items.',
+  why:'Stops hoarding a stack of Rally Horns for the final boss.'},
+ // ---------- Leader ----------
+ {id:'l_ult',cat:'Leader',title:'Ultimate bar speed',src:'Pending',
+  cur:'Fills in 30 s on its own, +1% per hit dealt or taken (under review).',
+  sug:'40 s on its own, +1% per hit.',
+  why:'About 1 to 2 ultimates per wave instead of 3 or more, so it stays a big moment.'},
+ {id:'l_respec',cat:'Leader',title:'Leader respec at Rest',src:'New',
+  cur:'Final evolution (attack or support) is permanent for the run.',
+  sug:'At a Rest node, pay 15 Gold to swap the leader to the other final version of the same branch.',
+  why:'Lets players adapt to what the boss needs without undoing the whole branch choice.'},
+ // ---------- Events & blessings ----------
+ {id:'e_bless',cat:'Events & blessings',title:'Blessing list',src:'Gap',
+  cur:'The Blessing event exists but has no blessings.',
+  sug:'Pick 1 of 3: Bulwark (+5% Defense for the team) · Swiftness (+10% attack speed) · Fortune (+3% Rare and Mythical odds) · Greed (+1 Gold per kill, −1 max life) · Kindling (all burns +1 s) · Tidecall (heals +15%).',
+  why:'Mostly small and permanent, with one risky option (Greed) for snowball runs.'},
+ {id:'e_arena',cat:'Events & blessings',title:'Arena challenge',src:'New',
+  cur:'Not in the event list.',
+  sug:'Fight one elite using only 3 monsters you choose. Win: a tier 2 gear pick and 10 Gold. Lose: nothing (no life lost).',
+  why:'A skill check with no run-ending risk.'},
+ {id:'e_tamer',cat:'Events & blessings',title:'Wandering tamer',src:'New',
+  cur:'Not in the event list.',
+  sug:'Trade one of your monsters for a random monster of the same rarity, one form higher (Form 3 and Mythicals can\'t be traded).',
+  why:'Helps players fix a team that has the wrong traits.'},
+ {id:'e_caravan',cat:'Events & blessings',title:'Merchant caravan',src:'New',
+  cur:'Not in the event list.',
+  sug:'A small shop that only sells items and components, with 1 free item pick.',
+  why:'Gives the new items a home outside regular shops.'},
+ // ---------- Hub & meta ----------
+ {id:'h_asc',cat:'Hub & meta',title:'Ascension levels',src:'New',
+  cur:'Every run is the same difficulty.',
+  sug:'After the first win, unlock Ascension 1 to 10. Each level adds a modifier (e.g. +10% enemy HP, one less starting life, elites in act 1) and gives +10% Summoner Essence.',
+  why:'Gives players a reason to keep playing after winning, like Slay the Spire.'},
+ {id:'h_codex',cat:'Hub & meta',title:'Codex milestones',src:'New',
+  cur:'The codex tracks seen monsters only.',
+  sug:'See 10 / 25 / 50 monsters: +5 / +10 / +20 Summoner Essence once. See every form of one element: +1 Research Center capacity.',
+  why:'Rewards exploring different teams instead of repeating one build.'},
+ {id:'h_daily',cat:'Hub & meta',title:'Daily run',src:'New',
+  cur:'Not in the design.',
+  sug:'One fixed-seed run per day with a random leader and modifier. Clearing it gives +5 Essence.',
+  why:'Cheap to build (a seed plus a modifier) and gives a reason to come back.'},
+ // ---------- UI & quality of life ----------
+ {id:'u_meter',cat:'UI & quality of life',title:'Wave damage meter',src:'New',
+  cur:'No battle summary.',
+  sug:'After each wave, show each monster\'s damage dealt, damage taken and healing done.',
+  why:'Players see which monsters and gear work, which makes building choices meaningful.'},
+ {id:'u_preview',cat:'UI & quality of life',title:'Synergy preview on Gate cards',src:'New',
+  cur:'Gate cards show traits and price.',
+  sug:'Hovering a Gate card highlights which synergies it would raise and to what tier.',
+  why:'Faster decisions in the most-used screen.'},
+ {id:'u_lock',cat:'UI & quality of life',title:'Lock the Summoning Gate',src:'New',
+  cur:'The Gate refreshes after each wave.',
+  sug:'A lock button keeps the current 6 offers for the next Preparation phase.',
+  why:'Lets players save Gold for a card they want, a familiar TFT feature.'},
+];
+
+const SRC={Pending:'Open decision',Gap:'In GDD, no details yet',New:'New idea'};
+const KEY='feature-decisions-v1';
+let D={}; try{D=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+let fCat='All', fSrc='All', fSt='All', fRound='All';
+const status=id=>(D[id]&&D[id].s)||'pending';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function render(){
+  const base=S.filter(x=>(fRound==='All'||(fRound==='top'&&x.top))&&(fSrc==='All'||x.src===fSrc)&&(fSt==='All'||status(x.id)===fSt.toLowerCase()));
+  document.getElementById('cBar').innerHTML='<div class="flabel">Topic</div>'+['All',...CATS].map(c=>`<button class="efilter ${fCat===c?'on':''}" data-cat="${c}">${c}<span class="n">${base.filter(x=>c==='All'||x.cat===c).length}</span></button>`).join('');
+  document.getElementById('sBar').innerHTML='Show '+[['All','All'],['top','My top picks']].map(([k,l])=>`<button class="chip ${fRound===k?'on':''}" data-round="${k}">${l}</button>`).join('')+'&nbsp;&nbsp;Type '+['All','Pending','Gap','New'].map(k=>`<button class="chip ${fSrc===k?'on':''}" data-src="${k}">${k==='All'?'All':SRC[k]}</button>`).join('')+'&nbsp;&nbsp;Status '+['All','Pending','Confirmed','Scratched'].map(k=>`<button class="chip ${fSt===k?'on':''}" data-st="${k}">${k}</button>`).join('');
+  const list=base.filter(x=>fCat==='All'||x.cat===fCat);
+  document.getElementById('list').innerHTML=list.length?list.map(x=>{const s=status(x.id),n=(D[x.id]&&D[x.id].n)||'';
+   return `<div class="sg ${s}" id="sg_${x.id}"><div class="hd"><div style="flex:1;min-width:200px"><div class="tt">${esc(x.title)}</div><div class="cat">${x.cat}</div></div>${x.top?'<span class="tag" style="color:var(--ok);border-color:var(--ok)">★ Top pick</span>':''}<span class="tag src-${x.src}">${SRC[x.src]}</span>
+    ${s==='confirmed'?'<span class="st ok" style="position:static">✓ Confirmed</span>':s==='scratched'?'<span class="st bad" style="position:static">✕ Scratched</span>':''}</div>
+    <div class="cmp"><div class="k">Today</div><div>${esc(x.cur)}</div><div class="k">Idea</div><div class="sug">${esc(x.sug)}</div></div>
+    <div class="why">${esc(x.why)}</div>
+    <div class="decide"><button class="btn ok ${s==='confirmed'?'sel':''}" data-dec="confirmed" data-id="${x.id}">✓ Confirm</button><button class="btn bad ${s==='scratched'?'sel':''}" data-dec="scratched" data-id="${x.id}">✕ Scratch</button>${s!=='pending'?`<button class="btn" data-dec="pending" data-id="${x.id}">Reset</button>`:''}</div>
+    <textarea data-note="${x.id}" placeholder="Optional note: a different number, or why it was scratched">${esc(n)}</textarea></div>`;}).join(''):'<div class="empty">Nothing matches these filters.</div>';
+  const ok=S.filter(x=>status(x.id)==='confirmed').length, bad=S.filter(x=>status(x.id)==='scratched').length;
+  document.getElementById('cOk').textContent='✓ '+ok+' confirmed'; document.getElementById('cBad').textContent='✕ '+bad+' scratched'; document.getElementById('cPend').textContent=(S.length-ok-bad)+' pending';
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-cat],[data-src],[data-st],[data-dec],[data-round]'); if(!t) return; const d=t.dataset;
+  if(d.round){fRound=d.round;render();return;}
+  if(d.cat){fCat=d.cat;render();window.scrollTo(0,0);} else if(d.src){fSrc=d.src;render();} else if(d.st){fSt=d.st;render();}
+  else if(d.dec){D[d.id]=D[d.id]||{};D[d.id].s=d.dec;save();const y=window.scrollY;render();window.scrollTo(0,y);}
+});
+document.addEventListener('input',e=>{const id=e.target.dataset&&e.target.dataset.note; if(!id) return; D[id]=D[id]||{s:'pending'}; D[id].n=e.target.value; save();});
+document.getElementById('copyBtn').addEventListener('click',()=>{
+  const line=x=>`- ${x.title} (${x.cat}): ${x.sug}${D[x.id]&&D[x.id].n?' — note: '+D[x.id].n:''}`;
+  const short=x=>`- ${x.title} (${x.cat})${D[x.id]&&D[x.id].n?' — note: '+D[x.id].n:''}`;
+  const grp=s=>S.filter(x=>status(x.id)===s);
+  const txt=`Feature decisions\n\nConfirmed (${grp('confirmed').length}):\n${grp('confirmed').map(line).join('\n')||'- none'}\n\nScratched (${grp('scratched').length}):\n${grp('scratched').map(short).join('\n')||'- none'}\n\nPending (${grp('pending').length}):\n${grp('pending').map(short).join('\n')||'- none'}\n`;
+  document.getElementById('dlgText').value=txt; document.getElementById('dlg').showModal();
+  try{navigator.clipboard&&navigator.clipboard.writeText(txt).catch(()=>{})}catch(e){}
+});
+render();
+</script>
+</body>
+</html>

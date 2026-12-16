@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_ai4af"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_io4d1"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_qh8i7"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_f2c4m"]
+
+[sub_resource type="Resource" id="Resource_cqio0"]
+script = ExtResource("1_ai4af")
+display_name = "Tusk slam"
+
+[sub_resource type="Resource" id="Resource_h0wtt"]
+script = ExtResource("2_io4d1")
+display_name = "Blubber"
+description = "+22% max HP.
+In frontline: heals 6% max HP every 3 s while below half HP."
+base_stats = Dictionary[int, float]({
+2: 22.0
+})
+preferred_row = 1
+position_effect = 22
+position_value = 6.0
+
+[sub_resource type="Resource" id="Resource_yiub5"]
+script = ExtResource("1_ai4af")
+display_name = "Water spout"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_861fs"]
+script = ExtResource("4_f2c4m")
+display_name = "Tusk Slam"
+description = "Slams nearby enemies for 210% Attack and taunts them for 2 s."
+interval = 8.0
+target = 6
+radius = 70.0
+damage = 2.1
+taunt_seconds = 2.0
+
+[resource]
+script = ExtResource("3_qh8i7")
+id = &"walrus_warden"
+display_name = "Walrus Warden"
+element = 1
+rarity = 1
+form = 2
+summon_price = 4
+placeholder_shape = 1
+placeholder_color = Color(0.25, 0.52, 0.95, 1)
+max_hp = 1890.0
+attack = 76.0
+defense = 25.0
+speed = 50.0
+attack_speed = 0.75
+attack_range = 120.0
+passive = SubResource("Resource_h0wtt")
+skill = SubResource("Resource_861fs")
+melee_attack = SubResource("Resource_cqio0")
+ranged_attack = SubResource("Resource_yiub5")

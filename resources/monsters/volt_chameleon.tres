@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_v2x7t"]
+[ext_resource type="Resource" path="res://resources/monsters/storm_chameleon.tres" id="2_8ioif"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_qhucc"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_tdeeq"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_w7ha7"]
+
+[sub_resource type="Resource" id="Resource_w0jlm"]
+script = ExtResource("1_v2x7t")
+display_name = "Tail whip"
+
+[sub_resource type="Resource" id="Resource_efyqo"]
+script = ExtResource("3_qhucc")
+display_name = "Charged Tongue"
+description = "+30 Range.
+In backline: ranged hits on a stunned enemy deal +35% damage."
+base_stats = Dictionary[int, float]({
+5: 30.0
+})
+preferred_row = 2
+position_effect = 41
+position_value = 35.0
+
+[sub_resource type="Resource" id="Resource_xurnr"]
+script = ExtResource("1_v2x7t")
+display_name = "Charged tongue"
+projectile_color = Color(0.96, 0.86, 0.25, 1)
+
+[sub_resource type="Resource" id="Resource_38rdi"]
+script = ExtResource("5_w7ha7")
+display_name = "Lash Shock"
+description = "Lashes the furthest enemy in range for 200% Attack and stuns it for 0.5 s."
+target = 3
+damage = 2.0
+stun_seconds = 0.5
+
+[resource]
+script = ExtResource("4_tdeeq")
+id = &"volt_chameleon"
+display_name = "Volt Chameleon"
+element = 4
+monster_class = 4
+form = 2
+next_form = ExtResource("2_8ioif")
+summon_price = 2
+placeholder_shape = 4
+placeholder_color = Color(0.96, 0.86, 0.25, 1)
+max_hp = 720.0
+attack = 79.0
+speed = 55.0
+attack_speed = 1.1500000000000001
+passive = SubResource("Resource_efyqo")
+skill = SubResource("Resource_38rdi")
+melee_attack = SubResource("Resource_w0jlm")
+ranged_attack = SubResource("Resource_xurnr")

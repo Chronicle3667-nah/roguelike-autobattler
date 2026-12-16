@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/feather.tres" id="1_3b25v"]
+[ext_resource type="Resource" path="res://resources/gear/talon.tres" id="2_rdnvt"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_s57o2"]
+
+[resource]
+script = ExtResource("3_s57o2")
+id = &"gale_plume"
+display_name = "Gale Plume"
+description = "An extra +10 px/s Speed and +10% attack speed."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_3b25v"), ExtResource("2_rdnvt")])
+stat_percent = Dictionary[int, float]({
+4: 20.0
+})
+stat_flat = Dictionary[int, float]({
+3: 20.0
+})

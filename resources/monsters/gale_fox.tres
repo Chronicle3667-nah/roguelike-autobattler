@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_5ei41"]
+[ext_resource type="Resource" path="res://resources/monsters/cyclone_kitsune.tres" id="2_u5hnh"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_63lbf"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_hu12x"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_2p7bt"]
+
+[sub_resource type="Resource" id="Resource_prcwg"]
+script = ExtResource("1_5ei41")
+display_name = "Quick bite"
+
+[sub_resource type="Resource" id="Resource_bem1o"]
+script = ExtResource("3_63lbf")
+display_name = "Fleet Foot"
+description = "+20% Speed.
+In frontline: its first 4 melee attacks each wave are twice as fast."
+base_stats = Dictionary[int, float]({
+3: 20.0
+})
+preferred_row = 1
+position_effect = 8
+position_value = 4.0
+
+[sub_resource type="Resource" id="Resource_icop4"]
+script = ExtResource("1_5ei41")
+display_name = "Wind blade"
+projectile_color = Color(0.55, 0.9, 0.6, 1)
+
+[sub_resource type="Resource" id="Resource_5e13j"]
+script = ExtResource("5_2p7bt")
+display_name = "Whirl Dash"
+description = "Dashes through enemies, dealing 160% Attack to each one it passes."
+target = 8
+dash = true
+damage = 1.6
+
+[resource]
+script = ExtResource("4_hu12x")
+id = &"gale_fox"
+display_name = "Gale Fox"
+element = 2
+form = 2
+next_form = ExtResource("2_u5hnh")
+summon_price = 2
+placeholder_shape = 1
+placeholder_color = Color(0.55, 0.9, 0.6, 1)
+max_hp = 810.0
+attack = 90.0
+speed = 75.0
+attack_speed = 1.05
+attack_range = 120.0
+passive = SubResource("Resource_bem1o")
+skill = SubResource("Resource_5e13j")
+melee_attack = SubResource("Resource_prcwg")
+ranged_attack = SubResource("Resource_icop4")

@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Summoner GDD</title>
+<style>
+:root{
+  --bg:#f7f7f5; --panel:#ffffff; --text:#1d1f24; --muted:#636874; --line:#e2e3e0;
+  --accent:#5b4bdb; --accent-soft:#ecebff; --warn:#b4560a; --warn-soft:#fff3e6;
+  --ok:#1f7a4d; --ok-soft:#e5f5ec; --front:#ffe9e3; --back:#e3efff; --bench:#efefec;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#15161a; --panel:#1d1f24; --text:#e7e8ea; --muted:#9a9fab; --line:#2e3038;
+    --accent:#9d92ff; --accent-soft:#2a2750; --warn:#f0a35c; --warn-soft:#3a2a1a;
+    --ok:#6fd19f; --ok-soft:#183326; --front:#3d2620; --back:#1d2b40; --bench:#2a2b30;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{padding:10px 20px 0;font-weight:700;font-size:14px;letter-spacing:.02em}
+.brand span{color:var(--muted);font-weight:400}
+nav{display:flex;gap:2px;overflow-x:auto;padding:6px 14px 0;scrollbar-width:thin}
+nav a{flex:0 0 auto;padding:8px 11px;color:var(--muted);text-decoration:none;font-size:13.5px;border-bottom:2px solid transparent;white-space:nowrap}
+nav a:hover{color:var(--text)}
+nav a.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+main{max-width:980px;margin:0 auto;padding:28px 20px 80px}
+section{display:none}
+section.active{display:block}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:18px;margin:30px 0 10px}
+h3{font-size:15px;margin:20px 0 8px}
+p{margin:0 0 10px}
+.lead{color:var(--muted);margin-bottom:20px}
+ul{margin:0 0 10px;padding-left:20px}
+li{margin:3px 0}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:8px 0 14px;font-size:14px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--bg);font-weight:600;font-size:13px;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+.tablewrap{overflow-x:auto}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--bg);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.tbd{display:inline-block;font-size:11.5px;padding:0 7px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font-weight:600;vertical-align:1px}
+.note{border-left:3px solid var(--warn);background:var(--warn-soft);padding:8px 12px;border-radius:0 6px 6px 0;margin:10px 0;font-size:14px}
+/* flow diagrams */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 16px}
+.flow .step{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:500}
+.flow .step.hl{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.flow .arr{color:var(--muted);font-size:16px}
+.flow .loopback{flex-basis:100%;color:var(--muted);font-size:13px;padding-left:4px}
+/* waves */
+.waves{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.wave{min-width:74px;text-align:center;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);font-size:13px}
+.wave.elite{border-color:var(--warn);background:var(--warn-soft);color:var(--warn);font-weight:600}
+.wave.boss{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:700}
+/* board */
+.board{display:grid;gap:14px;max-width:560px}
+.rowlabel{font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.slots{display:grid;gap:6px}
+.slots.s6{grid-template-columns:repeat(6,1fr)}
+.slots.s8{grid-template-columns:repeat(8,1fr)}
+.slot{aspect-ratio:1;border-radius:6px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.slot.f{background:var(--front)} .slot.b{background:var(--back)} .slot.h{background:var(--bench)}
+.divider{text-align:center;font-size:12px;color:var(--muted);border-top:2px dashed var(--line);padding-top:4px}
+/* leader timeline */
+.timeline{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:10px 0}
+.lv{text-align:center;padding:8px 0;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-size:13px}
+.lv small{display:block;font-size:10.5px;color:var(--muted);line-height:1.2;margin-top:2px}
+.lv.evo{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.lv.ult{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.lv.ult small{color:#fff}
+/* evolution chain */
+.chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}
+.form{padding:6px 12px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-size:13px}
+/* UI wireframe */
+.wire{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;max-width:640px;font-size:12px;color:var(--muted)}
+.wire .top{display:flex;justify-content:flex-end;margin-bottom:8px}
+.wbox{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--bg);text-align:center}
+.wbox.btn{background:var(--accent-soft);color:var(--accent);font-weight:600;border-color:var(--accent)}
+.wire .field{border:1px dashed var(--line);border-radius:6px;padding:10px;margin-bottom:8px}
+.wire .controls{display:flex;justify-content:center;gap:8px;margin:8px 0}
+.wire .bar{display:grid;grid-template-columns:auto repeat(6,1fr) auto;gap:6px;align-items:stretch}
+.wire .bar .wbox{padding:6px 4px}
+.check{list-style:none;padding:0}
+.check li{padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:6px 0}
+.check li::before{content:"☐ ";color:var(--accent);font-weight:700}
+.sugg li{margin:6px 0}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+@media (max-width:600px){
+  main{padding:20px 16px 60px}
+  h1{font-size:22px}
+  .timeline{grid-template-columns:repeat(5,1fr)}
+  .wire .bar{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Roguelike Autobattler <span>· Game Design Document</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<main>
+
+<!-- ============ OVERVIEW ============ -->
+<section id="overview" data-title="Overview">
+  <h1>Overview</h1>
+  <p class="lead">A 2D pixel-art roguelike autobattler set in a fantasy world. The player is a summoner who summons monsters from summoning scrolls to battle other monsters.</p>
+
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Item</th><th>Definition</th></tr>
+    <tr><td>Genre</td><td>Roguelike autobattler</td></tr>
+    <tr><td>Feel</td><td>Campaign of <b>Slay the Spire</b> + battles of <b>Teamfight Tactics</b></td></tr>
+    <tr><td>Perspective</td><td>2D, pixel art, top-down view</td></tr>
+    <tr><td>Controls</td><td>Battle and menus: point and click, drag and drop (designed for a future mobile port). Hub on Windows: WASD + interact key</td></tr>
+    <tr><td>Engine</td><td>Godot 4.7</td></tr>
+    <tr><td>Player role</td><td>Monster summoner</td></tr>
+    <tr><td>Player goal</td><td>Find the source of the sudden increase in monster attacks on the village and deal with it (the final boss node)</td></tr>
+    <tr><td>Run win condition</td><td>Defeat the final boss of the campaign</td></tr>
+  </table></div>
+
+  <h2>Experience pillars</h2>
+  <div class="grid2">
+    <div class="card"><b>Chill autobattle</b><br>Set up, press Ready, relax and watch the battle unfold.</div>
+    <div class="card"><b>Strategy &amp; tactics</b><br>Depth comes from team building, positioning, synergies, evolutions and path choices in the roguelike campaign.</div>
+  </div>
+
+  <h2>Systems</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">System</th><th>Definition</th></tr>
+    <tr><td>Save &amp; resume</td><td>A run in progress is saved and can be resumed in a later session</td></tr>
+    <tr><td>Tutorial</td><td>A guided first run teaching placement, synergies and evolution</td></tr>
+    <tr><td>Data-driven content</td><td>Monsters, synergies, gear and items are defined as Godot Resources (<code>.tres</code>) so balancing needs no code changes</td></tr>
+  </table></div>
+
+  <h2>Existing assets</h2>
+  <p>All units are 32×32 pixel art, <b>side view facing right</b>. Facing left = flip horizontally (<code>flip_h</code>). No directional sprites. Files live in <code>Sprites/Units/&lt;unit&gt;/</code>.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Unit</th><th>Element / Class</th><th>Static sprite</th><th>Idle</th><th>Melee</th><th>Ranged</th></tr>
+    <tr><td><code>fire_dragon</code></td><td>Fire / Draconic</td><td>✓</td><td>5 frames</td><td>9 frames, lunge</td><td>9 frames, fireball</td></tr>
+    <tr><td><code>wind_griffin</code></td><td>Wind / Avian</td><td>✓</td><td>5 frames</td><td>9 frames, lunge</td><td>9 frames, wind swirl</td></tr>
+    <tr><td><code>rock_tortoise</code></td><td>Earth / Reptilian</td><td>✓</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
+    <tr><td><code>thunder_dragon</code></td><td>Thunder / Draconic</td><td>✓</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
+    <tr><td><code>fire_beast</code></td><td>Fire / Beast</td><td>✓</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
+    <tr><td><code>wind_griffin_evo2</code></td><td>Wind / Avian</td><td>✓</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
+    <tr><td><code>rock_tortoise_evo2</code></td><td>Earth / Reptilian</td><td>✓</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
+    <tr><td><code>thunder_dragon_evo2</code></td><td>Thunder / Draconic</td><td>✓</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
+    <tr><td><code>fire_beast_evo2</code></td><td>Fire / Beast</td><td>✓</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
+  </table></div>
+  <h3>Leader sprites</h3>
+  <p>Which existing sprites belong to which leader evolution stage. <code>_evo2</code> = first evolution (stage 2).</p>
+  <div class="tablewrap"><table>
+    <tr><th>Leader</th><th>Branch</th><th>Base (stage 1)</th><th>First evolution (stage 2)</th><th>Final evolution (stage 3)</th></tr>
+    <tr><td>Fire / Beast</td><td>Melee</td><td>No art yet</td><td><code>fire_beast_evo2</code></td><td><code>fire_beast</code></td></tr>
+    <tr><td>Wind / Avian</td><td>Melee</td><td>No art yet</td><td><code>wind_griffin_evo2</code></td><td><code>wind_griffin</code></td></tr>
+    <tr><td>Earth / Reptilian</td><td>Melee</td><td>No art yet</td><td><code>rock_tortoise_evo2</code></td><td><code>rock_tortoise</code></td></tr>
+    <tr><td>Thunder / Draconic</td><td>Ranged</td><td>No art yet</td><td><code>thunder_dragon_evo2</code></td><td><code>thunder_dragon</code></td></tr>
+    <tr><td>Water / Aquatic</td><td>n/a</td><td>No art yet</td><td>No art yet</td><td>No art yet</td></tr>
+  </table></div>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">File</th><th>Contents</th></tr>
+    <tr><td><code>sprite.png</code></td><td>Single 32×32 static frame</td></tr>
+    <tr><td><code>&lt;anim&gt;_strip.png</code></td><td>Horizontal strip of 32×32 frames (<code>idle</code>, <code>melee</code>, <code>ranged</code>)</td></tr>
+    <tr><td><code>&lt;anim&gt;/frame_NN.png</code></td><td>Same animation as individual frames</td></tr>
+  </table></div>
+    <h3>Asset pipeline</h3>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Rule</th><th>Value</th></tr>
+    <tr><td>Tool</td><td>Create sprites, animations and other art assets with <b>PixelLab</b></td></tr>
+    <tr><td>Style</td><td>32×32 pixel art, side view facing right, matching the existing units</td></tr>
+    <tr><td>Style reference</td><td><code>Sprites/Units/wind_griffin/sprite.png</code></td></tr>
+    <tr><td>Output</td><td><code>sprite.png</code> plus <code>&lt;anim&gt;_strip.png</code> and <code>&lt;anim&gt;/frame_NN.png</code>, like the existing units</td></tr>
+    <tr><td>Animation set</td><td>Every unit form needs idle, melee and ranged animations, plus hit and death animations</td></tr>
+    <tr><td>Sprite sets per monster</td><td>Common 3 (one per form), Rare 2, Mythical 1. Leaders: one per stage (base, 2 first-evolution branches, 4 final evolutions)</td></tr>
+    <tr><td>Rendering</td><td>Project default texture filter set to Nearest so the pixel art stays crisp</td></tr>
+  </table></div>
+  <h3>Placeholders</h3>
+  <p>Until final assets exist, any unit or form without art uses placeholders: an existing sprite (or a simple shape) for visuals, and code tweens for animation (idle bob, attack lunge, hit flash). Replace them as assets arrive.</p>
+</section>
+
+<!-- ============ GAME LOOP ============ -->
+<section id="loop" data-title="Game Loop">
+  <h1>Game Loop</h1>
+  <p class="lead">Three nested loops: meta (hub), run (campaign), and battle (waves).</p>
+
+  <h2>Core loop</h2>
+  <div class="flow">
+    <div class="step hl">Fight wave</div><div class="arr">→</div>
+    <div class="step">Upgrade team<br><small>new monsters · evolve · equip gear</small></div><div class="arr">→</div>
+    <div class="step">Reach boss node</div><div class="arr">→</div>
+    <div class="step hl">Defeat boss = run complete</div>
+  </div>
+
+  <h2>Meta loop (hub ↔ run)</h2>
+  <div class="flow">
+    <div class="step">Hub village</div><div class="arr">→</div>
+    <div class="step">Prepare<br><small>perks · codex monsters · equipment · item</small></div><div class="arr">→</div>
+    <div class="step">Gate: start run</div><div class="arr">→</div>
+    <div class="step">Campaign</div><div class="arr">→</div>
+    <div class="step">Run concludes</div><div class="arr">→</div>
+    <div class="step hl">Earn Summoner Essence</div>
+    <div class="loopback">↺ Spend Summoner Essence in the hub on permanent unlocks, then start the next run</div>
+  </div>
+
+  <h2>Battle loop (per wave)</h2>
+  <div class="flow">
+    <div class="step">Preparation phase</div><div class="arr">→</div>
+    <div class="step hl">Ready</div><div class="arr">→</div>
+    <div class="step">Battle phase (auto)</div><div class="arr">→</div>
+    <div class="step">Wave reward: pick 1 of 3 monsters</div>
+    <div class="loopback">↺ Next wave, until all waves in the node are cleared</div>
+  </div>
+</section>
+
+<!-- ============ CAMPAIGN ============ -->
+<section id="campaign" data-title="Campaign">
+  <h1>Campaign</h1>
+  <p class="lead">Each run is 3 acts, generated like Slay the Spire. Each act ends with a boss; the act 3 boss is the final boss. Map view scrolls up/down like Slay the Spire.</p>
+
+  <h2>Acts</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Rule</th><th>Value</th></tr>
+    <tr><td>Acts per run</td><td>3</td></tr>
+    <tr><td>Act boss</td><td>Each act ends with its own boss node; act 3 ends with the final boss</td></tr>
+    <tr><td>Act map</td><td>Each act is a randomly chosen element-themed map (Fire map, Water map, Wind map, …)</td></tr>
+    <tr><td>Generation</td><td>Branching paths of nodes, inspired by Slay the Spire</td></tr>
+  </table></div>
+
+  <h2>Node types</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:18%">Node</th><th>Contents</th><th>Rewards</th></tr>
+    <tr><td><span class="tag">Battle: Normal</span></td><td>3 waves of monsters</td><td>Pick 1 of 3 monsters after each wave (rerolls cost resources). Currency per monster defeated.</td></tr>
+    <tr><td><span class="tag">Battle: Elite</span></td><td>3 normal waves + 1 elite wave with a really strong monster</td><td>Normal rewards, plus more rewards on winning the elite wave (monsters, items, currency, …)</td></tr>
+    <tr><td><span class="tag">Event</span></td><td>One of the event types below</td><td>Depends on event</td></tr>
+    <tr><td><span class="tag">Shop</span></td><td>Spend Gold</td><td>Buy items, gear, monsters; evolve a monster</td></tr>
+    <tr><td><span class="tag">Rest</span></td><td>Only in the row before a boss (half of those slots; the rest are shops). Choose one: restore 1 life, or pick 1 free gear piece out of 3</td><td>Recover before the boss</td></tr>
+    <tr><td><span class="tag">Act Boss</span></td><td>Act 1: 3 waves, no elite. Act 2: 4 waves, wave 3 is elite. Last wave contains the act boss</td><td>Act cleared, move to the next act</td></tr>
+    <tr><td><span class="tag">Final Boss</span></td><td>Ends act 3. 5 waves, each with an elite monster; wave 5 contains the final boss monster</td><td>Run complete</td></tr>
+  </table></div>
+
+  <h2>Event types</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Event</th><th>Outcome</th></tr>
+    <tr><td>Treasure</td><td>Obtain gear or items</td></tr>
+    <tr><td>Evolution</td><td>Evolve a monster</td></tr>
+    <tr><td>Recruit</td><td>Pick a monster</td></tr>
+    <tr><td>Ambush</td><td>Trigger a battle (can be elite)</td></tr>
+    <tr><td>Special shop</td><td>Discounted shop with special items and gear</td></tr>
+    <tr><td>Event chain</td><td>Multi-step event that rewards a high-tier or evolved monster</td></tr>
+    <tr><td>Blessing</td><td>Pick 1 of 3 blessings for the rest of the run: Bulwark (+5% Defense for the team) · Swiftness (+10% attack speed) · Fortune (+3% Rare and Mythical odds) · Greed (+1 Gold per kill, −1 max life) · Kindling (all burns +1 s) · Tidecall (heals +15%)</td></tr>
+    <tr><td>Forge</td><td>Choose one: trade 2 components for a random tier 2 piece, or reroll one gear piece into another of the same tier</td></tr>
+    <tr><td>Trade-off altar</td><td>Sacrifice a monster for gear: Common gives a tier 2 pick (1 of 3), Rare or Mythical gives a tier 3 pick (1 of 3)</td></tr>
+    <tr><td>Salvage camp</td><td>Break one tier 2 or 3 piece back into its components</td></tr>
+    <tr><td>Wandering tamer</td><td>Trade one of your monsters for a random monster of the same rarity, one form higher. Form 3 monsters and Mythicals can't be traded</td></tr>
+  </table></div>
+  <p style="font-size:13px;color:var(--muted)">Event names are placeholders. More event ideas are on the Content Suggestions page.</p>
+
+  <h2>Wave structure</h2>
+  <h3>Normal battle</h3>
+  <div class="waves"><div class="wave">Wave 1</div><div class="wave">Wave 2</div><div class="wave">Wave 3</div></div>
+  <h3>Elite battle</h3>
+  <div class="waves"><div class="wave">Wave 1</div><div class="wave">Wave 2</div><div class="wave">Wave 3</div><div class="wave elite">Elite wave</div></div>
+  <h3>Act 1 boss</h3>
+  <div class="waves"><div class="wave">W1</div><div class="wave">W2</div><div class="wave boss">W3 Boss</div></div>
+  <h3>Act 2 boss</h3>
+  <div class="waves"><div class="wave">W1</div><div class="wave">W2</div><div class="wave elite">W3 Elite</div><div class="wave boss">W4 Boss</div></div>
+  <h3>Final boss (act 3)</h3>
+  <div class="waves"><div class="wave elite">W1 Elite</div><div class="wave elite">W2 Elite</div><div class="wave elite">W3 Elite</div><div class="wave elite">W4 Elite</div><div class="wave boss">W5 Elite + Boss</div></div>
+
+  <h2>Map structure</h2>
+  <svg viewBox="0 0 420 230" width="100%" style="max-width:420px;display:block" role="img" aria-label="Example branching map">
+    <g stroke="currentColor" stroke-opacity=".3" stroke-width="2" fill="none">
+      <path d="M60 205 L110 150 M60 205 L60 150 M210 205 L160 150 M210 205 L260 150 M360 205 L310 150 M360 205 L360 150"/>
+      <path d="M110 150 L135 95 M60 150 L85 95 M160 150 L135 95 M260 150 L235 95 M310 150 L285 95 M360 150 L335 95"/>
+      <path d="M85 95 L210 30 M135 95 L210 30 M235 95 L210 30 M285 95 L210 30 M335 95 L210 30"/>
+    </g>
+    <g font-size="11" text-anchor="middle" font-family="system-ui">
+      <g><circle cx="60" cy="205" r="12" fill="#D64545"/><circle cx="210" cy="205" r="12" fill="#D64545"/><circle cx="360" cy="205" r="12" fill="#D64545"/><circle cx="60" cy="150" r="12" fill="#3B82D6"/><circle cx="110" cy="150" r="12" fill="#D64545"/><circle cx="160" cy="150" r="12" fill="#E0A526"/><circle cx="260" cy="150" r="12" fill="#D64545"/><circle cx="310" cy="150" r="12" fill="#3B82D6"/><circle cx="360" cy="150" r="12" fill="#D64545"/><circle cx="85" cy="95" r="12" fill="#8B4FD1"/><circle cx="135" cy="95" r="12" fill="#E0A526"/><circle cx="235" cy="95" r="12" fill="#D64545"/><circle cx="285" cy="95" r="12" fill="#8B4FD1"/><circle cx="335" cy="95" r="12" fill="#E0A526"/></g>
+      <circle cx="210" cy="30" r="16" fill="#8B1E2D"/>
+      <g fill="#fff" font-weight="700"><text x="60" y="209">B</text><text x="210" y="209">B</text><text x="360" y="209">B</text><text x="60" y="154">E</text><text x="110" y="154">B</text><text x="160" y="154">S</text><text x="260" y="154">B</text><text x="310" y="154">E</text><text x="360" y="154">B</text><text x="85" y="99">EL</text><text x="135" y="99">S</text><text x="235" y="99">B</text><text x="285" y="99">EL</text><text x="335" y="99">S</text></g>
+      <text x="210" y="34" fill="#fff" font-weight="700">BOSS</text>
+    </g>
+  </svg>
+  <p style="font-size:13px;color:var(--muted)">Illustrative only. B = battle, EL = elite, E = event, S = shop (shown in their node colors). Each act has 7 rows plus the boss; node mix is on the Balance page.</p>
+  <h3>Node colors and icons</h3>
+  <p>Every node type has its own color and icon so the map reads at a glance. The icon matters for color-blind players; the map screen shows this legend.</p>
+  <div class="tablewrap"><table>
+    <tr><th style="width:24%">Node</th><th style="width:22%">Color</th><th>Icon</th></tr>
+    <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#D64545;vertical-align:-2px;margin-right:6px"></span>Battle</td><td>Red #D64545</td><td>Crossed swords</td></tr>
+    <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#8B4FD1;vertical-align:-2px;margin-right:6px"></span>Elite</td><td>Purple #8B4FD1</td><td>Horned skull</td></tr>
+    <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#8B1E2D;vertical-align:-2px;margin-right:6px"></span>Boss</td><td>Dark crimson #8B1E2D, larger node</td><td>Crown</td></tr>
+    <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#3B82D6;vertical-align:-2px;margin-right:6px"></span>Event</td><td>Blue #3B82D6</td><td>Question mark</td></tr>
+    <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#E0A526;vertical-align:-2px;margin-right:6px"></span>Shop</td><td>Gold #E0A526</td><td>Coin bag</td></tr>
+    <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#F08C2E;vertical-align:-2px;margin-right:6px"></span>Treasure</td><td>Orange #F08C2E</td><td>Chest</td></tr>
+    <tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:#3DAA5C;vertical-align:-2px;margin-right:6px"></span>Rest</td><td>Green #3DAA5C</td><td>Campfire</td></tr>
+  </table></div>
+  <ul>
+    <li><b>Reachable</b> nodes (next row on a connected path) get a soft pulsing glow in their color.</li>
+    <li><b>Visited</b> nodes turn gray with a check mark; the path taken is drawn as a solid line.</li>
+    <li><b>Unreachable</b> nodes stay in color at 45% opacity.</li>
+    <li>Hovering a node (long-press on mobile) shows its name and, for battles, the number of waves.</li>
+  </ul>
+</section>
+
+<!-- ============ BATTLE ============ -->
+<section id="battle" data-title="Battle">
+  <h1>Battle</h1>
+  <p class="lead">TFT-style autobattle. Each wave has a Preparation phase and a Battle phase.</p>
+
+  <h2>Board layout</h2>
+  <div class="board">
+    <div class="divider">↑ Enemy side</div>
+    <div><div class="rowlabel">Special leader slot (Lv 10) · option A: in front of frontline</div>
+      <div class="slots s6"><div></div><div></div><div class="slot" style="grid-column:3 / span 2;aspect-ratio:auto;padding:6px;border-color:var(--accent);color:var(--accent)">Leader slot · position A</div></div></div>
+    <div><div class="rowlabel">Frontline · 6 slots · melee attack</div>
+      <div class="slots s6"><div class="slot f">F1</div><div class="slot f">F2</div><div class="slot f">F3</div><div class="slot f">F4</div><div class="slot f">F5</div><div class="slot f">F6</div></div></div>
+    <div><div class="rowlabel">Special leader slot (Lv 10) · option B: in front of backline</div>
+      <div class="slots s6"><div></div><div></div><div class="slot" style="grid-column:3 / span 2;aspect-ratio:auto;padding:6px;border-color:var(--accent);color:var(--accent)">Leader slot · position B</div></div></div>
+    <div><div class="rowlabel">Backline · 6 slots · ranged attack</div>
+      <div class="slots s6"><div class="slot b">B1</div><div class="slot b">B2</div><div class="slot b">B3</div><div class="slot b">B4</div><div class="slot b">B5</div><div class="slot b">B6</div></div></div>
+    <div><div class="rowlabel">Bench · 8 slots · not in battle</div>
+      <div class="slots s8"><div class="slot h"></div><div class="slot h"></div><div class="slot h"></div><div class="slot h"></div><div class="slot h"></div><div class="slot h"></div><div class="slot h"></div><div class="slot h"></div></div></div>
+    <div><div class="rowlabel">Leader bench · 1 slot · leader only</div>
+      <div class="slots s8"><div class="slot h" style="border-color:var(--accent);color:var(--accent)">L</div></div></div>
+  </div>
+  <p style="margin-top:12px">All 12 deployment slots are open from the start, but only a limited number of monsters can be on the field at once. This field cap works like TFT: it rises by <b>+1 per leader level</b>, and by <b>+2</b> at Lv 3, 6 and 9. The leader takes a field slot when placed on the field. See the cap table on the Evolution page. Placement uses slots; once the battle starts, monsters move freely across the field (like TFT).</p>
+
+  <h2>Phases</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:20%">Phase</th><th>Player can</th><th>Camera</th></tr>
+    <tr><td><b>Preparation</b></td><td>
+      <ul>
+        <li>Place monsters on the field (up to the field cap) / move them between slots and bench</li>
+        <li>Put the leader on the field or keep it on its own bench slot</li>
+        <li>Evolve monsters (manual confirm)</li>
+        <li>Equip gear, use items</li>
+        <li>Summon monsters at the Summoning Gate with currency; refresh the offer</li>
+        <li>Upgrade the leader monster</li>
+        <li>View the enemy side</li>
+        <li>Click <b>Ready</b> to start the battle</li>
+      </ul></td><td>Focused on player side; button to view enemy side</td></tr>
+    <tr><td><b>Battle</b></td><td>Combat runs automatically; all skills (player and enemy) autocast. Only the leader's ultimate (Lv 10) is activated by the player clicking the leader.</td><td>Zooms out to show the whole field</td></tr>
+    <tr><td><b>Wave won</b></td><td>Player monsters fully heal. Pick 1 of 3 monsters (reroll costs resources), then next wave</td><td>n/a</td></tr>
+    <tr><td><b>Wave lost</b></td><td>Lose 1 life. Player monsters fully heal. Restart the same wave; enemies keep their current HP</td><td>n/a</td></tr>
+  </table></div>
+
+  <h2>Lives</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Rule</th><th>Value</th></tr>
+    <tr><td>Lives per run</td><td>3 at start; Library upgrades raise max lives up to 6</td></tr>
+    <tr><td>Life recovery</td><td>+1 life after each node cleared (up to max); shop items can also restore lives</td></tr>
+    <tr><td>On losing a wave</td><td>−1 life, restart that wave</td></tr>
+    <tr><td>Enemies on restart</td><td>Defeated enemies stay dead; survivors keep the damage taken</td></tr>
+    <tr><td>Currency on restart</td><td>Currency already earned is kept</td></tr>
+    <tr><td>Player monsters</td><td>Fully healed after every wave, won or lost</td></tr>
+    <tr><td>0 lives</td><td>Run ends, unless the player pays <b>5 Summoner Essence</b> to continue</td></tr>
+    <tr><td>Continue</td><td>Once per run. Restores 3 lives (always 3, even with max lives upgraded)</td></tr>
+  </table></div>
+  <div class="flow">
+    <div class="step">Battle</div><div class="arr">→</div>
+    <div class="step">Lose wave</div><div class="arr">→</div>
+    <div class="step">−1 life · heal your team</div><div class="arr">→</div>
+    <div class="step hl">Retry same wave<br><small>dead enemies stay dead · survivors stay damaged</small></div>
+  </div>
+
+  <h2>Time limit &amp; draw</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Rule</th><th>Value</th></tr>
+    <tr><td>Normal waves</td><td>Time limit of 75 s in acts 1 and 2, 90 s in act 3 (in any node, including the 3 normal waves of an elite node)</td></tr>
+    <tr><td>Elite waves &amp; all final boss waves</td><td>No time limit, so no draw is possible</td></tr>
+    <tr><td>Draw (time runs out)</td><td>Move on to the next wave, no wave reward (no monster pick); currency earned is kept; no life lost</td></tr>
+  </table></div>
+  <h2>Leader death</h2>
+  <p>Nothing happens when the leader dies; it simply stops fighting for that wave.</p>
+
+  <h2>Targeting</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Attack</th><th>Target</th></tr>
+    <tr><td>Melee</td><td>Nearest enemy</td></tr>
+    <tr><td>Ranged, single target</td><td>Nearest enemy within Range. Ranged attacks auto-aim and always hit (like TFT)</td></tr>
+    <tr><td>Ranged, multi-target</td><td>All enemies within Range, nearest first</td></tr>
+  </table></div>
+
+  <h2>Positioning rules</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Row</th><th>Attack used</th></tr>
+    <tr><td>Frontline</td><td>Melee attack</td></tr>
+    <tr><td>Backline</td><td>Ranged attack</td></tr>
+  </table></div>
+  <p>Every monster has both attacks. Some monsters specialize in one attack type (with special effects), so the player has to position them accordingly.</p>
+
+  <div class="note">Not yet defined: skill system (mana vs activation interval). See Suggestions.</div>
+</section>
+
+<!-- ============ MONSTERS ============ -->
+<section id="monsters" data-title="Monsters">
+  <h1>Monsters</h1>
+  <p class="lead">Two unit categories: one Leader Monster (picked per run, like a class) and Normal Monsters (collected during the run).</p>
+
+  <h2>Unit categories</h2>
+  <div class="tablewrap"><table>
+    <tr><th></th><th>Leader Monster</th><th>Normal Monster</th></tr>
+    <tr><td>Role</td><td>The ace; acts like a roguelike class</td><td>Standard units</td></tr>
+    <tr><td>How obtained</td><td>Player picks one unlocked leader at run start</td><td>Wave rewards, Summoning Gate, shop, elite rewards, Research Center (base forms, up to its capacity)</td></tr>
+    <tr><td>Evolution</td><td>Branching paths with different effects (only leaders branch)</td><td>Linear, by combining copies</td></tr>
+    <tr><td>Progression</td><td>Level 1–10 bought with currency; resets every run</td><td>Evolution only</td></tr>
+  </table></div>
+
+  <h2>Rarity (Normal Monsters)</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Rarity</th><th>Evolutions</th><th>Forms</th><th>Summon price</th><th>Base odds</th><th>Notes</th></tr>
+    <tr><td>Common</td><td>2</td><td>3</td><td>1 / 2 / 3 (+1 per evolution)</td><td>70%</td><td>Form split in rewards: 85 / 12 / 3% (Form 1 / 2 / 3). Evolved forms only appear in the Summoning Gate once unlocked (see below)</td></tr>
+    <tr><td>Rare</td><td>1</td><td>2</td><td>3 / 4 (+1 per evolution)</td><td>27%</td><td></td></tr>
+    <tr><td>Mythical</td><td>0</td><td>1</td><td>6</td><td>3%</td><td>Cannot evolve, therefore really powerful. Lowered from 10% after playtesting: they appeared too often</td></tr>
+  </table></div>
+  <h3>Evolved forms in the Summoning Gate</h3>
+  <ul>
+    <li>The Summoning Gate only offers a monster's Form 2 or Form 3 after the player has <b>unlocked that form this run</b>: by getting it from a reward (wave reward, elite reward, event) or by evolving into it.</li>
+    <li><b>Shop nodes</b> follow the same rule: their monster offers only include evolved forms the player has unlocked this run.</li>
+    <li>Until then, that monster is only offered as Form 1 in the Gate. Unlocks are per monster and per form, and reset each run.</li>
+    <li>Rewards can still give evolved forms, at the lower rates above (Rare Form 2: 10% of Rare rewards).</li>
+    <li>Why: playtesting showed evolving was nearly useless because evolved forms were too easy to get directly.</li>
+  </ul>
+  <p style="font-size:13px;color:var(--muted)">Rarity odds apply to the Summoning Gate and wave rewards, and are a starting point for balancing. Reroll / refresh costs 2. Rarity names (Common, Rare) are separate from enemy “elite monsters”.</p>
+
+  <h3>Selling</h3>
+  <p>Monsters can be sold for their full price. An evolved monster sells for the full price of its evolved form.</p>
+
+  <h2>Monster definition (every unit, including leaders)</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Field</th><th>Rule</th></tr>
+    <tr><td>Element</td><td>Exactly 1 (e.g. fire, water, wind)</td></tr>
+    <tr><td>Class</td><td>Exactly 1 (e.g. Beast, Avian, Draconic, Aquatic)</td></tr>
+    <tr><td>Rarity</td><td>Common / Rare / Mythical (normal monsters)</td></tr>
+    <tr><td>Form</td><td>Current evolution stage; each form has its own stats, effects and appearance</td></tr>
+    <tr><td>Passive</td><td>At least 1</td></tr>
+    <tr><td>Skill</td><td>Exactly 1 (every monster has a skill as well as its attacks and passive)</td></tr>
+    <tr><td>Melee attack</td><td>1, used in frontline</td></tr>
+    <tr><td>Ranged attack</td><td>1, used in backline</td></tr>
+    <tr><td>Specialization</td><td>Optional, part of the passive (see below)</td></tr>
+    <tr><td>Stats</td><td>Attack, Defense, HP, Speed, Attack speed, Range (see below)</td></tr>
+    <tr><td>Summon price</td><td>By rarity and form (see Rarity table)</td></tr>
+  </table></div>
+
+  <h3>Specialization</h3>
+  <p>Specialization lives in the passive. The passive has a base part that always works, and a position part that only works in the preferred row. The position part must relate to that row's attack (melee attack for frontline, ranged attack for backline). Wrong row = no penalty, just no full passive.</p>
+  <div class="card" style="font-size:14px"><b>Example (backline specialist)</b><br>Base: +15% attack speed.<br>In backline: each ranged attack hit gives +1% attack speed (max +15%).</div>
+
+  <h2>Stats</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Stat</th><th>Meaning</th></tr>
+    <tr><td>Attack</td><td>Damage dealt by the monster</td></tr>
+    <tr><td>Defense</td><td>Reduces damage taken by a percentage, so items can modify it. Some monsters scale their power with Defense.</td></tr>
+    <tr><td>HP</td><td>Health</td></tr>
+    <tr><td>Speed</td><td>How fast the monster moves (free movement across the field during battle)</td></tr>
+    <tr><td>Attack speed</td><td>How fast the monster attacks</td></tr>
+    <tr><td>Range</td><td>How far the monster can attack, in pixels (ranged attack only)</td></tr>
+  </table></div>
+
+  <h3>Skills</h3>
+  <p>Every monster has 1 skill, triggered by an <b>activation interval</b> (chosen for now; the mana option is on hold). Player and enemy skills autocast. Exception: the leader's ultimate is activated by the player.</p>
+  <div class="flow">
+    <div class="step">Skill bar fills over time</div><div class="arr">→</div>
+    <div class="step">Bar full: skill ready</div><div class="arr">→</div>
+    <div class="step hl">Skill autocasts</div><div class="arr">→</div>
+    <div class="step">Bar resets</div>
+  </div>
+  <p style="font-size:13px;color:var(--muted)">On hold: mana bar spent per cast, regenerated only via equipment or passives, refilled after each wave.</p>
+
+  <h2>Gear &amp; items</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:22%">Type</th><th>Rules</th></tr>
+    <tr><td>Gear (equipment)</td><td>Up to 3 per monster. Has tiers; combine lower-tier gear into stronger gear (like TFT). Depending on the recipe, a combine takes 2 or 3 pieces (recipes below). Gear can be unequipped at any time; the piece goes back to the player's inventory. All recipes can be checked in the recipe menu (see UI)</td></tr>
+    <tr><td>Items</td><td>Consumables, used during the Preparation phase</td></tr>
+    <tr><td>Mutation items</td><td><b>Shift</b>: switch a mutated monster's inherited passive to the other sacrificed monster's passive. <b>Transfer</b>: move a mutation to another monster, including the leader. <span class="tbd">names TBD</span></td></tr>
+  </table></div>
+  <h3>Where gear comes from</h3>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Source</th><th>What it gives</th></tr>
+    <tr><td>Shop / Special shop</td><td>Buy gear (see Balance for prices)</td></tr>
+    <tr><td>Rest node</td><td>Pick 1 free gear piece out of 3 (instead of restoring a life)</td></tr>
+    <tr><td>Treasure event</td><td>Gear or items</td></tr>
+    <tr><td>Elite drop</td><td>Winning an elite wave always gives 1 tier 1 component, picked from 3</td></tr>
+    <tr><td>Boss chest</td><td>Act 1 and act 2 bosses drop 1 tier 2 piece, picked from 3 (not the final boss)</td></tr>
+    <tr><td>Mixed wave reward</td><td>Each of the 3 wave reward cards has a 20% chance to be a component instead of a monster</td></tr>
+    <tr><td>Loot drop</td><td>Each normal wave won has a 15% chance to also drop a random component</td></tr>
+    <tr><td>Geared enemies</td><td>From act 2, some enemies wear a visible gear piece (shown on their card); killing them drops it</td></tr>
+    <tr><td>Leader milestones</td><td>The leader's Lv 3 and Lv 7 evolutions each give a gear pick (1 of 3) matched to the branch: melee pieces (Claw, Hide, Heart, Talon) or ranged pieces (Lens, Feather, Crystal)</td></tr>
+    <tr><td>Synergy milestone</td><td>The first time a synergy reaches its top tier in a run, the player gets that trait's Emblem</td></tr>
+    <tr><td>Events</td><td>Forge, Trade-off altar and Salvage camp (see Campaign event types)</td></tr>
+    <tr><td>Blacksmith (hub)</td><td>Bring gear into the run, up to its capacity</td></tr>
+  </table></div>
+  <h3>Gear list</h3>
+  <p style="font-size:13px;color:var(--muted)">Confirmed 2026-12-15: 7 components, 28 tier 2, 18 tier 3. Tier 1 components drop and are bought; combining makes stronger gear. Each piece takes 1 of the monster's 3 gear slots. Combined gear keeps the stats of its components plus its effect. Browse recipes in <b>Gear.html</b> next to this GDD.</p>
+  <h4 style="margin:16px 0 6px">Tier 1: components</h4>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Component</th><th>Stat</th></tr>
+    <tr><td>Claw</td><td>+10% Attack</td></tr>
+    <tr><td>Hide</td><td>+8% Defense</td></tr>
+    <tr><td>Heart</td><td>+150 HP</td></tr>
+    <tr><td>Feather</td><td>+10% attack speed</td></tr>
+    <tr><td>Talon</td><td>+10 px/s Speed</td></tr>
+    <tr><td>Lens</td><td>+20 px Range</td></tr>
+    <tr><td>Crystal</td><td>+15% faster skill bar</td></tr>
+    </table></div>
+  <h4 style="margin:16px 0 6px">Tier 2: 2 components (every pair has a recipe)</h4>
+  <div class="tablewrap"><table>
+    <tr><th style="width:18%">Gear</th><th style="width:18%">Recipe</th><th style="width:24%">Stats</th><th>Effect</th></tr>
+    <tr><td>Fang Blade</td><td>Claw + Claw</td><td>+20% Attack</td><td>Large Attack bonus: an extra +15% Attack.</td></tr>
+    <tr><td>Spiked Scales</td><td>Claw + Hide</td><td>+10% Attack, +8% Defense</td><td>Reflects 20% of melee damage taken back to the attacker.</td></tr>
+    <tr><td>Stone Shell</td><td>Hide + Heart</td><td>+8% Defense, +150 HP</td><td>Starts each wave with a shield of 20% max HP.</td></tr>
+    <tr><td>Life Totem</td><td>Heart + Crystal</td><td>+150 HP, +15% faster skill bar</td><td>Heals 15% max HP each time its skill is cast.</td></tr>
+    <tr><td>Hunter's Bow</td><td>Lens + Feather</td><td>+20 px Range, +10% attack speed</td><td>In backline: an extra +20 px Range and +10% attack speed.</td></tr>
+    <tr><td>Charge Horn</td><td>Claw + Talon</td><td>+10% Attack, +10 px/s Speed</td><td>In frontline: its first melee hit each wave stuns the target for 1 s.</td></tr>
+    <tr><td>Sage's Eye</td><td>Lens + Crystal</td><td>+20 px Range, +15% faster skill bar</td><td>Skill bar starts each wave half full.</td></tr>
+    <tr><td>Gale Plume</td><td>Feather + Talon</td><td>+10% attack speed, +10 px/s Speed</td><td>An extra +10 px/s Speed and +10% attack speed.</td></tr>
+    <tr><td>Bloodfang</td><td>Claw + Heart</td><td>+10% Attack, +150 HP</td><td>Heals for 15% of the damage it deals.</td></tr>
+    <tr><td>Twin Claws</td><td>Claw + Feather</td><td>+10% Attack, +10% attack speed</td><td>Every 3rd attack hits twice.</td></tr>
+    <tr><td>Predator Lens</td><td>Claw + Lens</td><td>+10% Attack, +20 px Range</td><td>Attacks on enemies below 30% HP deal +25% damage.</td></tr>
+    <tr><td>Spellfang</td><td>Claw + Crystal</td><td>+10% Attack, +15% faster skill bar</td><td>Skill damage +20%.</td></tr>
+    <tr><td>Iron Carapace</td><td>Hide + Hide</td><td>+16% Defense</td><td>Blocks the first hit it takes each wave, and an extra +8% Defense.</td></tr>
+    <tr><td>Thorn Mantle</td><td>Hide + Feather</td><td>+8% Defense, +10% attack speed</td><td>Melee attackers are slowed by 20% for 2 s.</td></tr>
+    <tr><td>Bulwark Greaves</td><td>Hide + Talon</td><td>+8% Defense, +10 px/s Speed</td><td>In frontline: allies next to it gain +5% Defense.</td></tr>
+    <tr><td>Warding Lens</td><td>Hide + Lens</td><td>+8% Defense, +20 px Range</td><td>Takes 20% less damage from ranged attacks.</td></tr>
+    <tr><td>Mirror Scale</td><td>Hide + Crystal</td><td>+8% Defense, +15% faster skill bar</td><td>Gains a shield of 15% max HP each time its skill is cast.</td></tr>
+    <tr><td>Giant's Heart</td><td>Heart + Heart</td><td>+300 HP</td><td>An extra +15% max HP.</td></tr>
+    <tr><td>Vital Plume</td><td>Heart + Feather</td><td>+150 HP, +10% attack speed</td><td>Each attack heals it for 2% max HP.</td></tr>
+    <tr><td>Second Wind</td><td>Heart + Talon</td><td>+150 HP, +10 px/s Speed</td><td>Once per wave, heals 25% max HP when it drops below 40% HP.</td></tr>
+    <tr><td>Medic's Monocle</td><td>Heart + Lens</td><td>+150 HP, +20 px Range</td><td>Heals and shields it gives are 20% stronger.</td></tr>
+    <tr><td>Swift Charm</td><td>Feather + Feather</td><td>+20% attack speed</td><td>An extra +15% attack speed.</td></tr>
+    <tr><td>Mana Plume</td><td>Feather + Crystal</td><td>+10% attack speed, +15% faster skill bar</td><td>Each attack fills its skill bar an extra 3%.</td></tr>
+    <tr><td>Wind Runners</td><td>Talon + Talon</td><td>+20 px/s Speed</td><td>An extra +15 px/s Speed, and it dodges the first attack aimed at it each wave.</td></tr>
+    <tr><td>Flanker's Eye</td><td>Talon + Lens</td><td>+10 px/s Speed, +20 px Range</td><td>Targets the lowest-HP enemy in range instead of the nearest.</td></tr>
+    <tr><td>Surge Anklet</td><td>Talon + Crystal</td><td>+10 px/s Speed, +15% faster skill bar</td><td>After casting its skill: +20% Speed and attack speed for 3 s.</td></tr>
+    <tr><td>Eagle Eye</td><td>Lens + Lens</td><td>+40 px Range</td><td>An extra +30 px Range; ranged hits on enemies near max range deal +15% damage.</td></tr>
+    <tr><td>Arcane Core</td><td>Crystal + Crystal</td><td>+30% faster skill bar</td><td>Skill bar fills an extra 15% faster and skill damage +10%.</td></tr>
+    </table></div>
+  <h4 style="margin:16px 0 6px">Tier 3: 3 components</h4>
+  <div class="tablewrap"><table>
+    <tr><th style="width:18%">Gear</th><th style="width:18%">Recipe</th><th style="width:24%">Stats</th><th>Effect</th></tr>
+    <tr><td>Dragon Core</td><td>Claw + Heart + Crystal</td><td>+10% Attack, +150 HP, +15% faster skill bar</td><td>+15% all stats.</td></tr>
+    <tr><td>Element Emblem</td><td>3 of the same component (any of the 7)</td><td>From the 3 components</td><td>Monster gains a second element for synergy counting. The element is chosen when crafting.</td></tr>
+    <tr><td>Class Emblem</td><td>Hide + Heart + Talon</td><td>+8% Defense, +150 HP, +10 px/s Speed</td><td>Monster gains a second class for synergy counting. The class is chosen when crafting.</td></tr>
+    <tr><td>Storm Quiver</td><td>Lens + Lens + Feather</td><td>+40 px Range, +10% attack speed</td><td>Ranged attacks also hit a second target.</td></tr>
+    <tr><td>Titan's Aegis</td><td>Hide + Hide + Heart</td><td>+16% Defense, +150 HP</td><td>At the start of each wave, taunts nearby enemies for 3 s. Takes 20% less damage.</td></tr>
+    <tr><td>Thorn Fortress</td><td>Hide + Hide + Claw</td><td>+16% Defense, +10% Attack</td><td>Reflects 35% of all damage taken back to the attacker.</td></tr>
+    <tr><td>Berserker Fang</td><td>Claw + Claw + Feather</td><td>+20% Attack, +10% attack speed</td><td>Each attack gives +5% attack speed for the rest of the wave, up to +50%.</td></tr>
+    <tr><td>Executioner's Claw</td><td>Claw + Claw + Lens</td><td>+20% Attack, +20 px Range</td><td>Attacks on enemies below 30% HP deal double damage.</td></tr>
+    <tr><td>Juggernaut Plate</td><td>Hide + Heart + Claw</td><td>+8% Defense, +150 HP, +10% Attack</td><td>Attacks deal extra damage equal to 4% of its max HP.</td></tr>
+    <tr><td>Phoenix Plume</td><td>Heart + Heart + Feather</td><td>+300 HP, +10% attack speed</td><td>Once per wave, the first time it would die it revives with 25% HP.</td></tr>
+    <tr><td>Twin Soul Gem</td><td>Crystal + Crystal + Heart</td><td>+30% faster skill bar, +150 HP</td><td>Every 2nd skill cast repeats at 50% power.</td></tr>
+    <tr><td>Archmage Crystal</td><td>Crystal + Crystal + Lens</td><td>+30% faster skill bar, +20 px Range</td><td>Skill hits chain to 2 extra enemies for 50% damage.</td></tr>
+    <tr><td>Warlord Banner</td><td>Hide + Talon + Crystal</td><td>+8% Defense, +10 px/s Speed, +15% faster skill bar</td><td>When it casts its skill, allies within range gain +15% Attack for 4 s.</td></tr>
+    <tr><td>Healer's Chalice</td><td>Heart + Lens + Crystal</td><td>+150 HP, +20 px Range, +15% faster skill bar</td><td>Heals it gives also grant a shield of 10% max HP for 3 s.</td></tr>
+    <tr><td>Wyvern Wings</td><td>Talon + Talon + Feather</td><td>+20 px/s Speed, +10% attack speed</td><td>At the start of each wave, leaps to the enemy backline.</td></tr>
+    <tr><td>Sniper Scope</td><td>Lens + Lens + Claw</td><td>+40 px Range, +10% Attack</td><td>Its first ranged attack each wave deals 300% damage.</td></tr>
+    <tr><td>Stampede Hooves</td><td>Talon + Talon + Claw</td><td>+20 px/s Speed, +10% Attack</td><td>In frontline: every melee hit knocks the target back.</td></tr>
+    <tr><td>Tempest Bow</td><td>Feather + Feather + Lens</td><td>+20% attack speed, +20 px Range</td><td>Every 4th ranged attack fires 3 arrows in a spread.</td></tr>
+    </table></div>
+  <p style="font-size:13px;color:var(--muted)">Blacksmith capacity cost per piece: tier 1 = 1, tier 2 = 2, tier 3 = 3. So the starting cap of 3 fits three components, or one tier 3 piece.</p>
+
+
+  <h2>Mutation</h2>
+  <p>A special feature: sacrifice 2 monsters to get a new monster that carries an extra passive from one of them.</p>
+  <div class="flow">
+    <div class="step">Sacrifice 2 monsters</div><div class="arr">→</div>
+    <div class="step">Offer: monsters from the trait pool of those 2<br><small>their elements and classes</small></div><div class="arr">→</div>
+    <div class="step">Pick 1 of 3 monsters</div><div class="arr">→</div>
+    <div class="step hl">It gains a mutation passive<br><small>inherited from 1 of the 2 sacrificed</small></div>
+  </div>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Rule</th><th>Value</th></tr>
+    <tr><td>Where</td><td>Campaign events (some events offer it) and Shop nodes (10 Gold per use; max 2 uses per shop)</td></tr>
+    <tr><td>Input</td><td>2 monsters, which are removed. Mythicals can be sacrificed; leaders cannot</td></tr>
+    <tr><td>Offered monsters</td><td>Both the element and the class must come from the 4 traits (2 elements + 2 classes) of the sacrificed monsters. 3 monsters are offered</td></tr>
+    <tr><td>Reroll</td><td>No Gold rerolls. Free rerolls of the 3 offered monsters are unlocked with Library perks, up to 3</td></tr>
+    <tr><td>Rarity</td><td>Ranges from the lowest to the highest rarity sacrificed. 2 Commons → Common only; Common + Rare → Common to Rare</td></tr>
+    <tr><td>Mutation passive</td><td>Randomly inherits the full passive (including the position part) of one of the 2 sacrificed monsters. Keeps its own passive too</td></tr>
+    <tr><td>Limit</td><td>1 mutation per monster</td></tr>
+    <tr><td>Evolution</td><td>The mutation survives evolution. Mutated monsters combine with normal copies; when evolving, the player picks which copy (normal or mutated) becomes the evolved form</td></tr>
+  </table></div>
+
+  <h2>Monster roster (confirmed 2026-12-15)</h2>
+  <p>50 normal monsters: 30 Common, 15 Rare, 5 Mythical. Each element and each class has 10 (plus its leader). Full stats, passives, skills and attacks per form are in <b>Monsters.html</b> next to this GDD; stat numbers there are a starting point for balancing.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Element</th><th>Class</th><th>Rarity</th><th>Evolution line</th><th>Role</th><th>Specialty</th><th>Passive / Skill</th></tr>
+    <tr><td>Fire</td><td>Aquatic</td><td>Common</td><td>Puffling → Scorch Puffer → Blast Puffer</td><td>Tank</td><td>Frontline</td><td>Volatile / Puff Up</td></tr>
+    <tr><td>Fire</td><td>Avian</td><td>Common</td><td>Ashwing → Blazefinch → Pyre Falcon</td><td>Shooter</td><td>Backline</td><td>Kindled Feathers / Ember Rain</td></tr>
+    <tr><td>Fire</td><td>Beast</td><td>Common</td><td>Emberpup → Cinderhound → Infernal Hound</td><td>Striker</td><td>Frontline</td><td>Hot Blood / Flame Pounce</td></tr>
+    <tr><td>Fire</td><td>Beast</td><td>Common</td><td>Cinder Piglet → Ember Boar → Inferno Tusk</td><td>Bruiser</td><td>Frontline</td><td>Hot Charge / Tusk Rush</td></tr>
+    <tr><td>Fire</td><td>Draconic</td><td>Common</td><td>Smolder Drakelet → Coal Drake → Furnace Drake</td><td>Bruiser</td><td>Frontline</td><td>Stoked Furnace / Cinder Breath</td></tr>
+    <tr><td>Fire</td><td>Reptilian</td><td>Common</td><td>Magma Newt → Lava Salamander → Molten Basilisk</td><td>Tank</td><td>Frontline</td><td>Molten Skin / Lava Wall</td></tr>
+    <tr><td>Fire</td><td>Avian</td><td>Rare</td><td>Phoenix Chick → Phoenix</td><td>Support</td><td>Backline</td><td>Rebirth / Healing Flames</td></tr>
+    <tr><td>Fire</td><td>Draconic</td><td>Rare</td><td>Fire Wyrmling → Fire Dragon</td><td>Caster</td><td>Backline</td><td>Dragonfire / Fireball</td></tr>
+    <tr><td>Fire</td><td>Reptilian</td><td>Rare</td><td>Cinder Monitor → Hellfire Komodo</td><td>Bruiser</td><td>Frontline</td><td>Searing Bite / Scorching Maw</td></tr>
+    <tr><td>Fire</td><td>Aquatic</td><td>Mythical</td><td>Magma Leviathan</td><td>Bruiser</td><td>Frontline</td><td>Boiling Depths / Eruption</td></tr>
+    <tr><td>Water</td><td>Aquatic</td><td>Common</td><td>Bubblefin → Reefstrider → Tidal Serpent</td><td>Support</td><td>Backline</td><td>Soothing Tide / Healing Wave</td></tr>
+    <tr><td>Water</td><td>Aquatic</td><td>Common</td><td>Jellet → Bloom Jelly → Lantern Jelly</td><td>Caster</td><td>Backline</td><td>Stinging Bloom / Jelly Burst</td></tr>
+    <tr><td>Water</td><td>Avian</td><td>Common</td><td>Splash Penguin → Surf Penguin → Torrent Emperor</td><td>Striker</td><td>Frontline</td><td>Belly Slide / Wave Slide</td></tr>
+    <tr><td>Water</td><td>Beast</td><td>Common</td><td>Otterkit → Torrent Otter → Riptide Otter</td><td>Shooter</td><td>Backline</td><td>Slippery / Riptide</td></tr>
+    <tr><td>Water</td><td>Draconic</td><td>Common</td><td>Brook Drakelet → River Drake → Cascade Dragon</td><td>Bruiser</td><td>Frontline</td><td>Flowing Scales / Torrent Bite</td></tr>
+    <tr><td>Water</td><td>Reptilian</td><td>Common</td><td>Shellet → Riverback → Bastion Turtle</td><td>Tank</td><td>Frontline</td><td>River Shell / Shell Up</td></tr>
+    <tr><td>Water</td><td>Aquatic</td><td>Rare</td><td>Needlefin → Swordfish</td><td>Striker</td><td>Frontline</td><td>Piercing Lunge / Skewer</td></tr>
+    <tr><td>Water</td><td>Avian</td><td>Rare</td><td>Rain Heron → Monsoon Heron</td><td>Support</td><td>Backline</td><td>Rain Dance / Downpour</td></tr>
+    <tr><td>Water</td><td>Beast</td><td>Rare</td><td>Tusk Pup → Walrus Warden</td><td>Tank</td><td>Frontline</td><td>Blubber / Tusk Slam</td></tr>
+    <tr><td>Water</td><td>Draconic</td><td>Mythical</td><td>Abyss Wyrm</td><td>Caster</td><td>Backline</td><td>Pressure of the Deep / Tsunami</td></tr>
+    <tr><td>Wind</td><td>Aquatic</td><td>Common</td><td>Glidefin → Skipper Fish → Gale Flyingfish</td><td>Striker</td><td>Frontline</td><td>Skipping Leap / Glide Strike</td></tr>
+    <tr><td>Wind</td><td>Avian</td><td>Common</td><td>Breezling → Gale Swift → Tempest Falcon</td><td>Shooter</td><td>Backline</td><td>Tailwind / Feather Storm</td></tr>
+    <tr><td>Wind</td><td>Avian</td><td>Common</td><td>Breeze Cygnet → Gale Swan → Cloud Swan</td><td>Support</td><td>Backline</td><td>Swan Song / Feather Veil</td></tr>
+    <tr><td>Wind</td><td>Beast</td><td>Common</td><td>Breeze Kit → Gale Fox → Cyclone Kitsune</td><td>Striker</td><td>Frontline</td><td>Fleet Foot / Whirl Dash</td></tr>
+    <tr><td>Wind</td><td>Draconic</td><td>Common</td><td>Breeze Wyvernling → Gale Wyvern → Tempest Wyvern</td><td>Shooter</td><td>Backline</td><td>Sky Born / Gust Breath</td></tr>
+    <tr><td>Wind</td><td>Reptilian</td><td>Common</td><td>Glider Gecko → Draco Lizard → Zephyr Glider</td><td>Support</td><td>Backline</td><td>Updraft / Lift</td></tr>
+    <tr><td>Wind</td><td>Aquatic</td><td>Rare</td><td>Wind Ray → Sky Manta</td><td>Shooter</td><td>Backline</td><td>Glide / Air Current</td></tr>
+    <tr><td>Wind</td><td>Beast</td><td>Rare</td><td>Breeze Lamb → Tempest Ram</td><td>Bruiser</td><td>Frontline</td><td>Gale Horns / Ram Charge</td></tr>
+    <tr><td>Wind</td><td>Draconic</td><td>Rare</td><td>Cloud Wyrmling → Sky Lung Dragon</td><td>Caster</td><td>Backline</td><td>Cloud Rider / Wind Pearl</td></tr>
+    <tr><td>Wind</td><td>Reptilian</td><td>Mythical</td><td>Sky Serpent</td><td>Bruiser</td><td>Frontline</td><td>Storm Coil / Cyclone</td></tr>
+    <tr><td>Earth</td><td>Aquatic</td><td>Common</td><td>Mud Crab → Rock Crab → Boulder Crab</td><td>Tank</td><td>Frontline</td><td>Hard Shell / Clamp</td></tr>
+    <tr><td>Earth</td><td>Avian</td><td>Common</td><td>Pebble Owl → Burrow Owl → Granite Owl</td><td>Caster</td><td>Backline</td><td>Stone Sight / Stone Hail</td></tr>
+    <tr><td>Earth</td><td>Beast</td><td>Common</td><td>Pebble Armadillo → Rolling Armadillo → Boulder Armadillo</td><td>Striker</td><td>Frontline</td><td>Armored Roll / Curl Crash</td></tr>
+    <tr><td>Earth</td><td>Draconic</td><td>Common</td><td>Clay Drakeling → Terra Drake → Quake Dragon</td><td>Bruiser</td><td>Frontline</td><td>Earth Blood / Tremor</td></tr>
+    <tr><td>Earth</td><td>Reptilian</td><td>Common</td><td>Stone Skink → Granite Monitor → Mountain Basilisk</td><td>Tank</td><td>Frontline</td><td>Stoneskin / Petrify Gaze</td></tr>
+    <tr><td>Earth</td><td>Reptilian</td><td>Common</td><td>Sand Snakelet → Dune Python → Dune Viper</td><td>Shooter</td><td>Backline</td><td>Sand Spit / Sandstorm Spit</td></tr>
+    <tr><td>Earth</td><td>Beast</td><td>Rare</td><td>Burrow Badger → Quake Bear</td><td>Bruiser</td><td>Frontline</td><td>Thick Hide / Ground Slam</td></tr>
+    <tr><td>Earth</td><td>Draconic</td><td>Rare</td><td>Crystal Wyrmling → Crystal Dragon</td><td>Caster</td><td>Backline</td><td>Prism Scales / Crystal Shards</td></tr>
+    <tr><td>Earth</td><td>Reptilian</td><td>Rare</td><td>Clubtail → Ankylosaur</td><td>Tank</td><td>Frontline</td><td>Living Fortress / Tail Club</td></tr>
+    <tr><td>Earth</td><td>Avian</td><td>Mythical</td><td>Canyon Roc</td><td>Shooter</td><td>Backline</td><td>Boulder Drop / Landslide</td></tr>
+    <tr><td>Thunder</td><td>Aquatic</td><td>Common</td><td>Eelet → Volt Eel → Storm Eel</td><td>Caster</td><td>Backline</td><td>Conductive / Discharge</td></tr>
+    <tr><td>Thunder</td><td>Avian</td><td>Common</td><td>Zapwing → Storm Crow → Thunderbird</td><td>Shooter</td><td>Backline</td><td>Static Charge / Lightning Strike</td></tr>
+    <tr><td>Thunder</td><td>Beast</td><td>Common</td><td>Static Ferret → Shock Weasel → Volt Stoat</td><td>Striker</td><td>Frontline</td><td>Static Fur / Zig Zag</td></tr>
+    <tr><td>Thunder</td><td>Draconic</td><td>Common</td><td>Spark Wyrmling → Volt Drake → Storm Drake</td><td>Caster</td><td>Backline</td><td>Overcharge / Thunder Breath</td></tr>
+    <tr><td>Thunder</td><td>Draconic</td><td>Common</td><td>Ironscale Drakelet → Conductor Drake → Lightning Rod Dragon</td><td>Tank</td><td>Frontline</td><td>Lightning Rod / Grounding Roar</td></tr>
+    <tr><td>Thunder</td><td>Reptilian</td><td>Common</td><td>Static Chameleon → Volt Chameleon → Storm Chameleon</td><td>Shooter</td><td>Backline</td><td>Charged Tongue / Lash Shock</td></tr>
+    <tr><td>Thunder</td><td>Aquatic</td><td>Rare</td><td>Glow Angler → Dynamo Angler</td><td>Caster</td><td>Backline</td><td>Lure / Lure Flash</td></tr>
+    <tr><td>Thunder</td><td>Avian</td><td>Rare</td><td>Volt Hummer → Tempest Hummingbird</td><td>Shooter</td><td>Backline</td><td>Hyper Wings / Flicker Barrage</td></tr>
+    <tr><td>Thunder</td><td>Reptilian</td><td>Rare</td><td>Charge Lizard → Dynamo Iguana</td><td>Bruiser</td><td>Frontline</td><td>Dynamo / Static Field</td></tr>
+    <tr><td>Thunder</td><td>Beast</td><td>Mythical</td><td>Thunder Fenrir</td><td>Striker</td><td>Frontline</td><td>Storm Hunter / Thunder Howl</td></tr>
+    </table></div>
+
+  <h2>Acquisition sources</h2>
+  <ul>
+    <li><b>Wave reward</b>: pick 1 of 3 after each wave; rerolls cost resources</li>
+    <li><b>Summoning Gate</b>: 6 monsters offered, bought with currency, refresh button. Evolved forms appear only once unlocked this run (by reward or by evolving)</li>
+    <li><b>Shop node</b>: buy monsters. Evolved forms appear only once unlocked this run, same as the Summoning Gate</li>
+    <li><b>Elite wave reward</b>: extra picks</li>
+    <li><b>Research Center</b>: bring previously seen monsters into the run, base form only, up to the Research Center capacity</li>
+  </ul>
+</section>
+
+<!-- ============ EVOLUTION ============ -->
+<section id="evolution" data-title="Evolution">
+  <h1>Evolution</h1>
+  <p class="lead">Upgrading works like TFT (combine copies of the same monster) but results in an evolution: stats, effects and appearance all change.</p>
+
+  <h2>Normal Monster evolution</h2>
+  <div class="card">
+    <div class="chain"><span class="tag">Common</span><span class="form">Form 1</span>→<span class="form">Form 2</span>→<span class="form">Form 3</span></div>
+    <div class="chain"><span class="tag">Rare</span><span class="form">Form 1</span>→<span class="form">Form 2</span></div>
+    <div class="chain"><span class="tag">Mythical</span><span class="form">Form 1 only</span></div>
+  </div>
+
+  <h3>Flow</h3>
+  <div class="flow">
+    <div class="step">Own 3 copies of the same form</div><div class="arr">→</div>
+    <div class="step">Evolution available</div><div class="arr">→</div>
+    <div class="step">Comparison view<br><small>current form vs evolved form</small></div><div class="arr">→</div>
+    <div class="step hl">Player confirms</div><div class="arr">→</div>
+    <div class="step">Monster evolves</div>
+  </div>
+  <ul>
+    <li>Evolution is <b>never automatic</b>; the player must confirm.</li>
+    <li>3 copies of a form evolve into 1 of the next form (like TFT). E.g. 3× Form 1 → Form 2; 3× Form 2 → Form 3.</li>
+    <li>Evolved copies count: a Form 2 obtained directly counts as one of the 3 Form 2 copies needed for Form 3.</li>
+    <li>Evolving a monster (or getting an evolved form from a reward) unlocks that form in the Summoning Gate for the rest of the run.</li>
+    <li>Can be done during the Preparation phase, or at a Shop node.</li>
+    <li><b>Shop evolve</b>: pay 2 × the copy's price. E.g. if a copy costs 3, evolving costs 6.</li>
+  </ul>
+
+  <h2>Leader evolution</h2>
+  <h3>Leader roster</h3>
+  <p>One leader per element, each with a different class. More leaders may be added later. New leaders are unlocked at the Summoner Altar in the hub for 10 Summoner Essence each. At the very start of the game, the player is guided to the Summoner Altar to pick their first leader.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Element</th><th>Class</th></tr>
+    <tr><td>Fire</td><td>Beast</td></tr>
+    <tr><td>Wind</td><td>Avian</td></tr>
+    <tr><td>Earth</td><td>Reptilian</td></tr>
+    <tr><td>Water</td><td>Aquatic</td></tr>
+    <tr><td>Thunder</td><td>Draconic</td></tr>
+  </table></div>
+
+  <h3>Levels</h3>
+  <p>The leader's level is raised with currency (max 10) using the Upgrade button in the Summoning Gate bar. Level and evolutions <b>reset every run</b>. Each run starts with the leader at Lv 2 (field cap 2) for free.</p>
+  <div class="timeline">
+    <div class="lv">1</div><div class="lv">2</div>
+    <div class="lv evo">3<small>Evolve · +2 cap</small></div>
+    <div class="lv">4</div><div class="lv">5</div>
+    <div class="lv">6<small>+2 cap</small></div>
+    <div class="lv evo">7<small>Final evolve</small></div><div class="lv">8</div>
+    <div class="lv">9<small>+2 cap</small></div>
+    <div class="lv ult">10<small>Ultimate</small></div>
+  </div>
+  <h3>Field cap by leader level</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Level</th><td>1</td><td>2</td><td><b>3</b></td><td>4</td><td>5</td><td><b>6</b></td><td>7</td><td>8</td><td><b>9</b></td><td>10</td></tr>
+    <tr><th>Field cap</th><td>1</td><td>2</td><td><b>4</b></td><td>5</td><td>6</td><td><b>8</b></td><td>9</td><td>10</td><td><b>12</b></td><td>12 + leader slot</td></tr>
+  </table></div>
+  <h3>Level 10: special leader slot</h3>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Rule</th><th>Value</th></tr>
+    <tr><td>Unlock</td><td>Leader Lv 10</td></tr>
+    <tr><td>Who can use it</td><td>Leader only; does not count toward the 12-slot limit</td></tr>
+    <tr><td>Positions</td><td>A: middle, in front of the frontline (frontline rules, melee attack). B: middle, in front of the backline (backline rules, ranged attack)</td></tr>
+    <tr><td>Skills</td><td>Leader skill autocasts. The ultimate has its own bar; when full, the player clicks the leader to activate it. Can be used multiple times per wave (bar refills)</td></tr>
+    <tr><td>Ultimate bar</td><td>Fills slowly over time; attacking, getting hit and equipment effects make it fill faster</td></tr>
+    <tr><td>Ultimate by path</td><td>The ultimate depends on the leader's evolution branch. A support-branch leader can cast its ultimate from the leader bench slot</td></tr>
+    <tr><td>Bonus</td><td>Leader gets +20% to all stats while in this slot</td></tr>
+  </table></div>
+  <div class="tablewrap"><table>
+    <tr><th>Milestone</th><th>Effect</th></tr>
+    <tr><td>Lv 3</td><td>First evolution: choose Melee or Ranged branch</td></tr>
+    <tr><td>Lv 7</td><td>Final evolution: choose Attack or Support version</td></tr>
+    <tr><td>Evolution condition</td><td>Each leader also has its own condition (see Evolution conditions below)</td></tr>
+    <tr><td>Each evolution</td><td>Unlocks a new team-wide skill or passive</td></tr>
+    <tr><td>Level 10</td><td>Grants an ultimate skill (player-activated) and unlocks the special leader slot</td></tr>
+    <tr><td>Each level up</td><td>+1 field cap</td></tr>
+    <tr><td>Lv 3, 6, 9</td><td>+2 field cap instead of +1</td></tr>
+  </table></div>
+
+  <h3>Evolution conditions</h3>
+  <p style="font-size:13px;color:var(--muted)">Each condition is counted across the current run, for the whole team, and must be met as well as reaching the level. Numbers are starting points for balancing.</p>
+  <div class="tablewrap"><table>
+    <tr><th>Leader</th><th>Theme</th><th>Lv 3 evolution</th><th>Lv 7 final evolution</th></tr>
+    <tr><td>Fire · Beast</td><td>Aggression</td><td>Defeat 15 enemies</td><td>Defeat 150 enemies</td></tr>
+    <tr><td>Wind · Avian</td><td>Speed</td><td>Land 150 attacks</td><td>Land 1,600 attacks</td></tr>
+    <tr><td>Earth · Reptilian</td><td>Endurance</td><td>Shields / Defense absorb 1,500 damage</td><td>Absorb 50,000 damage</td></tr>
+    <tr><td>Water · Aquatic</td><td>Sustain</td><td>Heal 500 HP</td><td>Heal 15,000 HP</td></tr>
+    <tr><td>Thunder · Draconic</td><td>Power</td><td>Deal 4,000 damage</td><td>Deal 80,000 damage</td></tr>
+  </table></div>
+  <ul>
+    <li>Progress is shown on the leader's card in the Summoning Gate bar, so the player knows how close they are.</li>
+    <li>If the level is reached before the condition, the leader still levels up, but evolution waits until the condition is met.</li>
+  </ul>
+
+  <h3>Branching structure (3 stages)</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Stage</th><th>Choice</th></tr>
+    <tr><td>1. Base</td><td>Starting form</td></tr>
+    <tr><td>2. First evolution</td><td>Melee branch or Ranged branch</td></tr>
+    <tr><td>3. Final evolution</td><td>Attack (fighter) version or Support version of that branch</td></tr>
+  </table></div>
+  <svg viewBox="0 0 440 155" width="100%" style="max-width:440px;display:block" role="img" aria-label="Leader evolution branching">
+    <g stroke="currentColor" stroke-opacity=".3" stroke-width="2" fill="none">
+      <path d="M50 75 L150 40 M50 75 L150 110 M190 40 L290 20 M190 40 L290 60 M190 110 L290 90 M190 110 L290 130"/>
+    </g>
+    <g font-size="11" font-family="system-ui" text-anchor="middle">
+      <rect x="10" y="60" width="80" height="30" rx="6" fill="var(--panel)" stroke="var(--line)"/><text x="50" y="79" fill="var(--text)">Base leader</text>
+      <rect x="140" y="25" width="60" height="30" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="170" y="44" fill="var(--accent)">Melee</text>
+      <rect x="140" y="95" width="60" height="30" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="170" y="114" fill="var(--accent)">Ranged</text>
+      <rect x="280" y="8" width="110" height="24" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="335" y="24" fill="var(--accent)">Melee fighter</text>
+      <rect x="280" y="48" width="110" height="24" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="335" y="64" fill="var(--accent)">Melee support</text>
+      <rect x="280" y="78" width="110" height="24" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="335" y="94" fill="var(--accent)">Ranged fighter</text>
+      <rect x="280" y="118" width="110" height="24" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="335" y="134" fill="var(--accent)">Ranged support</text>
+            <text x="170" y="145" fill="var(--muted)">First evolution</text><text x="335" y="150" fill="var(--muted)">Final evolution</text>
+    </g>
+  </svg>
+  <h3>Leader on the field</h3>
+  <p>The leader can fight on the field or stay on its own bench slot. Evolution paths decide how it is best used:</p>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Final evolution</th><th>Leader use</th></tr>
+    <tr><td>Melee fighter</td><td>Fights on the field in the frontline</td></tr>
+    <tr><td>Melee support</td><td>Melee-themed support; can stay on the leader bench slot, buff the team and cast its ultimate from there</td></tr>
+    <tr><td>Ranged fighter</td><td>Fights on the field in the backline</td></tr>
+    <tr><td>Ranged support</td><td>Ranged-themed support; can stay on the leader bench slot, buff the team and cast its ultimate from there</td></tr>
+  </table></div>
+  <p style="font-size:13px;color:var(--muted)">Each leader has 4 possible final evolutions. Evolutions happen at Lv 3 and Lv 7.</p>
+  <h3>Leader forms (confirmed 2026-12-15)</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Leader</th><th>Traits</th><th>Base</th><th>Melee (Lv 3)</th><th>Melee fighter / support (Lv 7)</th><th>Ranged (Lv 3)</th><th>Ranged fighter / support (Lv 7)</th></tr>
+    <tr><td>Ignis</td><td>Fire/Beast</td><td>Ignis Cub</td><td>Ignis Lion</td><td>Ignis Warbeast / Ignis Pride Alpha</td><td>Ignis Lynx</td><td>Ignis Flamecaller / Ignis Hearth Spirit</td></tr>
+    <tr><td>Aero</td><td>Wind/Avian</td><td>Aero Chick</td><td>Aero Griffin</td><td>Storm Griffin / Griffin Matriarch</td><td>Aero Harrier</td><td>Gale Harrier / Zephyr Oracle</td></tr>
+    <tr><td>Terra</td><td>Earth/Reptilian</td><td>Pebble Tortoise</td><td>Rock Tortoise</td><td>Fortress Tortoise / Ancient Shell Sage</td><td>Sand Tortoise</td><td>Boulder Mortar Tortoise / Crystal Shell Oracle</td></tr>
+    <tr><td>Marina</td><td>Water/Aquatic</td><td>Marina Fry</td><td>Reef Shark</td><td>Megalodon / Hammerhead Guardian</td><td>Spout Calf</td><td>Tidecaller Orca / Songwhale Matron</td></tr>
+    <tr><td>Raiden</td><td>Thunder/Draconic</td><td>Volt Hatchling</td><td>Volt Drake Brawler</td><td>Lightning Wyrm / Thunder Herald</td><td>Thunder Wyvern</td><td>Thunder Dragon / Storm Sage Dragon</td></tr>
+    </table></div>
+  <p style="font-size:13px;color:var(--muted)">Marina is a fish line: shark melee branch, whale ranged branch. Team passives, skills and ultimates per form are in Monsters.html.</p>
+</section>
+
+<!-- ============ SYNERGIES ============ -->
+<section id="synergies" data-title="Synergies">
+  <h1>Archetypes &amp; Synergies</h1>
+  <p class="lead">Each monster has 1 element and 1 class. Fielding enough different monsters of the same archetype activates a synergy buff (like TFT). More monsters, stronger buff.</p>
+
+  <h2>Archetype types</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Type</th><th>MVP list</th><th>MVP minimum</th></tr>
+    <tr><td>Element</td><td>Fire, Water, Wind, Earth, Thunder</td><td>5</td></tr>
+    <tr><td>Class</td><td>Beast, Aquatic, Avian, Draconic, Reptilian</td><td>5</td></tr>
+  </table></div>
+
+  <h2>Synergy themes</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:22%">Archetype</th><th style="width:28%">Theme</th><th>Notes</th></tr>
+    <tr><td><span class="tag">Fire</span></td><td>Damage over time</td><td></td></tr>
+    <tr><td><span class="tag">Water</span></td><td>Sustain / healing</td><td>Healing over time.</td></tr>
+    <tr><td><span class="tag">Wind</span></td><td>Speed / attack speed</td><td></td></tr>
+    <tr><td><span class="tag">Earth</span></td><td>Tank / shields</td><td>Shields at battle start.</td></tr>
+    <tr><td><span class="tag">Thunder</span></td><td>Burst / chain</td><td>Attacks have a chance to chain lightning to nearby enemies; higher tiers add more chain targets or a short stun.</td></tr>
+    <tr><td><span class="tag">Beast</span></td><td>Summon / swarm</td><td>Creates smaller copies of the unit that use the same attack type. An evolved unit summons its previous form.</td></tr>
+    <tr><td><span class="tag">Avian</span></td><td>Mobility / targeting</td><td>More movement speed (helps frontliners); more range and, at max tier, bonus smaller projectiles (helps backliners).</td></tr>
+    <tr><td><span class="tag">Draconic</span></td><td>Scaling over time</td><td>Raw % bonus to all stats.</td></tr>
+    <tr><td><span class="tag">Aquatic</span></td><td>HP scaling</td><td>Bonus max HP (healing is left to Water).</td></tr>
+    <tr><td><span class="tag">Reptilian</span></td><td>Defense scaling</td><td>% Defense bonus that grows with tier. Pairs with monsters that scale power with Defense.</td></tr>
+  </table></div>
+    <h3>Tier values</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Archetype</th><th>3</th><th>6</th><th>9</th><th>12</th></tr>
+    <tr><td>Wind (attack speed)</td><td>+10%</td><td>+20%</td><td>+35%</td><td>+50%</td></tr>
+    <tr><td>Draconic (all stats, grows over the battle up to this max)</td><td>+10%</td><td>+15%</td><td>+22%</td><td>+30%</td></tr>
+    <tr><td>Earth (shield, % max HP)</td><td>10%</td><td>20%</td><td>35%</td><td>50%</td></tr>
+    <tr><td>Beast (swarm summons)</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+    <tr><td>Fire (burn over 3 s, % of Attack)</td><td>10%</td><td>20%</td><td>35%</td><td>50%</td></tr>
+    <tr><td>Water (heal every 3 s, % max HP)</td><td>2%</td><td>4%</td><td>7%</td><td>10%</td></tr>
+    <tr><td>Thunder (chain chance / extra targets)</td><td>20% / 1</td><td>30% / 2</td><td>40% / 3</td><td>50% / 3 + 0.5 s stun</td></tr>
+    <tr><td>Avian (move speed &amp; range)</td><td>+10%</td><td>+20%</td><td>+30%</td><td>+40% + 2 bonus smaller projectiles per ranged attack (30% damage each)</td></tr>
+    <tr><td>Aquatic (max HP)</td><td>+10%</td><td>+20%</td><td>+35%</td><td>+50%</td></tr>
+    <tr><td>Reptilian (Defense, % points)</td><td>+5</td><td>+10</td><td>+15</td><td>+20</td></tr>
+  </table></div>
+  <p style="font-size:13px;color:var(--muted)">Starting values for balancing.</p>
+
+  <h2>Activation rule</h2>
+  <div class="flow">
+    <div class="step">Count different monsters on field with archetype X<br><small>duplicates count once · each evolved form counts as a different monster</small></div><div class="arr">→</div>
+    <div class="step">Reach threshold</div><div class="arr">→</div>
+    <div class="step hl">Synergy tier active</div>
+  </div>
+
+  <h3>Synergy template (per archetype)</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Tier</th><th>Monsters required</th><th>Buff</th></tr>
+    <tr><td>1</td><td>3</td><td>Tier 1 value (see Tier values)</td></tr>
+    <tr><td>2</td><td>6</td><td>Tier 2 value</td></tr>
+    <tr><td>3</td><td>9</td><td>Tier 3 value</td></tr>
+    <tr><td>4</td><td>12</td><td>Tier 4 value (strongest)</td></tr>
+  </table></div>
+  <p style="font-size:13px;color:var(--muted)">Thresholds 3 / 6 / 9 / 12 are a starting point. No element advantages or disadvantages. More elements and classes may be added later.</p>
+</section>
+
+<!-- ============ CONTENT SUGGESTIONS ============ -->
+<section id="content-ideas" data-title="Content Suggestions">
+  <h1>Content Suggestions</h1>
+  <p class="lead">Proposed content: future synergies, events and Library perks. Proposals only, not part of the design until approved.</p>
+
+  <h2>Future elements</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:22%">Element</th><th style="width:28%">Theme</th><th>Idea</th></tr>
+    <tr><td><span class="tag">Ice</span></td><td>Control / slow</td><td>Hits slow enemy movement and attack speed; higher tiers freeze briefly.</td></tr>
+    <tr><td><span class="tag">Dark</span></td><td>Lifesteal / execute</td><td>Heal for part of damage dealt; bonus damage to low-HP enemies.</td></tr>
+    <tr><td><span class="tag">Light</span></td><td>Cleanse / protection</td><td>Removes debuffs (burn, slow, stun) from allies; short damage immunity at high tiers.</td></tr>
+    <tr><td><span class="tag">Nature</span></td><td>Regen / thorns</td><td>Reflects part of melee damage back to attackers; slow passive regen.</td></tr>
+    <tr><td><span class="tag">Poison</span></td><td>Stacking debuff</td><td>Stacks that reduce enemy Defense and healing received. Contrasts with Fire's raw damage over time.</td></tr>
+    <tr><td><span class="tag">Metal</span></td><td>Armor break</td><td>Attacks ignore part of the target's Defense %.</td></tr>
+  </table></div>
+
+  <h2>Future classes</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:22%">Class</th><th style="width:28%">Theme</th><th>Idea</th></tr>
+    <tr><td><span class="tag">Spirit</span></td><td>On-death effects</td><td>The first ally to die revives with part of its HP, or dying allies buff the team.</td></tr>
+    <tr><td><span class="tag">Insectoid</span></td><td>Attack stacking</td><td>Each consecutive hit on the same target deals more damage.</td></tr>
+    <tr><td><span class="tag">Golem</span></td><td>Damage reduction</td><td>Flat damage reduction per hit; good against fast, many-hit teams.</td></tr>
+    <tr><td><span class="tag">Fae</span></td><td>Debuff / trickery</td><td>Chance on hit to confuse an enemy so it attacks the wrong target briefly.</td></tr>
+    <tr><td><span class="tag">Undead</span></td><td>Sacrifice / revive</td><td>Monsters keep fighting for a few seconds at 0 HP before dying.</td></tr>
+  </table></div>
+
+  <h2>Proposed tier values: future archetypes</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Archetype</th><th>3</th><th>6</th><th>9</th><th>12</th></tr>
+    <tr><td>Ice (slow on hit)</td><td>10%</td><td>20%</td><td>30%</td><td>30% + 20% chance to freeze 1 s</td></tr>
+    <tr><td>Dark (lifesteal / bonus dmg to &lt;30% HP)</td><td>5% / 10%</td><td>10% / 20%</td><td>15% / 30%</td><td>25% / 50%</td></tr>
+    <tr><td>Light (cleanse allies every)</td><td>6 s</td><td>5 s</td><td>4 s</td><td>3 s + 1 s immunity</td></tr>
+    <tr><td>Nature (thorns, % melee dmg / regen per 3 s)</td><td>10% / 1%</td><td>20% / 1%</td><td>30% / 2%</td><td>40% / 3%</td></tr>
+    <tr><td>Poison (max stacks; each −2% Def, −5% healing)</td><td>3</td><td>5</td><td>7</td><td>10</td></tr>
+    <tr><td>Metal (Defense ignored)</td><td>10%</td><td>20%</td><td>30%</td><td>40%</td></tr>
+    <tr><td>Spirit (revives / HP on revive)</td><td>1 / 30%</td><td>1 / 50%</td><td>2 / 50%</td><td>3 / 60%</td></tr>
+    <tr><td>Insectoid (dmg per consecutive hit, max 5)</td><td>+3%</td><td>+5%</td><td>+7%</td><td>+10%</td></tr>
+    <tr><td>Golem (flat dmg reduction per hit)</td><td>5</td><td>10</td><td>15</td><td>20</td></tr>
+    <tr><td>Fae (confuse chance, 1.5 s)</td><td>5%</td><td>10%</td><td>15%</td><td>20%</td></tr>
+    <tr><td>Undead (seconds alive at 0 HP)</td><td>1 s</td><td>2 s</td><td>3 s</td><td>4 s</td></tr>
+  </table></div>
+  <p style="font-size:13px;color:var(--muted)">All numbers are starting points for balancing.</p>
+
+  <h2>Design notes</h2>
+  <ul>
+    <li>Keep each new archetype to one clear role so it does not overlap existing ones (e.g. Water = healing, Aquatic = max HP).</li>
+    <li>Add counters as the roster grows: Light counters Fire/Poison/Ice debuffs; Metal counters Reptilian/Earth Defense; Poison counters Water healing.</li>
+    <li>New archetypes need enough monsters to reach the 12 threshold, so each likely needs at least 6–8 monsters (evolved forms count separately).</li>
+  </ul>
+
+  <h2>Event ideas</h2>
+  <ul class="sugg">
+    <li><b>Gamble</b>: pay Gold for a random reward that can be great or nothing.</li>
+    <li><b>Wandering trainer</b>: give one monster a permanent stat boost for the run.</li>
+    <li><b>Element shrine</b> (matches the act's element): monsters of that element get a buff for the rest of the act.</li>
+    <li><b>Mystery egg</b>: carry it for 3 nodes, then it hatches into a random Rare or Mythical monster.</li>
+  </ul>
+
+  <h2>Library perks</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Perk</th><th>Effect</th></tr>
+    <tr><td>Extra life</td><td>+1 max life (up to 6)</td></tr>
+    <tr><td>Starting Gold</td><td>Start each run with extra Gold</td></tr>
+    <tr><td>Free reroll</td><td>First reroll / refresh each node is free</td></tr>
+    <tr><td>Forge capacity</td><td>+1 Blacksmith capacity (decided)</td></tr>
+    <tr><td>Mutation reroll</td><td>+1 free reroll when mutating, max 3 (decided)</td></tr>
+    <tr><td>Bigger bench</td><td>+1 bench slot</td></tr>
+    <tr><td>Head start</td><td>Leader starts each run at Lv 2</td></tr>
+    <tr><td>Lucky summons</td><td>Slightly better Rare / Mythical odds</td></tr>
+    <tr><td>Fair price</td><td>Shop prices reduced</td></tr>
+    <tr><td>Essence bonus</td><td>Earn more Summoner Essence per run</td></tr>
+    <tr><td>Extra choice</td><td>Wave rewards offer 4 monsters instead of 3</td></tr>
+  </table></div>
+
+</section>
+
+<!-- ============ HUB ============ -->
+<section id="hub" data-title="Hub">
+  <h1>Hub Village</h1>
+  <p class="lead">The player walks the summoner around the village. Areas are unlocked with Summoner Essence, earned whenever a run ends. A map menu allows quick teleport between areas.</p>
+
+  <h2>Areas</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:26%">Area</th><th>Function</th></tr>
+    <tr><td>Library</td><td>Unlock perks that help in the next run, including max lives (3 → up to 6), Blacksmith capacity and free mutation rerolls (up to 3)</td></tr>
+    <tr><td>Builder House</td><td>Unlock other areas of the hub</td></tr>
+    <tr><td>Monster Research Center</td><td>View the monster codex; pick monsters to bring into the next run, up to a capacity (like the Blacksmith). Only the base form (Form 1) can be taken, never an evolved form. Capacity cost per monster by rarity: Common 1, Rare 2, Mythical 3. Starting capacity 3, raised with a Library perk. A monster counts as seen once met as an enemy or offered in the Summoning Gate</td></tr>
+    <tr><td>Blacksmith</td><td>Bring gear into the next run, up to a capacity. Higher-tier gear uses more capacity. Free: costs no Summoner Essence. Starting capacity 3, upgraded with Library perks</td></tr>
+    <tr><td>Shop</td><td>Buy items for the next run with Summoner Essence; no limit</td></tr>
+    <tr><td>Summoner Altar</td><td>Spend Summoner Essence to unlock new leaders (10 each). First visit: pick the starting leader for free</td></tr>
+    <tr><td>Gate</td><td>Start a run</td></tr>
+  </table></div>
+
+  <h2>Hub UI</h2>
+  <ul>
+    <li>Minimap, top right</li>
+    <li>Summoner Essence count, below the minimap</li>
+    <li>Map menu for teleporting between areas</li>
+  </ul>
+</section>
+
+<!-- ============ PROGRESSION ============ -->
+<section id="progression" data-title="Progression">
+  <h1>Progression</h1>
+
+  <h2>In-run scaling</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:26%">What scales</th><th>Driven by</th><th>Change</th></tr>
+    <tr><td>Enemies</td><td>Team progress / campaign depth</td><td>Low tier, low evolution at start → higher tier and evolved monsters later</td></tr>
+    <tr><td>Enemy elites</td><td>n/a</td><td>Enhanced-stat version with stronger skills</td></tr>
+    <tr><td>Battle rewards &amp; shop</td><td>Number of monsters evolved + campaign depth</td><td>Higher-tier monsters, higher evolutions, better gear and items</td></tr>
+    <tr><td>Leader</td><td>Currency spent</td><td>Level 1–10; evolution every 3 levels; ultimate at 10</td></tr>
+  </table></div>
+
+  <h2>Permanent (meta) progression</h2>
+  <div class="flow">
+    <div class="step">Run ends (won or failed)</div><div class="arr">→</div>
+    <div class="step">Summoner Essence</div><div class="arr">→</div>
+    <div class="step">Builder House: unlock areas</div><div class="arr">→</div>
+    <div class="step hl">Library perks · codex picks · equipment · items</div>
+  </div>
+
+  <h2>Ascension</h2>
+  <p>After the first win, Ascension levels 1–10 unlock. The player picks a level before a run. Each level adds one modifier on top of the previous ones (e.g. +10% enemy HP, one less starting life, elites in act 1) and gives +10% Summoner Essence for that run. The full list of 10 modifiers is still to be written.</p>
+
+  <h2>Codex milestones</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:40%">Milestone</th><th>Reward (once)</th></tr>
+    <tr><td>See 10 / 25 / 50 monsters</td><td>+5 / +10 / +20 Summoner Essence</td></tr>
+    <tr><td>See every form of one element</td><td>+1 Research Center capacity (per element)</td></tr>
+  </table></div>
+
+  <h2>Currencies</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Currency</th><th>Earned</th><th>Spent on</th></tr>
+    <tr><td><b>Gold</b> (run currency)</td><td>Each monster defeated; elite rewards. Carries over between nodes</td><td>Summoning Gate, refresh, rerolls, shop, leader levels</td></tr>
+    <tr><td><b>Summoner Essence</b> (hub currency)</td><td>When a run ends, won or failed. 1 per node cleared + 10 per act cleared (failed runs included)</td><td>Hub unlocks, leaders, Library perks, hub Shop items, continuing at 0 lives</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ CONTROLS & CAMERA ============ -->
+<section id="controls" data-title="Controls &amp; Camera">
+  <h1>Controls &amp; Camera</h1>
+
+  <h2>Controls</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Context</th><th>Input</th></tr>
+    <tr><td>Hub (Windows)</td><td>WASD to move the summoner; <b>F</b> to interact with an area or NPC; <b>M</b> opens the map menu (both rebindable in the settings menu)</td></tr>
+    <tr><td>Hub (mobile)</td><td>On-screen virtual joystick to move; interact button</td></tr>
+    <tr><td>Campaign map</td><td>Click a node; scroll up/down</td></tr>
+    <tr><td>Preparation</td><td>Drag monsters between bench, frontline and backline; click buttons</td></tr>
+    <tr><td>Battle</td><td>Click (tap) the leader to activate its ultimate when ready; Pause button; speed toggle</td></tr>
+    <tr><td>Any screen</td><td>Hover (PC) or long-press (mobile) for tooltips</td></tr>
+  </table></div>
+  <p>Battle, campaign map and menus must work with a single pointer (click + drag) for a future mobile port. The hub uses WASD on Windows and a virtual joystick on mobile.</p>
+
+  <h2>Camera</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Context</th><th>Behaviour</th></tr>
+    <tr><td>General</td><td>Top-down view</td></tr>
+    <tr><td>Preparation phase</td><td>Focused on player side; button to switch to enemy side</td></tr>
+    <tr><td>Battle phase</td><td>Zooms out to show both sides</td></tr>
+    <tr><td>Campaign map</td><td>Vertical scroll through paths (Slay the Spire style)</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ UI ============ -->
+<section id="ui" data-title="UI">
+  <h1>Battle UI</h1>
+  <p class="lead">Mostly the same as TFT's UI. The gold shop bar becomes the Summoning Gate bar.</p>
+
+  <h2>Layout (preparation phase)</h2>
+  <div class="wire">
+    <div class="top" style="justify-content:space-between"><div class="wbox">Gold</div><div style="display:flex;gap:6px"><div class="wbox">1× / 2×</div><div class="wbox">⏸ Pause</div></div></div>
+    <div style="display:flex;gap:8px;margin-bottom:8px"><div class="wbox" style="flex:0 0 80px;display:flex;align-items:center;justify-content:center">Synergy tracker</div><div class="field" style="flex:1;margin:0">Field: 6 frontline + 6 backline slots<br>Bench: 8 slots</div></div>
+    <div class="controls"><div class="wbox">View enemy side</div><div class="wbox btn">Ready / Begin battle</div></div>
+    <div class="bar">
+      <div class="wbox btn">Upgrade<br>Leader</div>
+      <div class="wbox">Monster<br>img · arch · $</div><div class="wbox">Monster</div><div class="wbox">Monster</div><div class="wbox">Monster</div><div class="wbox">Monster</div><div class="wbox">Monster</div>
+      <div class="wbox btn">Refresh</div>
+    </div>
+  </div>
+
+  <h2>Elements</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Element</th><th>Function</th></tr>
+    <tr><td>Summoning Gate bar</td><td>6 monster cards, each with image, archetypes (element + class) and summon price</td></tr>
+    <tr><td>Upgrade button</td><td>Levels up the leader monster</td></tr>
+    <tr><td>Refresh button</td><td>Rerolls the 6 summonable monsters</td></tr>
+    <tr><td>View enemy button</td><td>Above the gate bar; switches camera to enemy side</td></tr>
+    <tr><td>Begin battle button</td><td>Above the gate bar; starts the battle phase</td></tr>
+    <tr><td>Pause button</td><td>Top-right corner</td></tr>
+    <tr><td>Evolution comparison</td><td>Shows current form vs evolved form before confirming</td></tr>
+    <tr><td>Gold display</td><td>Current Gold, top left</td></tr>
+    <tr><td>Synergy tracker</td><td>Left side panel listing active and partial synergies with counts (like TFT)</td></tr>
+    <tr><td>Speed toggle</td><td>1× / 2× battle speed, next to Pause</td></tr>
+    <tr><td>Health bars &amp; damage numbers</td><td>Health bar (and skill bar) above each monster; floating damage and heal numbers</td></tr>
+    <tr><td>Tooltips</td><td>On monsters, synergies and Summoning Gate cards. Hover on PC, long-press on mobile. In the Preparation phase, a monster's tooltip also shows the gear it has equipped</td></tr>
+    <tr><td>Recipe menu</td><td>A button opens the recipe menu, which lists every gear recipe (tier 2 and tier 3). Hovering a gear piece (long-press on mobile) shows every combination it can make and what each one needs</td></tr>
+    <tr><td>Wave damage meter</td><td>After each wave, shows each monster's damage dealt, damage taken and healing done</td></tr>
+    <tr><td>Synergy preview</td><td>Hovering a Summoning Gate card highlights which synergies it would raise and to what tier</td></tr>
+    <tr><td>Gate lock</td><td>A lock button on the Summoning Gate bar keeps the current 6 offers for the next Preparation phase</td></tr>
+    <tr><td>Research Center menu</td><td>Shows only base forms (Form 1), sorted by element. A filter bar above the list filters by element and by class. Clicking a monster opens its full info (evolution line, stats, skill, passive and specialty, attacks) with a Choose button. Chosen monsters use Research Center capacity by rarity</td></tr>
+    <tr><td>Settings menu</td><td>From Pause: audio, battle speed default, key bindings</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ BALANCE ============ -->
+<section id="balance" data-title="Balance">
+  <h1>Balance</h1>
+  <p class="lead">Starting numbers confirmed 2026-12-15. Tune them with the test bot's logs. Full reasoning is in <b>Balance.html</b> next to this GDD.</p>
+
+  <h2>Enemy scaling</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Rule</th><th>Value</th></tr>
+    <tr><td>Enemy stat growth</td><td>Attack and HP +4% per node of depth (about ×1.8 by the final boss)</td></tr>
+    <tr><td>Enemy count (normal waves)</td><td>Act 1: 2–4 · Act 2: 4–7 · Act 3: 6–10. Never above the field cap a player would have at that point (leader about Lv 5 by the act 1 boss, Lv 8 by the act 2 boss). Act 1 waves have at least 2 enemies in row 1 and at least 3 from row 3</td></tr>
+    <tr><td>Act 1 enemy stats</td><td>×1.3 from row 3. Rows 1 and 2 of act 1 use normal stats and only Form 1 Common enemies, so the first battle is winnable</td></tr>
+    <tr><td>Enemy evolution chance</td><td>(depth − 4) × 5%, up to 50%. Form 3 enemies only from act 2</td></tr>
+    <tr><td>Enemy rarity bonus</td><td>+1% per node, up to +15%. No Mythical enemies in act 1 normal waves</td></tr>
+    <tr><td>Elite / boss multipliers</td><td>Elite ×1.6 · act boss ×2.5 · final boss ×3.5</td></tr>
+    <tr><td>Wave time limit</td><td>75 s in acts 1 and 2 · 90 s in act 3</td></tr>
+  </table></div>
+
+  <h2>Gold</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Rule</th><th>Value</th></tr>
+    <tr><td>Starting Gold</td><td>10 (the leader starts at Lv 2 for free, so it all goes on monsters)</td></tr>
+    <tr><td>Gold per kill</td><td>Normal 1 · elite 3 · boss 6 · +5 for clearing an elite wave</td></tr>
+    <tr><td>Wave win bonus</td><td>+2 Gold per wave won (not on a draw or loss)</td></tr>
+    <tr><td>Income target</td><td>About 14 Gold per normal node in act 1, 25 in act 2, 35 in act 3 (matches bot run 1). Extra Gold should have sinks rather than lower income</td></tr>
+    <tr><td>Refresh / reward reroll</td><td>2 Gold each</td></tr>
+    <tr><td>Monster prices</td><td>Common 1 / 2 / 3 · Rare 3 / 4 · Mythical 6</td></tr>
+    <tr><td>Shop evolve</td><td>2 × the copy's price</td></tr>
+    <tr><td>Gear in shops</td><td>Tier 1: 3 · tier 2: 7 · tier 3: 12. Special shop: 25% off, may also offer tier 3</td></tr>
+    <tr><td>Mutation</td><td>10 Gold per use <span class="tbd">under review</span></td></tr>
+    <tr><td>Leader levels (Lv 2→10)</td><td>4, 8, 12, 16, 20, 24, 28, 32, 36 (180 Gold total). Target: about Lv 5 by the act 1 boss, Lv 8 by the act 2 boss</td></tr>
+    <tr><td>Training (Gold sink)</td><td>In shops and the Preparation phase: pay Gold to give one monster +5% all stats for the run, up to 3 times per monster (10 / 15 / 20 Gold). Gives late-run Gold a use once the leader is Lv 10</td></tr>
+  </table></div>
+
+  <h2>Units and combat</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Rule</th><th>Value</th></tr>
+    <tr><td>Stat growth per form</td><td>×1.8 per form (Form 3 = ×3.24 of Form 1)</td></tr>
+    <tr><td>Rarity stat multipliers</td><td>Common ×1.0 · Rare ×1.5 · Mythical ×2.6 · Leader ×1.6</td></tr>
+    <tr><td>Skill bar time by role</td><td>Striker / shooter 6 s · caster 5 s · support 7 s · tank / bruiser 8 s</td></tr>
+    <tr><td>Default burn</td><td>10% of Attack per second (skills that burn without a number)</td></tr>
+    <tr><td>Default knockback</td><td>40 px · 60 px for skills that push back over the whole field</td></tr>
+    <tr><td>Chains</td><td>50% damage per jump; each jump hits a new enemy</td></tr>
+    <tr><td>Stun immunity</td><td>1.5 s of stun immunity after a stun ends</td></tr>
+    <tr><td>Static Shield (Raiden support)</td><td>10% max HP shield + shocks attackers for 30% Attack, 5 s</td></tr>
+    <tr><td>Leader evolution conditions</td><td>Keep current numbers; tune so each leader meets Lv 3 around node 2 and Lv 7 around the act 2 boss</td></tr>
+    <tr><td>Lv 10 special slot</td><td>+20% all stats</td></tr>
+    <tr><td>Ultimate bar</td><td><span class="tbd">under review</span> (proposal: fills in 40 s on its own, +1% per hit)</td></tr>
+    <tr><td>Defense / attack speed caps</td><td>Soft caps, no hard caps, so lucky runs can still snowball: Defense above 60% counts half (e.g. 100% stacked = 80%), attack speed above 2.5/s counts half</td></tr>
+  </table></div>
+
+  <h2>Campaign map</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Rule</th><th>Value</th></tr>
+    <tr><td>Rows per act</td><td>7 rows plus the boss</td></tr>
+    <tr><td>Node mix</td><td>Battle 45% · event 22% · elite 12% · shop 12% · treasure 9%. Row 1 is always battles; the row before the boss always offers a shop or rest (about half each)</td></tr>
+  </table></div>
+
+  <h2>Summoner Essence and hub</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Rule</th><th>Value</th></tr>
+    <tr><td>Income</td><td>1 per node cleared + 10 per act cleared</td></tr>
+    <tr><td>Continue at 0 lives</td><td>5 Essence, once per run</td></tr>
+    <tr><td>Hub area unlocks</td><td>5, 8, 12, 15 in unlock order</td></tr>
+    <tr><td>Leader unlock</td><td>10 each</td></tr>
+    <tr><td>Research Center capacity</td><td>Starts at 3; cost per monster Common 1 · Rare 2 · Mythical 3; Library perk "Research capacity" +1 per level for 4 / 6 / 8 Essence</td></tr>
+    <tr><td>Library perks</td><td>Extra life 5 / 8 / 12 · Forge capacity 4 / 6 / 8 · Free mutation reroll 4 / 6 / 8 · Free first refresh per node 10 · Fair price (shop −10%) 12 · Essence bonus (+20%) 15</td></tr>
+  </table></div>
+
+  <h2>Telemetry</h2>
+  <p>The test bot logs per node: Gold earned and spent, leader level, field cap vs enemy count, team power vs enemy power, each leader's evolution-condition progress, evolutions made and lives lost. It rotates through all 5 leaders (3 runs each) and, after max leader level, spends Gold on refreshes, shop evolves and gear.</p>
+  <p>During Preparation the bot also refreshes the Summoning Gate while it has more than 20 Gold and buys copies toward evolutions.</p>
+  <p style="font-size:13px;color:var(--muted)">Evolution conditions were set from bot runs 1–3 so each leader meets its Lv 3 goal around node 2 and its Lv 7 goal around the act 2 boss. Late enemy growth and the final boss are kept (bot run 3: 6 of 15 runs won). Still under review: Raiden's Lv 7 goal (bot run 3 suggests 180,000), pricier Lv 8–10 (32 / 40 / 48), mutation cost, ultimate bar.</p>
+</section>
+
+<!-- ============ MVP ============ -->
+<section id="mvp" data-title="MVP">
+  <h1>Minimum Viable Product</h1>
+  <p class="lead">Required for the first playable build.</p>
+  <ul class="check">
+    <li>Complete autobattler gameplay with monster placement (front/back/bench)</li>
+    <li>Archetypes and synergy system, at least 5 elements and 5 classes</li>
+    <li>Randomly generated campaign with the different node types</li>
+    <li>Every monster has at least 1 element and 1 class</li>
+    <li>Evolution progression</li>
+    <li>Monster abilities: each monster has at least 1 passive, 1 ranged attack, 1 melee attack</li>
+    <li>Simple click and drag controls (mobile-ready)</li>
+    <li>Leader monsters with levels, evolutions and ultimate</li>
+    <li>Hub village with its areas and Summoner Essence progression</li>
+  </ul>
+  </section>
+
+<!-- ============ SUGGESTIONS ============ -->
+<section id="suggestions" data-title="Suggestions">
+  <h1>Suggestions</h1>
+  <p class="lead">Open questions, followed by optional additions. Nothing here is part of the design until approved.</p>
+
+  <h2>Needs more information</h2>
+  <ul>
+    <li><b>Mutation cost</b> (now 10 Gold) and <b>ultimate bar</b> fill speed (proposal: 40 s on its own, +1% per hit): still to be decided.</li>
+  </ul>
+
+  <h2>Suggested additions</h2>
+  <p>None pending. All earlier suggestions have been added to the design.</p>
+</section>
+
+</main>
+<footer>Living document · update as the design evolves</footer>
+
+<script>
+(function(){
+  var sections = document.querySelectorAll('main section');
+  var nav = document.getElementById('nav');
+  sections.forEach(function(s){
+    var a = document.createElement('a');
+    a.href = '#' + s.id;
+    a.innerHTML = s.getAttribute('data-title');
+    a.dataset.id = s.id;
+    nav.appendChild(a);
+  });
+  function show(){
+    var id = (location.hash || '').slice(1);
+    if(!document.getElementById(id) || !document.getElementById(id).matches('main section')) id = sections[0].id;
+    sections.forEach(function(s){ s.classList.toggle('active', s.id === id); });
+    nav.querySelectorAll('a').forEach(function(a){
+      var on = a.dataset.id === id;
+      a.classList.toggle('active', on);
+      if(on) a.scrollIntoView({block:'nearest', inline:'nearest'});
+    });
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange', show);
+  show();
+})();
+</script>
+</body>
+</html>

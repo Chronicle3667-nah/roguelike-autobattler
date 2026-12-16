@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_thunder_base.tres" id="1_gbi37"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_1jx3l"]
+
+[resource]
+script = ExtResource("2_1jx3l")
+monster = ExtResource("1_gbi37")
+team_bonus_name = "Volt Hatchling"
+team_bonus_description = "skill bars fill 5% faster."
+team_stats = Dictionary[int, float]({
+6: 5.0
+})

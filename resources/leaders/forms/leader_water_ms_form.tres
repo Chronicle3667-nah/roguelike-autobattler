@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_water_ms.tres" id="1_s0t40"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_dp4tv"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_ux7fj"]
+
+[sub_resource type="Resource" id="Resource_h7vs7"]
+script = ExtResource("3_ux7fj")
+display_name = "Shark Wall"
+target = 16
+status = 1
+status_value = 40.0
+status_seconds = 3.0
+
+[sub_resource type="Resource" id="Resource_gtfky"]
+script = ExtResource("3_ux7fj")
+display_name = "Shark Wall"
+description = "taunts all enemies for 3 s and all allies take 40% less damage."
+interval = 30.0
+target = 12
+taunt_seconds = 3.0
+follow_up = SubResource("Resource_h7vs7")
+
+[resource]
+script = ExtResource("2_dp4tv")
+monster = ExtResource("1_s0t40")
+team_bonus_name = "Hammerhead Guardian"
+team_bonus_description = "heals also grant a shield of 5% max HP."
+team_effect = 13
+team_effect_value = 5.0
+ultimate = SubResource("Resource_gtfky")
+is_support = true

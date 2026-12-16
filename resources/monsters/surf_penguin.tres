@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_gxno6"]
+[ext_resource type="Resource" path="res://resources/monsters/torrent_emperor.tres" id="2_epbv3"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_uqp4l"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_r2yq3"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_qvaqq"]
+
+[sub_resource type="Resource" id="Resource_6ghd5"]
+script = ExtResource("1_gxno6")
+display_name = "Flipper slap"
+
+[sub_resource type="Resource" id="Resource_fdjd8"]
+script = ExtResource("3_uqp4l")
+display_name = "Belly Slide"
+description = "+15% Speed.
+In frontline: its first melee hit each wave knocks the target back and deals +60% damage."
+base_stats = Dictionary[int, float]({
+3: 15.0
+})
+preferred_row = 1
+position_effect = 6
+position_value = 60.0
+
+[sub_resource type="Resource" id="Resource_fkhhi"]
+script = ExtResource("1_gxno6")
+display_name = "Brine splash"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_wm6ct"]
+script = ExtResource("5_qvaqq")
+display_name = "Wave Slide"
+description = "Slides through a line of enemies on a wave, dealing 160% Attack to each."
+target = 8
+dash = true
+damage = 1.6
+
+[resource]
+script = ExtResource("4_r2yq3")
+id = &"surf_penguin"
+display_name = "Surf Penguin"
+element = 1
+monster_class = 2
+form = 2
+next_form = ExtResource("2_epbv3")
+summon_price = 2
+placeholder_shape = 2
+placeholder_color = Color(0.25, 0.52, 0.95, 1)
+max_hp = 810.0
+attack = 90.0
+speed = 75.0
+attack_speed = 1.05
+attack_range = 120.0
+passive = SubResource("Resource_fdjd8")
+skill = SubResource("Resource_wm6ct")
+melee_attack = SubResource("Resource_6ghd5")
+ranged_attack = SubResource("Resource_fkhhi")

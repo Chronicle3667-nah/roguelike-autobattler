@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_exmgn"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_iodv8"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_e3yi2"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_a4cs2"]
+
+[sub_resource type="Resource" id="Resource_mt4ng"]
+script = ExtResource("1_exmgn")
+display_name = "Beak stab"
+
+[sub_resource type="Resource" id="Resource_r3458"]
+script = ExtResource("2_iodv8")
+display_name = "Rain Dance"
+description = "Allies within range regenerate 2.5% max HP every 3 s.
+In backline: its heals also give the target +15% attack speed for 3 s."
+base_effect = 2
+base_value = 2.5
+preferred_row = 2
+position_effect = 32
+position_value = 15.0
+
+[sub_resource type="Resource" id="Resource_bmhu5"]
+script = ExtResource("1_exmgn")
+display_name = "Rain drop"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_1x1ds"]
+script = ExtResource("4_a4cs2")
+display_name = "Downpour"
+description = "Calls rain over the team for 4 s, healing a total of 280% of its Attack to each ally."
+interval = 7.0
+target = 16
+pulses = 4
+heal_attack = 0.7
+
+[resource]
+script = ExtResource("3_e3yi2")
+id = &"monsoon_heron"
+display_name = "Monsoon Heron"
+element = 1
+monster_class = 2
+rarity = 1
+form = 2
+summon_price = 4
+placeholder_shape = 2
+placeholder_color = Color(0.25, 0.52, 0.95, 1)
+max_hp = 1350.0
+attack = 86.0
+defense = 15.0
+speed = 55.0
+attack_speed = 0.8500000000000001
+attack_range = 150.0
+passive = SubResource("Resource_r3458")
+skill = SubResource("Resource_1x1ds")
+melee_attack = SubResource("Resource_mt4ng")
+ranged_attack = SubResource("Resource_bmhu5")

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="LeaderData" format=3]
+
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_wind_base_form.tres" id="1_prtm4"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_wind_mf_form.tres" id="2_hbsix"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_wind_melee_form.tres" id="3_xa60l"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_wind_ms_form.tres" id="4_jejw0"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_wind_rf_form.tres" id="5_ruph2"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_wind_ranged_form.tres" id="6_s4rnd"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_wind_rs_form.tres" id="7_nfo12"]
+[ext_resource type="Script" path="res://scripts/resources/leader_data.gd" id="8_wllsi"]
+
+[resource]
+script = ExtResource("8_wllsi")
+id = &"wind"
+display_name = "Aero"
+element = 2
+monster_class = 2
+condition = 1
+first_evolution_goal = 150
+final_evolution_goal = 1600
+base_form = ExtResource("1_prtm4")
+melee_form = ExtResource("3_xa60l")
+ranged_form = ExtResource("6_s4rnd")
+melee_fighter_form = ExtResource("2_hbsix")
+melee_support_form = ExtResource("4_jejw0")
+ranged_fighter_form = ExtResource("5_ruph2")
+ranged_support_form = ExtResource("7_nfo12")

@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monster Roster</title>
+<style>
+:root{
+  --bg:#f7f7f5; --panel:#fff; --text:#1d1f24; --muted:#636874; --line:#e2e3e0;
+  --accent:#5b4bdb; --accent-soft:#ecebff; --ok:#1f7a4d; --ok-soft:#e3f4ea; --bad:#b3261e; --bad-soft:#fbe7e5;
+  --fire:#d9482b; --water:#2c78d4; --wind:#1f9e78; --earth:#9a6a33; --thunder:#b38f00;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#15161a; --panel:#1d1f24; --text:#e7e8ea; --muted:#9a9fab; --line:#2e3038;
+    --accent:#9d92ff; --accent-soft:#2a2750; --ok:#6fd19f; --ok-soft:#183326; --bad:#ff8a80; --bad-soft:#3a1d1b;
+    --fire:#ff7a5c; --water:#6aa8ff; --wind:#4fd1a8; --earth:#d19a5c; --thunder:#f0cc3a;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:700}
+header .sub{color:var(--muted);font-size:13px}
+.counts{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.pill{padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.pill.ok{color:var(--ok);background:var(--ok-soft);border-color:transparent}
+.pill.bad{color:var(--bad);background:var(--bad-soft);border-color:transparent}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.layout{display:grid;grid-template-columns:180px 1fr;min-height:calc(100vh - 54px)}
+aside{border-right:1px solid var(--line);background:var(--panel);padding:14px 10px;position:sticky;top:54px;height:calc(100vh - 54px);overflow:auto}
+.flabel{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin:4px 8px 8px}
+.efilter{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;margin-bottom:2px}
+.efilter:hover{background:var(--bg)}
+.efilter.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.efilter .n{margin-left:auto;color:var(--muted);font-size:12px;font-weight:400}
+main{padding:14px 16px 60px;min-width:0}
+.cbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13.5px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .n{opacity:.7;font-size:12px;margin-left:4px}
+.sbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px;font-size:13px;color:var(--muted)}
+.sbar .chip{font-size:12.5px;padding:3px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left;display:flex;gap:10px;align-items:center;position:relative}
+.card:hover{border-color:var(--accent)}
+.card .nm{font-weight:600;line-height:1.25}
+.card .meta{font-size:12px;color:var(--muted)}
+.card .st{position:absolute;top:8px;right:8px;font-size:11px;font-weight:700}
+.card.confirmed{border-color:var(--ok)} .card.scratched{opacity:.55}
+.st.ok{color:var(--ok)} .st.bad{color:var(--bad)}
+.art{width:48px;height:48px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.art img{width:100%;height:100%;image-rendering:pixelated}
+.art .ph{font-weight:800;font-size:15px;color:#fff;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;font-weight:600;border:1px solid var(--line);margin:0 4px 4px 0}
+.tag.el{color:#fff;border-color:transparent}
+.empty{color:var(--muted);padding:30px;text-align:center}
+/* detail */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20}
+.overlay.open{display:block}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:min(720px,100%);background:var(--bg);overflow:auto;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+.dhead{display:flex;gap:14px;align-items:flex-start;padding:16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.dhead .art{width:72px;height:72px}
+.dhead h2{margin:0 0 4px;font-size:19px}
+.close{margin-left:auto;border:0;background:none;font-size:22px;line-height:1;padding:4px 8px;color:var(--muted)}
+.dbody{padding:16px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 8px}
+.chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.node{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;display:flex;align-items:center;gap:8px;font-size:13px;text-align:left}
+.node .art{width:32px;height:32px}
+.node.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.node small{display:block;color:var(--muted);font-size:11px}
+.arr{color:var(--muted)}
+.tree{display:grid;grid-template-columns:auto 20px auto 20px auto;gap:6px 0;align-items:center}
+.tree .col{display:flex;flex-direction:column;gap:6px}
+.tree .branch{display:flex;flex-direction:column;gap:6px;padding:4px 0}
+.ttree{display:flex;flex-direction:column;gap:10px}
+.trow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.finals{display:flex;flex-direction:column;gap:6px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13.5px}
+td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{width:34%;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td,tr:last-child th{border-bottom:0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.stat b{display:block;font-size:16px}
+.stat span{font-size:11.5px;color:var(--muted)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.box .t{font-weight:600}
+.pos{margin-top:4px;padding-left:10px;border-left:3px solid var(--accent);color:var(--text)}
+.spec{font-size:11px;font-weight:700;color:var(--accent);margin-left:6px}
+.decide{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.decide .btn.ok{border-color:var(--ok);color:var(--ok)} .decide .btn.ok.sel{background:var(--ok);color:#fff}
+.decide .btn.bad{border-color:var(--bad);color:var(--bad)} .decide .btn.bad.sel{background:var(--bad);color:#fff}
+textarea{width:100%;min-height:60px;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;padding:8px}
+.note{font-size:12.5px;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);width:min(560px,92vw)}
+dialog textarea{min-height:240px;font:12.5px ui-monospace,Consolas,monospace}
+@media (max-width:700px){
+  .layout{grid-template-columns:1fr}
+  aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px}
+  aside .flabel{display:none}
+  .efilter{width:auto;white-space:nowrap}
+  .efilter .n{margin-left:4px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  header .sub{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Monster Roster</h1><span class="sub">Confirmed MVP monster roster · click a monster to review it</span>
+  <div class="counts">
+    <span class="pill ok" id="cOk"></span><span class="pill bad" id="cBad"></span><span class="pill" id="cPend"></span>
+    <button class="btn" id="copyBtn">Copy decisions</button>
+  </div>
+</header>
+<div class="layout">
+  <aside id="elBar"><div class="flabel">Element</div></aside>
+  <main>
+    <div class="cbar" id="clBar"></div>
+    <div class="sbar" id="sBar"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<div class="overlay" id="ov"><div class="drawer" id="drawer"></div></div>
+<dialog id="dlg"><p style="margin-top:0"><b>Decisions</b> <span class="note">(copied to clipboard if allowed; otherwise copy from here)</span></p><textarea id="dlgText" readonly></textarea><p style="text-align:right;margin-bottom:0"><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></p></dialog>
+
+<script>
+const SPRITES = {"wind_griffin_evo2": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD6UlEQVR4nO1WXWwUVRT+Zn+6LRb2h/5QXaBVuynUNKSaVAM1mojSRhREg8EXE4OJ8c3ER33wxSdCYiIohviAUVYtYGIoiNKSqkBtNgZTKNRKsQtlu3a767bb7s7MXnPOOJOd3dndIn0y/ZKbe849997z3XPPnDvAMpbxf0XDiipBrdw821I4c3tqhdvXbHK2wibheEcHWqtcglqxtY6lIMAO258EhuIC2SzrM3YVt2QVwc2PY1aV8dqF82J4Pi0tKgJuX7OoXrmOm3vVakEnzLfTmOeeBm3c5tFIPLITCvy4cf1PHDzYw2PXFhZQbXciJlkHW7IaJMfh8SumscCGRqQzmjNn7X3GuBK+ivjcpESEiMCV4P6C/c4+vw2BykpsHgwh8fe0VJYAgTa8MTYOK7Rt24PE2GWDiBwZRo0yh69312LqqX3oeLrLmFvhyCKj2AzZ39iE2MxfUtkkTMSj0vrmTaB2+dI4Nx2XTn2OQwc+ghy9ybokO9g5obP7GXZ0+swF+Bs3oKGp3XA+cPL04pPQTREY/dU0ppPY2NaItfVrLNdF3mtH/buhQkNoDwJDI3Cl57CoK/B5a8S3x86hFLp27YCUnkXfyxWsP/jEGkgtu2EL7OWwUwQIkwcaYPfXGev8LwwgNhOXSkaA7qlr1w6BbJz13uP9Jcm0POwFkmkoI0GoI0FUPPc9psLDbLv61kMAbsPjqUD9sy3wyhnEykWgWDLm5oIehZrMTc4BIqGsdJnsavdZ7i9+14u+d/bi0LQwTk8oS4BQV1cr9E+wt+eEyfbxVz04cfQIy/07M3wNVvi9/zb3LwajGJtN3RkBHVR4hKuaZSIyEdE2fXvfB5Dd9ZAnruHMlutFSRA2vfFbcQLHtnSKN0NDLE+m5qVSBEwlOA8n12ufmxWRkgRaq1zi8KOPsfzKL4OmiVQdK++9H861gaKnsyKRS2Tws1t4dSCKidSCdSGKSTau2/SIZP59VHTndvs87gRbf2wy6Y5kGq//NG1yTigIM73hPpFFuGod67l13zYzjKy31RQFunfS9V6HMxHh/ps2rZjFwlm8NJg0fQFMLJ8A3f0kCfOjoJdQjsQ5+xOxUYmvwWuer5fjfNBb4X5gI8vdX0xpJCzyymG5Wt/EeLmi2uSsXHD6XBL5+UEkOkcE7JV+PsBd/xEpNqchp0J9huMvP3wfqpxG8uIpw6Y7PPzJp/xwUWnH3cK9arUIHv1BpBJJkerbLlRV4R+Wn/dv5UZO2JZIGjrNz7UvCYkUOU/8wZvSmM/rEdSoYpKNCCSPdBg2WkM2KwLSfyGhb6SqouAPR7MpUFU76/n2ZSwDefgHUpTTMAaqZZIAAAAASUVORK5CYII=", "thunder_dragon_evo2": "data:image/png;base64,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", "thunder_dragon": "data:image/png;base64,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", "rock_tortoise_evo2": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADy0lEQVR4nO1W20sUcRT+Vmfb3ZZcd1a3jbzQhTbULhRKEkX3O/gQvUQ3gugpiqjoQhJFJnajeoiIoCLoIfoPwsAKUymytDKy8lKZ2Y5Gsiu6bZyznXFm2kqtnvKD386Zmd/s953vnN9vBhjGMP532Ab7gOpNjcUjBSGtY9DP/zFUb2rs8tXzPPz+9O9iho6koTz0qPYJwuEwyk4cZkGeFB8LoVj1psX+sQCFfxtevOTjqTPHsHLFHBDx0dJiHC3dDxH0VwSonFU8M/pjxd5fdnKB0PK2AwX5ueju7ubz0uMHTM78CraBCNiweS2mT5uCPbuKsXb9Gv3eg+rHcLuSUbS6iM9JgNvtxoG9JSzo4aOn6Il8RdfnT8xDPdPX24uQ1mlLKMCT4ovJ5H4BabFVRYs5njo1B2WlZzletGA25syfC5fLhZ3b95lEZ2RmwONJ5birqxNNb95zfPDQDpQcOWkSoBgzVexJwOfE5IWF+SgrOc2NJ9bfuV2BJSuWmkiJUMg5KU8qAmN6sWXrOnbnpz0QjSYjGAyaGigaNZdwhHMkyssrflgRit2uZ2skt6KyskafK7DpSlN8scCYNIzLDqC6ppavLVs6D4rTxXFfJIwZBTNx8cI1LF+1EKFPGpek9e17PH9Sj+qaeuTmTf4peTgShsvpQkNDA9rbP9p+cMDhjIevm9qQ7h+tP/i6sQVVlQ91IWTl3YoqqD4vkxNIsCclfp9QX1fHRDQEQm6FIgGp6ol8ZRcEtLzGTcjkTicR5AIhJ3cSO3Dn9l10hyNsq8/vN/0xdfuDK5swc+Nl5Obl8TUq8fd7MWlExarI4bCjtaVVf6j93TuoqpdH3dP45kMY4XAgGBzPSy0rO4szNOfVZyIf8D6g8mqws9rMsWm6ExJTKcSJUEhjYbfK78HtcmKUx/PLJmxtbmKnXr1s1JdiknWS3BBCiV80tuh9QCA3iJwwY3oOl8IK6gUaj2uf8XlGVjY7ZVwJCgaI5qZmPaYMaIXorqleBAKjuXQ0pInHT5ygl4aEELF1J1SsRLRdUkZiL7sS0kxCjKtEQMS0GRHa2j7wUdNCfCRSgnH5CZKsF2SyENOgRjO64Penm0RRDwi5EeQK9RJlbszaCAW/AW0w8uUjX0O0LEWgiJasBV6vip6e/mQG/TrevW01OrQvuHG1mN8JTKh12mhU3q8zzS3In6ZbTENcpF2VdsDrlw5yaRPx2BJdjBP28fshOTkaz9ZgIW3bhbPyWOTxczf5SFiz4bDulhCKGCpDoh6wYYiQckhnW0UOYxgYIL4Bk9S7pq7tt3AAAAAASUVORK5CYII=", "rock_tortoise": "data:image/png;base64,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", "fire_beast": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFaElEQVR4nO1Wf0zUZRj/vAcIiPLTk1OIcQeIJGr+gFQUUDHFcKLl2EBZmqs0XTXrH7dy/dPmCNualcXCZsVmqK1BRc0gcZiIyUAEEfkhA/REQPA4xDt82/Pcfc+787jU/1p+tnfv9/u+z/v8ft7nBZ7iv4iJXp7SSwiXg/aI5o35M6TzGWXYr4vHEUqzyTwGL08PXouMCONZ7T2B55qWdnSXv45jbxfbzkUFqXhO+GoLdNEf4+fv30Nqdh6MUop/VYAs4tnTA+vSkh7aP1FWyfOSuGj03R7E1x+s4v+MnUU4uiKUv+ckqXn+sVSPn+4aUd00bFEi9wCMJrPwHNdiIeS6NcnQ9w1CGoZxqa6J10MCA9A7eg8dnd3YnJmGYE04Pj30DbzImoAwyMFuFvBiTh7TTz+lxx9745G7JwrIbwXiHOWoxjXf0wMlJ6twq6sHcT4CSzWBPAj9t/rhP9EXv5aftXgKQGLCXGy0Cj1YUIbSz7N5BMZE45Vj7ei5DvT7CqxfuRYniksB85h7BYwms6DR1tuPI7UtvNZ0V6K5+wZiwzQ8hoYM6Opo473Lza0o2x6J5TuKsCx+JoehvtGEvPc3wOAXjd2FF5G6OQ2nGy5jZbjm0XJAwZ4dWyW5OXaaGlPCp3NIKOakHOVGSVkl/P0noSjBD9p0LWa9exaRugj21MzYKISGBNh4TfSxJOzR0go2UgUnOJcPIf+Lw6woCa+qqWPhziBv5Jbr+dtPAFNDgli4NkyN8t8qER6p472VIRNswunfpQf2xoTIj1r6hKuKMEkpNAGTJYWAyo5yITNqGnYtNDGdZtok1Ff1sjL9Hh7QqYNRsicKX1YNQi/DkOF9G1uO1zItKfGQAgULpsrFC/wQtmUtgpZ9JsarEEpSQuK8eI5/qNGAT1IspUdI2qZF+OazWLE6Gd6jA7w26h3E4VLOPhQCEk7l8tffw3AHSiAlSc/VNiAn+2U0msFWtw7cZ+GU9d4Au7/ToGLhFP+EuGiHO0XYu33fhzP4+06zAQeKeuAcBifQtWq7GckTl87XoWJ7pI2AwuE3JxERmwqh1kbwWvoLK/jeUMKpcsWZYugOlA9Z6SlsycY1ySycMGvhXDQPTUFRxRBiUjW8phptRNd3i9Db3snCmyuL8cvu5TZenvaMyW2Ed07pUWey1KmrnpCVYWFgvHuPZ6XMyMVv/XAS++apcSS/FRsyQtmbhM7ibYjZVIjTeYtw9doDfsKBuRAyWABd910LJ8vJYpeK+UxAdf0VLr+r5+uQGxUMrb8HX8Etf97gcNy4blFmXkEHu589ZM+ECsk8edK4ble6oLPgU2cusHDFG0mrk1HQ2o/2oTH2xM22Ed6jmUJkD5Uzw5Ql80F17iw8RhfBCXfxSoeDcOoHY3cMSA7wdljPWJ+GM0HP4GB9L1cGJTXNdAco1hMccoA2SsoqJTWW4L4B2dh6jQkVy03S8ZIkq+lComZF6GjrxPNzLJVEoKrYtSoBPQDyLtRw01J6gEsFYCU4V9sgrbUqqe0q9701Z2xa0B75o8ba2QhtzR3QxVpKcVgC+3+v4W9b+ExmPNGzC9a11MTnJIVIeX4pdPbnstJT5NYNqxyeafTv/BwjuG3HFBJl2O8NGUcePMnMYw4xpf9n749w01GQO1uHsUE959AjK+AKxOBwli8LIZdmqgz4NmuhpTdYQZ3QZ/gaXkrXIFCAW3jwnT4cWCZxs3Kn7W35RPASQt7aN1uOHH/V5nr7lzBhrpeQ5WkaHu35i6VaJSStNbymlXTdVx/KkfYKPxZIGDEdOP2mWyb7l4YyHQlmWqd8sldYPJ4KD57nyoPCHY093NE/xf8b/wCKwoNfRwbPJQAAAABJRU5ErkJggg==", "wind_griffin": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEMElEQVR4nO1XW2xURRj+z2W7FAo2QO0NHgAhRWGh1pimAVtoaU0N1gSI+mBMfCGS+CCQyItPJhqffMT0oYkQNaTES4MBNi2lFEvlInVpuMRbohYrlhYobVl2zxnz/acznXN2t2X7QmL6J5MzO2fm/77/OmeJ5uQxizGrQ1ZIZHonnERWOo3ZgC4ueyHjvjs3TpOTdAzsNw2XXGEyKcu2+LzpuORaJu/Bb3s6UHkIkngY971rj16i1/cdSDkDQMMyxaLSdRS/O+idHbslYvXPqT2R6EU1t6ezVgft6e5X8/pdO1PO5BYsp+HrZwjA9wb6GTy/vHaKcOwk1UVWMri0PoWAtFgC66C6RFuPppCY+PfPKavcJLUdaaO6+grfnh1rSjkEjrZm61YDGKChnJBypy7dpy6lJcQEbv/Osb5/MyYONxXS0KfbqfSTJs96q48qvv+DxkcGaLS7ipbW/CASQrAXTN1yKxSm6tpydhEGFOoD73QvADQosBBSuTGXnyI+RmuPnWPwzo/L6GLPME38VKgwDcpS4Klw3lIywwuV5blLVvATrv+sqVCB9/ZN0Gtf3eQ5PLulZgNXgBQY6ffxDALWTiLO1twfvE6heQsIpSZFVw5wEBn/+kUGr9q8jslJYJmI5qMCezmSYGUYeUVllHgw5gHHRzn7gznz5PrV/Czp9HJBD5H6TY8ADmAkoF4VyAEGFyZnPEoPJN789p8UHSACT0BGjm6jkGGo/mJMBw6r4XIAywTs6rjs24NyRPxPftdDDS9VMQn0gKvvzuMwvPxGxLf/1pWfmdATr3ZMnwOWbQlYjcrYvLVCxQ1EgtWAJAQ4WjQ8sWDZ01Teks850HY45tMLUnoojEzgcC0STO9aQe/AWnvhYrWGTggSOcueovFr5+ngs38zCd0TINRY7VDB3iFCL0jbij1Qx9ex0oHPX/u8b32KCvG7t388T5c33vG5HyLB2RO61UgOPUGyAYeECorZ+od//aJIIBRB9+ti80HDEH2Tt1V77DfaPzAk9CtTB0e8EWedwEhvG1cCBDdkcnSYcrRzei6gSqT1fvaT1mMA6GxXTMArsgdgLHmmltcxL27YzQNr0RMX1DnMsSbff/FKEY9M3jUyuXrqZvSaj5RN1REqbtjNc7gaHyAQ6S2QKKp7i9cG21u4PUOSpp32a8nOREAqtEJh/rJxkl5KSnAoRzjkF08mPQhlXkmEWpubUaoiuNekGQQHJsmogwCHfHPoc99dwAoNl96pWU8Dxw96BITJ4PJdUEzKQizbUoqhbH5umKIfrFKtFWE7fqyXDry3RzdAzfEumAdmNgRkGKQl6JD17/+qbsHgZYQ2rsvVLxvpxIerfd+aWQnYd3y0Rtztqkyb0VCMKsAe13XVXjgCQ68qecaYDQk809byZBUg86VXpNdm+x9kTv7/8h8lelSQL5hvcAAAAABJRU5ErkJggg==", "fire_beast_evo2": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAERElEQVR4nO1WXUxbVRz/3VLX0sJKaXGta4GtAzK7zQGOOZTERB0PkuwBkz2wxBij8WmZy57cg/owXozG+MCCiQ9GF1/cgxofJJIsOMGEMQmBfVQYWwsro5+MftyOyjX/fzmX9rZsc3GaGH7JyT333HPO7/f/OP97gE1s4j+G9Dg29VSYlNSqor7roSCQkiW3yahs0ekwk0j9s7zV1ipFNKepXJn9/oTSbjEr40dcaqPxxOgn3EiIWCs9CiFtRlYJHGpvVfu/DF/G+TMvwOnxouvoWZw7XIOmTjuu/xTGxVsyWl5vxqc/pjD22+/sCd2DiEq1toY6tDTU4+k9TercCxM+fna0t+DUB8Pcr3c7mTRbaYDnte0Ysjeh+/RF/nZvdfX+HvBUmJTW55pLfiMrCfv2NOLK5HXVA2SVWJP0z8Ncu5371dllvGOJojdZp67PGAyIxuKSfiPyZZMZCzcCSGTuFX0n4olJH1IpGfU76zAyPFYQBoIgJ0T1lehNVqrvJp2EYCzOxutLCeAsTaSQXalSOmodPJZNywgmZe6H5u8UrdGKmL46g1AsDsr6fE8K7wnoSglQlcfi0uSMXyV3mo3ccspzSXj7ZgA/vGLnRh4TIHLC+Nm9BXv6+vepa4sEDHa6lVLeuDx3RyXWQiQToVK/vt2rbY38/PLjmYL5H/VHUWOt4qNb0gN0ZrVjpHhibgHXbi+qY7TJ9A1/wbxvT1Rx8om4U0go8wVG//Djq4CMXbs9xR4Y7HQrbcee4uOi9QRVMWrkDRJCqDBsgdNq4RhHZInPulYEYeluQu0faKiFNbuiMW4NtvXitCGoglHWExyOHGFwIYzjQzdxzqioIvauLuFqKBcyS42NE5JAlhsTy3jPfAsjGRnRfAFkBTlm+kLOQi0oZodavUXjToedW8/AJXwmS2zI+ydzIqn69QzMwvv8s+r8vhet6BkIIZDOSEWFiKocnVHtz4LIDZkMV7n7YW50nAmEJwS++HwOu7eVc58EkoCpNQE6bbId7DrMhUiMUZ9qAVWuB8F1YD9vTpYThr+L8PPNt11oP2Jj8u7BqEpe5AERZ8peSh6qdNVlEkaCEWRXVvCyJgQU2/yMzi82X3fYcXxokX9GAvmWbygg3+UEUbNL/Ruo9lssW/lEEBw73QWVcYfjSWQjEQ4LWV7qHqBHCRCh+pJKYyNQERLk84vhAgHZNdv0Nhu6B8OIPUHzUngoAVpQcp5/qRq9ydz7z2NT/DRAYmJC/g1I5NPswiILaXFtw2h8bbEGOvwN0Pmd+vUSQuEwzBkZpxvNeHeXCb6luxwq+u2KeVsVhSshCTm5409802xkQ7R7Sg9DTIl5pf8ZnPnQx2e88dQ1ro7ecoMil5VxKMjSt1pceOPg+rquPj+iko5FiJAEU+lHuw96KkxKfis1hyxM9+1XqJTTM//u96/dir15XnksN+BN/O/wF5Yk9OnzLULXAAAAAElFTkSuQmCC", "fire_dragon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEi0lEQVR4nN1W32tcVRD+zubu3my0Md3dajemjVIMxrbZUBqjMQk01kqksNUN9EHFmhQfRETBX+Cvf0CCzUNfYoX4XNG4ghU1gpVKVITYhxQTCD6YarqbYh/MbjbZkZm9Zzn37l2zG3wQDwz33nPnnPlm5ps5B/g/jNzRRmLZzlr1bwMJtm8gkAhAPb++fRtBBfZGi98o/98cs1w6T9sWFd++mYpX4kSXInQ7ILINf0C8mQHCbxOiiZAfWFp5uYF+7QgJCBZUARL4JwQHA5sYD0sE6Zn9d/mCoGwIlI6AppowCZvGw4oNI7qqsOeTKLCQw+iRG6BCM47ZFjg6dUVh0tmU3x+Ld5ORHhnHGpRESnsqMhGS1Egappqo2YkQFZplL96zZgBrCUs2/C4iiwgtN9FgcqSCHwzkJUD02PDJQAk8e8wgdJqWFnaY3zUNWcCeMcsPq1I07n1oyJeo+j9LeH+fSVRSKkge3tQHgL1hEOwZh/XuA100enrMRVTT29aOTtGxbFvWcFRSw/3yXZvldKRkPB0xc0/7bil5uTMalafzr7yMpX+4xwWk/Y49Ovcu79VWGMyPDzpC2JkroqsxgOWMwuD1PArk2qesf/xEErfGYljJZPDpx9PlPQaTI/L8Zvq8rLM4pHRtA+G5DS8Y2ax4JV6eUAv50stqDqlTa7hnKIW5rz70Rb64uITEwU68/945X4AVYzysiJnsBdDsNBApKU5JOiJEdHo/PTrylIsDXDW8hrnx+puv+ZGtOgEpXepYVTAKH9gAA2IAbOhQb68rr7rmmRcM4PiJZO2MPxlAuW36ApgIiXFdFQxGlyQTTXQcwmrD9QAgXuw0nOo6XI5Oh9Nl6dMXpEI4Dcz+d8+8UxVEwPUVBVpjJT0nlC7jk7CRf+svzPatoufUGtQbAfDxG1TA91/M4FBvrwiP69msVMATTz6Oa5kMRk+PyR7VABBNhOSlbaAIPsX+vBSRlJjKz6o8Gr/MqftX8+pHIqjgDTn718+U1v40O4ulxUUxxmV44bMLmLs8j12xGOLxXdgyAhSx0XBuQ+19DkAWeKHFNn+rAkFxZLiTWbYNpYJy8WDZHLMkEs07mkT56JEBqPU8lq/+jp8vz+Ps2UlfAC6COT0a9EOy4qKh9Vi4vXJuOc+6G+p5Jt3A0MNlXnD+GbCnXCsioNgLPtvl0lC4CNXW6FLUl4nUcD/67uvBb1dX8MBAPw4kDleg/PbrmfI7e//qKy/io/NTYsfHKdeQ2vZ6z3PTj7SXvWR26/rnSLDXXHo8p+c5CtwHOEJ3xm+rvRTBXc+5tXCJMSH1fOLBlADgcOqj1RQ2ro0xSDM92OaFlMwaZ69YPMYFOM97uqJXfIflnWCmO96gNb5b5vg0a+3oxMWZz73qrpxm/1j2zku1dHV3c4lSvVd0Ms9zDqdut34HjNl+vf+MyKCeW7HSiPe17ZXOtvzLvOJaNwC6PA5aLVU3czpk7VwwhqAvX0qNOe+3vTthEs+1B5PTuBHVNUgfOFssFpBa/EAY8zVfyaAX16jLXJDhuar9d8ff3t/SHiv3bIMAAAAASUVORK5CYII="};
+const ELEMENTS = ['Fire','Water','Wind','Earth','Thunder'];
+const CLASSES = ['Beast','Aquatic','Avian','Draconic','Reptilian'];
+const ROLES = { // hp, atk, def%, atkSpd, speed, range
+  tank:[1.4,.7,20,.7,50,120], bruiser:[1.2,1,12,.8,60,120], striker:[.9,1.25,5,1,75,120],
+  shooter:[.8,1.1,5,1.1,55,180], caster:[.85,1.2,5,.75,55,160], support:[1,.8,10,.8,55,150], flex:[1,1,10,.9,60,140]
+};
+const RAR = {Common:1, Rare:1.5, Mythical:2.6, Leader:1.6};
+const PRICE = {Common:[1,2,3], Rare:[3,4], Mythical:[6]};
+const SKILLT = {striker:6, shooter:6, caster:5, support:7, tank:8, bruiser:8, flex:6}; // GDD Balance: skill bar time by role
+const SPEC = {front:'Frontline specialist', back:'Backline specialist', flex:'Flexible (no position bonus)'};
+
+/* Normal monsters. P = passive {base, pos, v:[per-form values]}, S = skill. {0},{1} = value slots */
+const M = [
+ // ---------- FIRE ----------
+ {id:'f_beast', el:'Fire', cl:'Beast', rar:'Common', role:'striker', spec:'front', forms:['Emberpup','Cinderhound','Infernal Hound'],
+  P:{name:'Hot Blood', base:'+{0}% Attack.', pos:'In frontline: melee hits burn the target for {1}% of Attack per second for 3 s.', v:[[8,5],[12,8],[16,12]]},
+  S:{name:'Flame Pounce', text:'Leaps at the lowest-HP enemy in range and deals {0}% Attack.', v:[[150],[190],[240]]},
+  melee:'Bite', ranged:'Spark spit'},
+ {id:'f_avian', el:'Fire', cl:'Avian', rar:'Common', role:'shooter', spec:'back', forms:['Ashwing','Blazefinch','Pyre Falcon'],
+  P:{name:'Kindled Feathers', base:'+{0}% attack speed.', pos:'In backline: every 4th ranged attack fires a burning feather for {1}% Attack.', v:[[8,100],[12,130],[16,170]]},
+  S:{name:'Ember Rain', text:'Showers 3 enemies with embers for {0}% Attack each.', v:[[80],[105],[135]]},
+  melee:'Wing slash', ranged:'Ember dart'},
+ {id:'f_rept', el:'Fire', cl:'Reptilian', rar:'Common', role:'tank', spec:'front', forms:['Magma Newt','Lava Salamander','Molten Basilisk'],
+  P:{name:'Molten Skin', base:'+{0} Defense.', pos:'In frontline: attackers that hit it in melee take burn for {1}% of its Attack per second for 2 s.', v:[[5,20],[8,30],[12,45]]},
+  S:{name:'Lava Wall', text:'Gains a shield equal to {0}% max HP for 4 s.', v:[[15],[20],[28]]},
+  melee:'Tail lash', ranged:'Magma glob'},
+ {id:'f_drac', el:'Fire', cl:'Draconic', rar:'Rare', role:'caster', spec:'back', forms:['Fire Wyrmling','Fire Dragon'], sprites:[null,'fire_dragon'],
+  P:{name:'Dragonfire', base:'+{0}% all stats.', pos:'In backline: ranged attacks explode, dealing {1}% of the damage to enemies next to the target.', v:[[5,25],[8,40]]},
+  S:{name:'Fireball', text:'Launches a fireball dealing {0}% Attack in a small area and burning all hit for 3 s.', v:[[200],[280]]},
+  melee:'Claw', ranged:'Fireball'},
+ {id:'f_aqua', el:'Fire', cl:'Aquatic', rar:'Mythical', role:'bruiser', spec:'front', forms:['Magma Leviathan'],
+  P:{name:'Boiling Depths', base:'+{0}% max HP. Burns it applies last 2 s longer.', pos:'In frontline: melee hits burn the target for 3 s, and {1}% of the burn damage it deals heals the team, split across all allies.', v:[[15,40]]},
+  S:{name:'Eruption', text:'Erupts under all enemies within range, dealing {0}% Attack and burning them for 4 s.', v:[[220]]},
+  melee:'Crushing bite', ranged:'Magma geyser'},
+  {id:'f_drac_c', el:'Fire', cl:'Draconic', rar:'Common', role:'bruiser', spec:'front', forms:['Smolder Drakelet','Coal Drake','Furnace Drake'],
+  P:{name:'Stoked Furnace', base:'+{0}% max HP.', pos:'In frontline: each time it is hit, +2% Attack for the rest of the wave, up to +{1}%.', v:[[8,12],[12,18],[16,25]]},
+  S:{name:'Cinder Breath', text:'Breathes embers in a short cone, dealing {0}% Attack and burning all hit for 2 s.', v:[[130],[170],[220]]},
+  melee:'Claw', ranged:'Coal spit'},
+ {id:'f_aqua_c', el:'Fire', cl:'Aquatic', rar:'Common', role:'tank', spec:'front', forms:['Puffling','Scorch Puffer','Blast Puffer'],
+  P:{name:'Volatile', base:'+{0}% max HP.', pos:'In frontline: when it dies, explodes for {1}% of its max HP to nearby enemies and burns them.', v:[[10,15],[15,20],[20,28]]},
+  S:{name:'Puff Up', text:'Puffs up for 3 s: +{0} Defense, and melee attackers are burned.', v:[[15],[22],[30]]},
+  melee:'Spine jab', ranged:'Hot bubble'},
+ // ---------- WATER ----------
+ {id:'w_aqua', el:'Water', cl:'Aquatic', rar:'Common', role:'support', spec:'back', forms:['Bubblefin','Reefstrider','Tidal Serpent'],
+  P:{name:'Soothing Tide', base:'Every 3 s, heals the lowest-HP ally for {0}% of its max HP.', pos:'In backline: ranged hits also heal the lowest-HP ally for {1}% of the damage dealt.', v:[[2,15],[3,22],[4,30]]},
+  S:{name:'Healing Wave', text:'Heals all allies in range for {0}% of its Attack.', v:[[120],[160],[210]]},
+  melee:'Fin slap', ranged:'Water jet'},
+ {id:'w_rept', el:'Water', cl:'Reptilian', rar:'Common', role:'tank', spec:'front', forms:['Shellet','Riverback','Bastion Turtle'],
+  P:{name:'River Shell', base:'+{0} Defense.', pos:'In frontline: starts each wave with a shield of {1}% max HP.', v:[[6,10],[9,15],[12,22]]},
+  S:{name:'Shell Up', text:'Withdraws into its shell: +{0} Defense and taunts nearby enemies for 3 s.', v:[[20],[28],[36]]},
+  melee:'Shell bash', ranged:'Water spit'},
+ {id:'w_beast', el:'Water', cl:'Beast', rar:'Common', role:'shooter', spec:'back', forms:['Otterkit','Torrent Otter','Riptide Otter'],
+  P:{name:'Slippery', base:'+{0}% Speed.', pos:'In backline: ranged hits slow the target by {1}% for 2 s.', v:[[10,10],[15,15],[20,20]]},
+  S:{name:'Riptide', text:'Fires a water torrent in a line, dealing {0}% Attack to all enemies hit.', v:[[130],[170],[220]]},
+  melee:'Paw swipe', ranged:'Water pebble'},
+ {id:'w_avian', el:'Water', cl:'Avian', rar:'Rare', role:'support', spec:'back', forms:['Rain Heron','Monsoon Heron'],
+  P:{name:'Rain Dance', base:'Allies within range regenerate {0}% max HP every 3 s.', pos:'In backline: its heals also give the target +{1}% attack speed for 3 s.', v:[[1.5,10],[2.5,15]]},
+  S:{name:'Downpour', text:'Calls rain over the team for 4 s, healing a total of {0}% of its Attack to each ally.', v:[[200],[280]]},
+  melee:'Beak stab', ranged:'Rain drop'},
+ {id:'w_drac', el:'Water', cl:'Draconic', rar:'Mythical', role:'caster', spec:'back', forms:['Abyss Wyrm'],
+  P:{name:'Pressure of the Deep', base:'+{0}% all stats.', pos:'In backline: every skill cast also heals all allies for {1}% of their max HP.', v:[[10,8]]},
+  S:{name:'Tsunami', text:'Sends a wave across the field, dealing {0}% Attack to all enemies and pushing them back.', v:[[240]]},
+  melee:'Coil crush', ranged:'Abyssal bolt'},
+  {id:'w_avian_c', el:'Water', cl:'Avian', rar:'Common', role:'striker', spec:'front', forms:['Splash Penguin','Surf Penguin','Torrent Emperor'],
+  P:{name:'Belly Slide', base:'+{0}% Speed.', pos:'In frontline: its first melee hit each wave knocks the target back and deals +{1}% damage.', v:[[10,40],[15,60],[20,80]]},
+  S:{name:'Wave Slide', text:'Slides through a line of enemies on a wave, dealing {0}% Attack to each.', v:[[120],[160],[210]]},
+  melee:'Flipper slap', ranged:'Brine splash'},
+ {id:'w_drac_c', el:'Water', cl:'Draconic', rar:'Common', role:'bruiser', spec:'front', forms:['Brook Drakelet','River Drake','Cascade Dragon'],
+  P:{name:'Flowing Scales', base:'+{0}% all stats.', pos:'In frontline: heals {1}% of melee damage dealt.', v:[[3,10],[5,15],[7,20]]},
+  S:{name:'Torrent Bite', text:'Bites with a rush of water for {0}% Attack and heals itself for half of it.', v:[[150],[195],[250]]},
+  melee:'Bite', ranged:'Water spray'},
+ // ---------- WIND ----------
+ {id:'wi_avian', el:'Wind', cl:'Avian', rar:'Common', role:'shooter', spec:'back', forms:['Breezling','Gale Swift','Tempest Falcon'],
+  P:{name:'Tailwind', base:'+{0}% attack speed.', pos:'In backline: each ranged hit gives +1% attack speed, up to +{1}%.', v:[[10,10],[13,15],[16,20]]},
+  S:{name:'Feather Storm', text:'Fires {0} quick feathers at random enemies, each dealing 60% Attack.', v:[[4],[6],[8]]},
+  melee:'Talon', ranged:'Wind feather'},
+ {id:'wi_beast', el:'Wind', cl:'Beast', rar:'Common', role:'striker', spec:'front', forms:['Breeze Kit','Gale Fox','Cyclone Kitsune'],
+  P:{name:'Fleet Foot', base:'+{0}% Speed.', pos:'In frontline: its first {1} melee attacks each wave are twice as fast.', v:[[15,3],[20,4],[25,5]]},
+  S:{name:'Whirl Dash', text:'Dashes through enemies, dealing {0}% Attack to each one it passes.', v:[[120],[160],[210]]},
+  melee:'Quick bite', ranged:'Wind blade'},
+ {id:'wi_drac', el:'Wind', cl:'Draconic', rar:'Common', role:'shooter', spec:'back', forms:['Breeze Wyvernling','Gale Wyvern','Tempest Wyvern'],
+  P:{name:'Sky Born', base:'+{0}% all stats.', pos:'In backline: every 3rd ranged attack is a gust that deals +{1}% damage and knocks the target back.', v:[[3,40],[5,60],[7,80]]},
+  S:{name:'Gust Breath', text:'Breathes wind in a cone, dealing {0}% Attack and knocking enemies back.', v:[[140],[180],[230]]},
+  melee:'Wing buffet', ranged:'Gust'},
+ {id:'wi_aqua', el:'Wind', cl:'Aquatic', rar:'Rare', role:'shooter', spec:'back', forms:['Wind Ray','Sky Manta'],
+  P:{name:'Glide', base:'+{0} Range.', pos:'In backline: ranged attacks pierce and also hit 1 enemy behind the target for {1}% damage.', v:[[20,50],[30,70]]},
+  S:{name:'Air Current', text:'Gives all allies +{0}% attack speed for 4 s.', v:[[20],[30]]},
+  melee:'Tail sting', ranged:'Air pulse'},
+ {id:'wi_rept', el:'Wind', cl:'Reptilian', rar:'Mythical', role:'bruiser', spec:'front', forms:['Sky Serpent'],
+  P:{name:'Storm Coil', base:'+{0} Defense.', pos:'In frontline: each melee hit gives +{1}% attack speed for the rest of the wave, up to +60%.', v:[[15,4]]},
+  S:{name:'Cyclone', text:'Creates a cyclone around itself for 3 s, dealing {0}% Attack per second to nearby enemies.', v:[[120]]},
+  melee:'Coil strike', ranged:'Cyclone orb'},
+  {id:'wi_aqua_c', el:'Wind', cl:'Aquatic', rar:'Common', role:'striker', spec:'front', forms:['Glidefin','Skipper Fish','Gale Flyingfish'],
+  P:{name:'Skipping Leap', base:'+{0}% attack speed.', pos:'In frontline: every {1}th melee hit leaps to the lowest-HP enemy in range.', v:[[8,5],[12,4],[16,3]]},
+  S:{name:'Glide Strike', text:'Glides over the frontline to hit the nearest backline enemy for {0}% Attack.', v:[[160],[210],[270]]},
+  melee:'Fin slash', ranged:'Spray jet'},
+ {id:'wi_rept_c', el:'Wind', cl:'Reptilian', rar:'Common', role:'support', spec:'back', forms:['Glider Gecko','Draco Lizard','Zephyr Glider'],
+  P:{name:'Updraft', base:'Allies within range gain +{0}% Speed.', pos:'In backline: its ranged hits give the lowest-HP ally a {1}% max HP shield.', v:[[5,4],[8,6],[12,8]]},
+  S:{name:'Lift', text:'Gives 2 allies +{0}% attack speed and dodge the next hit for 4 s.', v:[[15],[22],[30]]},
+  melee:'Tail flick', ranged:'Gust puff'},
+ // ---------- EARTH ----------
+ {id:'e_rept', el:'Earth', cl:'Reptilian', rar:'Common', role:'tank', spec:'front', forms:['Stone Skink','Granite Monitor','Mountain Basilisk'],
+  P:{name:'Stoneskin', base:'+{0} Defense.', pos:'In frontline: takes {1}% less damage while above 50% HP.', v:[[6,8],[9,12],[12,16]]},
+  S:{name:'Petrify Gaze', text:'Stuns the nearest enemy for {0} s.', v:[[1.2],[1.6],[2]]},
+  melee:'Stone bite', ranged:'Pebble spit'},
+ {id:'e_aqua', el:'Earth', cl:'Aquatic', rar:'Common', role:'tank', spec:'front', forms:['Mud Crab','Rock Crab','Boulder Crab'],
+  P:{name:'Hard Shell', base:'+{0}% max HP.', pos:'In frontline: blocks the first {1} hits each wave.', v:[[10,1],[15,2],[20,3]]},
+  S:{name:'Clamp', text:'Grabs the nearest enemy, dealing {0}% Attack and rooting it for 2 s.', v:[[130],[170],[220]]},
+  melee:'Pincer', ranged:'Mud ball'},
+ {id:'e_drac', el:'Earth', cl:'Draconic', rar:'Common', role:'bruiser', spec:'front', forms:['Clay Drakeling','Terra Drake','Quake Dragon'],
+  P:{name:'Earth Blood', base:'+{0}% all stats.', pos:'In frontline: melee hits give a shield of {1}% of damage dealt.', v:[[3,15],[5,22],[7,30]]},
+  S:{name:'Tremor', text:'Stomps, dealing {0}% Attack to nearby enemies and slowing them by 30% for 2 s.', v:[[140],[180],[230]]},
+  melee:'Claw', ranged:'Rock shard'},
+ {id:'e_beast', el:'Earth', cl:'Beast', rar:'Rare', role:'bruiser', spec:'front', forms:['Burrow Badger','Quake Bear'],
+  P:{name:'Thick Hide', base:'+{0}% max HP.', pos:'In frontline: +{1}% Attack for each enemy within melee range.', v:[[12,6],[18,9]]},
+  S:{name:'Ground Slam', text:'Slams the ground, dealing {0}% Attack to all enemies in melee range and stunning them for 1 s.', v:[[160],[220]]},
+  melee:'Maul', ranged:'Thrown rock'},
+ {id:'e_avian', el:'Earth', cl:'Avian', rar:'Mythical', role:'shooter', spec:'back', forms:['Canyon Roc'],
+  P:{name:'Boulder Drop', base:'+{0}% Attack.', pos:'In backline: every 3rd ranged attack drops a boulder, dealing {1}% Attack in an area and stunning for 0.5 s.', v:[[15,150]]},
+  S:{name:'Landslide', text:'Drops rocks on all enemies in range, dealing {0}% Attack.', v:[[200]]},
+  melee:'Talon rake', ranged:'Boulder'},
+  {id:'e_beast_c', el:'Earth', cl:'Beast', rar:'Common', role:'striker', spec:'front', forms:['Pebble Armadillo','Rolling Armadillo','Boulder Armadillo'],
+  P:{name:'Armored Roll', base:'+{0} Defense.', pos:'In frontline: rolls into its first target each wave, dealing {1}% Attack and stunning for 0.5 s.', v:[[5,120],[8,160],[12,210]]},
+  S:{name:'Curl Crash', text:'Curls up and crashes into the target for {0}% Attack, then gains +15 Defense for 2 s.', v:[[140],[180],[230]]},
+  melee:'Headbutt', ranged:'Pebble flick'},
+ {id:'e_avian_c', el:'Earth', cl:'Avian', rar:'Common', role:'caster', spec:'back', forms:['Pebble Owl','Burrow Owl','Granite Owl'],
+  P:{name:'Stone Sight', base:'+{0} Range.', pos:'In backline: its skill also lowers enemy Defense by {1} for 3 s.', v:[[15,5],[20,8],[30,12]]},
+  S:{name:'Stone Hail', text:'Drops stones on an area for {0}% Attack.', v:[[150],[195],[250]]},
+  melee:'Talon', ranged:'Stone pellet'},
+ // ---------- THUNDER ----------
+ {id:'t_avian', el:'Thunder', cl:'Avian', rar:'Common', role:'shooter', spec:'back', forms:['Zapwing','Storm Crow','Thunderbird'],
+  P:{name:'Static Charge', base:'+{0}% attack speed.', pos:'In backline: ranged hits have a {1}% chance to chain to 1 nearby enemy.', v:[[8,15],[12,22],[16,30]]},
+  S:{name:'Lightning Strike', text:'Strikes the highest-HP enemy for {0}% Attack.', v:[[180],[240],[310]]},
+  melee:'Beak peck', ranged:'Spark bolt'},
+ {id:'t_aqua', el:'Thunder', cl:'Aquatic', rar:'Common', role:'caster', spec:'back', forms:['Eelet','Volt Eel','Storm Eel'],
+  P:{name:'Conductive', base:'+{0}% max HP.', pos:'In backline: skill damage chains to {1} extra enemies.', v:[[8,1],[12,2],[16,3]]},
+  S:{name:'Discharge', text:'Releases a shock, dealing {0}% Attack to the target and stunning it for 0.5 s.', v:[[170],[220],[290]]},
+  melee:'Shock bite', ranged:'Volt orb'},
+ {id:'t_drac', el:'Thunder', cl:'Draconic', rar:'Common', role:'caster', spec:'back', forms:['Spark Wyrmling','Volt Drake','Storm Drake'],
+  P:{name:'Overcharge', base:'+{0}% all stats.', pos:'In backline: each ranged hit fills its skill bar an extra {1}%.', v:[[3,3],[5,4],[7,5]]},
+  S:{name:'Thunder Breath', text:'Breathes lightning in a line, dealing {0}% Attack.', v:[[150],[200],[260]]},
+  melee:'Claw', ranged:'Lightning spit'},
+ {id:'t_rept', el:'Thunder', cl:'Reptilian', rar:'Rare', role:'bruiser', spec:'front', forms:['Charge Lizard','Dynamo Iguana'],
+  P:{name:'Dynamo', base:'+{0} Defense.', pos:'In frontline: when hit, gains 1 charge; at 5 charges its next melee hit deals +{1}% Attack and stuns for 0.5 s.', v:[[8,100],[12,150]]},
+  S:{name:'Static Field', text:'Shocks all enemies in melee range for {0}% Attack.', v:[[140],[200]]},
+  melee:'Charged bite', ranged:'Static spark'},
+ {id:'t_beast', el:'Thunder', cl:'Beast', rar:'Mythical', role:'striker', spec:'front', forms:['Thunder Fenrir'],
+  P:{name:'Storm Hunter', base:'+{0}% Attack and Speed.', pos:'In frontline: melee hits call down lightning on the target for {1}% Attack.', v:[[15,40]]},
+  S:{name:'Thunder Howl', text:'Howls, stunning all enemies in range for 1 s and dealing {0}% Attack.', v:[[160]]},
+  melee:'Lightning fang', ranged:'Thunder roar'},
+ {id:'t_beast_c', el:'Thunder', cl:'Beast', rar:'Common', role:'striker', spec:'front', forms:['Static Ferret','Shock Weasel','Volt Stoat'],
+  P:{name:'Static Fur', base:'+{0}% attack speed.', pos:'In frontline: every melee hit builds static; at 4 stacks it zaps the target for {1}% Attack.', v:[[8,80],[12,110],[16,150]]},
+  S:{name:'Zig Zag', text:'Darts between 3 enemies, dealing {0}% Attack to each.', v:[[90],[120],[160]]},
+  melee:'Shock bite', ranged:'Spark flick'},
+ {id:'t_rept_c', el:'Thunder', cl:'Reptilian', rar:'Common', role:'shooter', spec:'back', forms:['Static Chameleon','Volt Chameleon','Storm Chameleon'],
+  P:{name:'Charged Tongue', base:'+{0} Range.', pos:'In backline: ranged hits on a stunned enemy deal +{1}% damage.', v:[[20,25],[30,35],[40,50]]},
+  S:{name:'Lash Shock', text:'Lashes the furthest enemy in range for {0}% Attack and stuns it for 0.5 s.', v:[[150],[200],[260]]},
+  melee:'Tail whip', ranged:'Charged tongue'},
+ // ---------- BATCH 3 (2026-12-15) ----------
+ {id:'f_beast_c2', el:'Fire', cl:'Beast', rar:'Common', role:'bruiser', spec:'front', forms:['Cinder Piglet','Ember Boar','Inferno Tusk'],
+  P:{name:'Hot Charge', base:'+{0}% max HP.', pos:'In frontline: its first melee hit each wave deals +{1}% damage and burns the target for 3 s.', v:[[8,50],[12,75],[16,100]]},
+  S:{name:'Tusk Rush', text:'Charges the nearest enemy for {0}% Attack and knocks it back.', v:[[140],[180],[230]]},
+  melee:'Tusk gore', ranged:'Ember snort'},
+ {id:'w_aqua_c2', el:'Water', cl:'Aquatic', rar:'Common', role:'caster', spec:'back', forms:['Jellet','Bloom Jelly','Lantern Jelly'],
+  P:{name:'Stinging Bloom', base:'+{0}% max HP.', pos:'In backline: its skill also slows all hit enemies by {1}% for 2 s.', v:[[8,15],[12,20],[16,30]]},
+  S:{name:'Jelly Burst', text:'Bursts a bubble of stingers on an area for {0}% Attack.', v:[[140],[185],[240]]},
+  melee:'Tentacle sting', ranged:'Glow bubble'},
+ {id:'wi_avian_c2', el:'Wind', cl:'Avian', rar:'Common', role:'support', spec:'back', forms:['Breeze Cygnet','Gale Swan','Cloud Swan'],
+  P:{name:'Swan Song', base:'Allies within range gain +{0}% attack speed.', pos:'In backline: its heals also cleanse slows from the target and heal +{1}%.', v:[[5,10],[8,15],[12,20]]},
+  S:{name:'Feather Veil', text:'Heals the 2 lowest-HP allies for {0}% of its Attack.', v:[[130],[170],[220]]},
+  melee:'Wing beat', ranged:'Wind feather'},
+ {id:'e_rept_c2', el:'Earth', cl:'Reptilian', rar:'Common', role:'shooter', spec:'back', forms:['Sand Snakelet','Dune Python','Dune Viper'],
+  P:{name:'Sand Spit', base:'+{0}% Attack.', pos:'In backline: ranged hits lower the target\'s attack speed by {1}% for 2 s.', v:[[8,10],[12,15],[16,20]]},
+  S:{name:'Sandstorm Spit', text:'Spits sand in a cone for {0}% Attack and slows all hit by 25% for 2 s.', v:[[130],[170],[220]]},
+  melee:'Fang', ranged:'Sand spit'},
+ {id:'t_drac_c2', el:'Thunder', cl:'Draconic', rar:'Common', role:'tank', spec:'front', forms:['Ironscale Drakelet','Conductor Drake','Lightning Rod Dragon'],
+  P:{name:'Lightning Rod', base:'+{0} Defense.', pos:'In frontline: takes {1}% less damage from enemy skills and stores it; its next skill deals that much extra.', v:[[5,15],[8,22],[12,30]]},
+  S:{name:'Grounding Roar', text:'Taunts nearby enemies for 2 s and shocks them for {0}% Attack.', v:[[100],[140],[180]]},
+  melee:'Iron claw', ranged:'Static spark'},
+ // Rares
+ {id:'f_rept_r', el:'Fire', cl:'Reptilian', rar:'Rare', role:'bruiser', spec:'front', forms:['Cinder Monitor','Hellfire Komodo'],
+  P:{name:'Searing Bite', base:'+{0}% Attack.', pos:'In frontline: melee hits on a burning enemy deal +{1}% damage.', v:[[10,25],[15,40]]},
+  S:{name:'Scorching Maw', text:'Bites the target for {0}% Attack and burns it for 4 s.', v:[[200],[270]]},
+  melee:'Searing bite', ranged:'Flame lick'},
+ {id:'f_avian_r', el:'Fire', cl:'Avian', rar:'Rare', role:'support', spec:'back', forms:['Phoenix Chick','Phoenix'],
+  P:{name:'Rebirth', base:'+{0}% max HP.', pos:'In backline: once per wave, the first time it would die it revives with {1}% HP.', v:[[10,30],[15,50]]},
+  S:{name:'Healing Flames', text:'Heals all allies in range for {0}% of its Attack and burns nearby enemies.', v:[[140],[200]]},
+  melee:'Flame talon', ranged:'Phoenix feather'},
+ {id:'w_beast_r', el:'Water', cl:'Beast', rar:'Rare', role:'tank', spec:'front', forms:['Tusk Pup','Walrus Warden'],
+  P:{name:'Blubber', base:'+{0}% max HP.', pos:'In frontline: heals {1}% max HP every 3 s while below half HP.', v:[[15,4],[22,6]]},
+  S:{name:'Tusk Slam', text:'Slams nearby enemies for {0}% Attack and taunts them for 2 s.', v:[[150],[210]]},
+  melee:'Tusk slam', ranged:'Water spout'},
+ {id:'w_aqua_r', el:'Water', cl:'Aquatic', rar:'Rare', role:'striker', spec:'front', forms:['Needlefin','Swordfish'],
+  P:{name:'Piercing Lunge', base:'+{0}% Speed.', pos:'In frontline: melee hits ignore {1}% of the target\'s Defense.', v:[[15,30],[20,50]]},
+  S:{name:'Skewer', text:'Lunges through a line of enemies, dealing {0}% Attack to each.', v:[[180],[250]]},
+  melee:'Sword thrust', ranged:'Water dart'},
+ {id:'wi_drac_r', el:'Wind', cl:'Draconic', rar:'Rare', role:'caster', spec:'back', forms:['Cloud Wyrmling','Sky Lung Dragon'],
+  P:{name:'Cloud Rider', base:'+{0}% all stats.', pos:'In backline: every skill cast gives all allies +{1}% Speed for 3 s.', v:[[5,15],[8,25]]},
+  S:{name:'Wind Pearl', text:'Throws a wind pearl that bounces between 4 enemies, dealing {0}% Attack each.', v:[[90],[130]]},
+  melee:'Coil whip', ranged:'Wind pearl'},
+ {id:'wi_beast_r', el:'Wind', cl:'Beast', rar:'Rare', role:'bruiser', spec:'front', forms:['Breeze Lamb','Tempest Ram'],
+  P:{name:'Gale Horns', base:'+{0}% Speed.', pos:'In frontline: melee hits knock the target back; every 3rd hit deals +{1}% Attack.', v:[[10,60],[15,90]]},
+  S:{name:'Ram Charge', text:'Charges in a line, dealing {0}% Attack and knocking back all hit.', v:[[170],[230]]},
+  melee:'Horn ram', ranged:'Wind blast'},
+ {id:'e_rept_r', el:'Earth', cl:'Reptilian', rar:'Rare', role:'tank', spec:'front', forms:['Clubtail','Ankylosaur'],
+  P:{name:'Living Fortress', base:'+{0} Defense.', pos:'In frontline: every 4th melee hit stuns the target for {1} s.', v:[[10,0.6],[15,1]]},
+  S:{name:'Tail Club', text:'Swings its tail at nearby enemies for {0}% Attack and gains +20 Defense for 3 s.', v:[[150],[210]]},
+  melee:'Tail club', ranged:'Rock toss'},
+ {id:'e_drac_r', el:'Earth', cl:'Draconic', rar:'Rare', role:'caster', spec:'back', forms:['Crystal Wyrmling','Crystal Dragon'],
+  P:{name:'Prism Scales', base:'+{0}% all stats.', pos:'In backline: skill hits also give the lowest-HP ally a shield of {1}% of the damage dealt.', v:[[5,20],[8,30]]},
+  S:{name:'Crystal Shards', text:'Fires 5 crystal shards at random enemies, each dealing {0}% Attack.', v:[[60],[85]]},
+  melee:'Crystal claw', ranged:'Crystal shard'},
+ {id:'t_avian_r', el:'Thunder', cl:'Avian', rar:'Rare', role:'shooter', spec:'back', forms:['Volt Hummer','Tempest Hummingbird'],
+  P:{name:'Hyper Wings', base:'+{0}% attack speed.', pos:'In backline: every 5th ranged hit is a lightning bolt dealing {1}% Attack.', v:[[15,120],[22,170]]},
+  S:{name:'Flicker Barrage', text:'Fires 6 rapid sparks at the target, each dealing {0}% Attack.', v:[[45],[65]]},
+  melee:'Needle beak', ranged:'Spark'},
+ {id:'t_aqua_r', el:'Thunder', cl:'Aquatic', rar:'Rare', role:'caster', spec:'back', forms:['Glow Angler','Dynamo Angler'],
+  P:{name:'Lure', base:'+{0}% max HP.', pos:'In backline: its skill pulls the hit enemy {1} px toward the frontline.', v:[[10,60],[15,100]]},
+  S:{name:'Lure Flash', text:'Flashes its lure, dealing {0}% Attack to the target and stunning it for 1 s.', v:[[170],[240]]},
+  melee:'Fang snap', ranged:'Lure zap'},
+];
+
+/* Leaders: 3 stages, tree base -> melee/ranged -> fighter/support. Conditions from the GDD. */
+const L = [
+ {id:'L_fire', el:'Fire', cl:'Beast', name:'Ignis', cond:['Defeat 15 enemies','Defeat 50 enemies'],
+  base:{n:'Ignis Cub', p:'Team: +5% Attack.', s:'Fire Roar: deals 150% Attack to the nearest enemy and burns it.'},
+  melee:{n:'Ignis Lion', sp:'fire_beast_evo2', p:'Team: melee attacks burn for 5% Attack per second.', s:'Blazing Claw: 220% Attack and burns for 3 s.'},
+  ranged:{n:'Ignis Lynx', p:'Team: +10% ranged damage.', s:'Flame Spit: 3 fireballs, 90% Attack each.'},
+  mf:{n:'Ignis Warbeast', sp:'fire_beast', p:'Team: Beast summons inherit burn on hit.', s:'Inferno Pounce: 300% Attack to the target.', u:'Wildfire: the leader and all Beasts gain +40% Attack and burn on every hit for 6 s.'},
+  ms:{n:'Ignis Pride Alpha', p:'Team: +15% Attack for frontline allies.', s:'War Cry: frontline allies +20% attack speed for 4 s.', u:'Pride Charge: all frontline allies dash forward and deal 200% Attack.'},
+  rf:{n:'Ignis Flamecaller', p:'Team: burns last 2 s longer.', s:'Firestorm: 160% Attack in an area.', u:'Meteor: a meteor lands on the largest enemy group for 450% Attack.'},
+  rs:{n:'Ignis Hearth Spirit', p:'Team: allies heal 2% max HP per burn tick they deal.', s:'Warm Glow: heals all allies 10% max HP.', u:'Rekindle: revives the first ally to die this wave at 50% HP.'}},
+ {id:'L_wind', el:'Wind', cl:'Avian', name:'Aero', cond:['Land 150 attacks','Land 500 attacks'],
+  base:{n:'Aero Chick', p:'Team: +5% attack speed.', s:'Gust: knocks back the nearest enemy.'},
+  melee:{n:'Aero Griffin', sp:'wind_griffin_evo2', p:'Team: +10% Speed.', s:'Dive: 200% Attack to the furthest enemy in range.'},
+  ranged:{n:'Aero Harrier', p:'Team: +10 Range.', s:'Wind Volley: 4 feathers, 70% Attack each.'},
+  mf:{n:'Storm Griffin', sp:'wind_griffin', p:'Team: frontline allies +15% attack speed.', s:'Talon Storm: 5 rapid strikes, 70% Attack each.', u:'Tempest Dive: dives through every enemy, 250% Attack each.'},
+  ms:{n:'Griffin Matriarch', p:'Team: +15% Speed.', s:'Rally Wind: all allies +25% attack speed for 4 s.', u:'Sky Guard: all allies gain a shield of 25% max HP.'},
+  rf:{n:'Gale Harrier', p:'Team: ranged attacks +10% damage.', s:'Piercing Gale: line attack, 220% Attack.', u:'Hurricane: 6 s storm dealing 80% Attack per second to all enemies.'},
+  rs:{n:'Zephyr Oracle', p:'Team: skill bars fill 15% faster.', s:'Tailwind: all allies +30% Speed for 4 s.', u:'Eye of the Storm: fills every ally\'s skill bar instantly.'}},
+ {id:'L_earth', el:'Earth', cl:'Reptilian', name:'Terra', cond:['Absorb 500 damage','Absorb 2,000 damage'],
+  base:{n:'Pebble Tortoise', p:'Team: +3 Defense.', s:'Harden: +20 Defense for 3 s.'},
+  melee:{n:'Rock Tortoise', sp:'rock_tortoise_evo2', p:'Team: frontline allies +5 Defense.', s:'Shell Slam: 180% Attack and stuns 1 s.'},
+  ranged:{n:'Sand Tortoise', p:'Team: shields 10% stronger.', s:'Sand Shot: 160% Attack and slows 30%.'},
+  mf:{n:'Fortress Tortoise', sp:'rock_tortoise', p:'Team: Reptilians +5 Defense.', s:'Earthquake: 200% Attack to nearby enemies.', u:'Mountain: becomes immune to damage for 4 s and taunts all enemies.'},
+  ms:{n:'Ancient Shell Sage', p:'Team: all allies start each wave with a 10% max HP shield.', s:'Stone Ward: shields the lowest-HP ally for 25% max HP.', u:'Bulwark: all allies take 50% less damage for 4 s.'},
+  rf:{n:'Boulder Mortar Tortoise', p:'Team: area damage +15%.', s:'Mortar: 220% Attack in an area.', u:'Rockfall: 5 boulders hit random enemies for 200% Attack each.'},
+  rs:{n:'Crystal Shell Oracle', p:'Team: Defense from all sources +10%.', s:'Crystal Barrier: shield all allies 12% max HP.', u:'Crystal Cocoon: all allies heal 40% max HP over 4 s.'}},
+ {id:'L_water3', el:'Water', cl:'Aquatic', name:'Marina', cond:['Heal 500 HP','Heal 2,000 HP'],
+  base:{n:'Marina Fry', p:'Team: +5% max HP.', s:'Bubble Mend: heals the lowest-HP ally 15% max HP.'},
+  melee:{n:'Reef Shark', p:'Team: frontline allies heal 1% max HP every 2 s.', s:'Rending Bite: 200% Attack, and heals itself for half of it.'},
+  ranged:{n:'Spout Calf', p:'Team: healing +10%.', s:'Water Spout: 150% Attack, and heals an ally for the same amount.'},
+  mf:{n:'Megalodon', p:'Team: Aquatics +10% max HP.', s:'Frenzy: 3 bites on the lowest-HP enemy, 110% Attack each.', u:'Blood in the Water: the leader and all Aquatics gain +40% Attack and heal 20% of damage dealt for 6 s.'},
+  ms:{n:'Hammerhead Guardian', p:'Team: heals also grant a shield of 5% max HP.', s:'Hammer Guard: frontline allies +20 Defense for 4 s.', u:'Shark Wall: taunts all enemies for 3 s and all allies take 40% less damage.'},
+  rf:{n:'Tidecaller Orca', p:'Team: ranged attacks slow by 10%.', s:'Breach: leaps out of a wave for 220% Attack in an area.', u:'Tidal Breach: a giant wave deals 300% Attack to all enemies and knocks them back.'},
+  rs:{n:'Songwhale Matron', p:'Team: Water heals +20%.', s:'Whale Song: heals all allies 15% max HP.', u:'Song of the Deep: all allies heal 10% max HP per second for 4 s.'}},
+ {id:'L_thunder', el:'Thunder', cl:'Draconic', name:'Raiden', cond:['Deal 3,000 damage','Deal 12,000 damage'],
+  base:{n:'Volt Hatchling', p:'Team: skill bars fill 5% faster.', s:'Zap: 160% Attack to the target.'},
+  melee:{n:'Volt Drake Brawler', p:'Team: melee hits 10% chance to stun 0.3 s.', s:'Thunder Claw: 200% Attack and stuns 0.5 s.'},
+  ranged:{n:'Thunder Wyvern', sp:'thunder_dragon_evo2', p:'Team: Thunder chains hit +1 target.', s:'Chain Bolt: 140% Attack, chains to 3 enemies.'},
+  mf:{n:'Lightning Wyrm', p:'Team: Draconics +5% all stats.', s:'Storm Rend: 3 strikes, 110% Attack each.', u:'Thunderclap: stuns all enemies in melee range for 2 s and deals 300% Attack.'},
+  ms:{n:'Thunder Herald', p:'Team: frontline allies +10% attack speed.', s:'Charge Up: all allies\' skill bars +25%.', u:'Rolling Thunder: all allies\' attacks chain for 6 s.'},
+  rf:{n:'Thunder Dragon', sp:'thunder_dragon', p:'Team: ranged attacks +10% damage.', s:'Lightning Breath: 240% Attack in a line.', u:'Judgement Storm: 8 lightning bolts hit random enemies for 180% Attack each.'},
+  rs:{n:'Storm Sage Dragon', p:'Team: skill bars fill 20% faster.', s:'Static Shield: all allies gain a shield that shocks attackers.', u:'Supercharge: all allies +50% attack speed for 5 s.'}},
+];
+
+/* ---------- helpers ---------- */
+function fill(t,v){return t.replace(/\{(\d)\}/g,(_,i)=>`<b>${v[i]}</b>`);}
+function stats(role,rar,i,lead){
+  const r=ROLES[role], m=RAR[rar]*Math.pow(1.8,i);
+  return {HP:Math.round(500*r[0]*m/10)*10, Attack:Math.round(40*r[1]*m), Defense:(r[2]+5*i+(rar==='Mythical'?10:0))+'%',
+    'Attack speed':(r[3]+.05*i).toFixed(2)+'/s', Speed:r[4]+' px/s', Range:r[5]+' px', 'Skill bar':SKILLT[role]+' s'};
+}
+function art(key, el, label, size){
+  if(key && SPRITES[key]) return `<div class="art"><img alt="" src="${SPRITES[key]}"></div>`;
+  const ini=label.split(' ').map(w=>w[0]).join('').slice(0,2);
+  return `<div class="art"><div class="ph" style="background:var(--${el.toLowerCase()})">${ini}</div></div>`;
+}
+function elTag(el){return `<span class="tag el" style="background:var(--${el.toLowerCase()})">${el}</span>`;}
+const LEAD_ROLE={base:'flex',melee:'bruiser',ranged:'caster',mf:'striker',ms:'support',rf:'shooter',rs:'support'};
+const LEAD_STAGE={base:0,melee:1,ranged:1,mf:2,ms:2,rf:2,rs:2};
+const LEAD_LABEL={base:'Base',melee:'Melee branch',ranged:'Ranged branch',mf:'Melee · Attack',ms:'Melee · Support',rf:'Ranged · Attack',rs:'Ranged · Support'};
+const LEAD_SPEC={base:'flex',melee:'front',ranged:'back',mf:'front',ms:'front',rf:'back',rs:'back'};
+
+const ALL=[...M.map(m=>({...m,kind:'monster',title:m.forms[m.forms.length-1],line:m.forms.join(' → ')})),
+           ...L.map(l=>({...l,kind:'leader',rar:'Leader',title:l.name+' (Leader)',line:l.base.n+' → '+l.melee.n+' / '+l.ranged.n}))];
+
+/* ---------- state ---------- */
+const KEY='roster-decisions-v1';
+let D={}; try{D=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+let fEl='All', fCl='All', fKind='All', fSt='All', openId=null, openForm=0;
+
+function status(id){return (D[id]&&D[id].s)||'pending';}
+function cardArt(x){ if(x.kind==='leader'){const k=x.mf.sp||x.rf.sp||x.melee.sp||x.ranged.sp; return art(k,x.el,x.name);} const sp=x.sprites||[]; const k=[...sp].reverse().find(Boolean); return art(k,x.el,x.title); }
+
+function render(){
+  const base=ALL.filter(x=>(fKind==='All'||(fKind==='Leaders'?x.kind==='leader':x.kind==='monster'))&&(fSt==='All'||status(x.id)===fSt.toLowerCase()));
+  // element bar
+  const eb=document.getElementById('elBar');
+  eb.innerHTML='<div class="flabel">Element</div>'+['All',...ELEMENTS].map(e=>{
+    const n=base.filter(x=>(e==='All'||x.el===e)&&(fCl==='All'||x.cl===fCl)).length;
+    return `<button class="efilter ${fEl===e?'on':''}" data-el="${e}"><span class="dot" style="background:${e==='All'?'var(--muted)':'var(--'+e.toLowerCase()+')'}"></span>${e}<span class="n">${n}</span></button>`;}).join('');
+  const cb=document.getElementById('clBar');
+  cb.innerHTML=['All',...CLASSES].map(c=>{const n=base.filter(x=>(fEl==='All'||x.el===fEl)&&(c==='All'||x.cl===c)).length;
+    return `<button class="chip ${fCl===c?'on':''}" data-cl="${c}">${c}<span class="n">${n}</span></button>`;}).join('');
+  document.getElementById('sBar').innerHTML='Show '+['All','Monsters','Leaders'].map(k=>`<button class="chip ${fKind===k?'on':''}" data-kind="${k}">${k}</button>`).join('')+
+    '&nbsp;&nbsp;Status '+['All','Pending','Confirmed','Scratched'].map(k=>`<button class="chip ${fSt===k?'on':''}" data-st="${k}">${k}</button>`).join('');
+  const list=base.filter(x=>(fEl==='All'||x.el===fEl)&&(fCl==='All'||x.cl===fCl));
+  const order={Leader:0,Mythical:1,Rare:2,Common:3};
+  list.sort((a,b)=>ELEMENTS.indexOf(a.el)-ELEMENTS.indexOf(b.el)||order[a.rar]-order[b.rar]);
+  document.getElementById('grid').innerHTML=list.length?list.map(x=>{const s=status(x.id);
+    return `<button class="card ${s}" data-open="${x.id}">${cardArt(x)}<div><div class="nm">${x.kind==='leader'?x.name+' <span class="note">Leader</span>':x.forms[0]}</div>
+      <div class="meta">${x.kind==='leader'?'7 forms':x.forms.length>1?x.forms.length+' forms':'Cannot evolve'}</div>
+      <div style="margin-top:4px">${elTag(x.el)}<span class="tag">${x.cl}</span><span class="tag">${x.rar}</span></div></div>
+      ${s==='confirmed'?'<span class="st ok">✓ Confirmed</span>':s==='scratched'?'<span class="st bad">✕ Scratched</span>':''}</button>`;}).join(''):'<div class="empty">No monsters match these filters.</div>';
+  const all=ALL.length, ok=ALL.filter(x=>status(x.id)==='confirmed').length, bad=ALL.filter(x=>status(x.id)==='scratched').length;
+  document.getElementById('cOk').textContent='✓ '+ok+' confirmed';
+  document.getElementById('cBad').textContent='✕ '+bad+' scratched';
+  document.getElementById('cPend').textContent=(all-ok-bad)+' pending';
+}
+
+function statGrid(st){return '<div class="stats">'+Object.entries(st).map(([k,v])=>`<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('')+'</div>';}
+
+function detail(){
+  const x=ALL.find(a=>a.id===openId); if(!x) return;
+  const s=status(x.id), note=(D[x.id]&&D[x.id].n)||'';
+  let tree='', body='';
+  if(x.kind==='monster'){
+    const sp=x.sprites||[];
+    tree='<div class="chain">'+x.forms.map((f,i)=>(i?'<span class="arr">→</span>':'')+`<button class="node ${i===openForm?'on':''}" data-form="${i}">${art(sp[i],x.el,f)}<div>${f}<small>Form ${i+1} · ${PRICE[x.rar][i]} Gold</small></div></button>`).join('')+'</div>';
+    const i=openForm, f=x.forms[i];
+    body=`<h3>${f} · Form ${i+1}</h3>${statGrid(stats(x.role,x.rar,i))}
+      <h3>Passive</h3><div class="box"><div class="t">${x.P.name}</div>${fill(x.P.base,x.P.v[i])}${x.P.pos?`<div class="pos">${fill(x.P.pos,x.P.v[i])}</div>`:''}</div>
+      <h3>Skill (autocast)</h3><div class="box"><div class="t">${x.S.name}</div>${fill(x.S.text,x.S.v[i])}</div>
+      <h3>Attacks</h3><table><tr><th>Melee (frontline)</th><td>${x.melee}${x.spec==='front'?'<span class="spec">SPECIALTY</span>':''}</td></tr><tr><th>Ranged (backline)</th><td>${x.ranged}${x.spec==='back'?'<span class="spec">SPECIALTY</span>':''}</td></tr></table>
+      <h3>Profile</h3><table><tr><th>Specialty</th><td>${SPEC[x.spec]}</td></tr><tr><th>Role</th><td>${x.role}</td></tr><tr><th>Rarity</th><td>${x.rar} · ${x.forms.length>1?x.forms.length+' forms, evolve with 3 copies':'cannot evolve'}</td></tr><tr><th>Summon price</th><td>${PRICE[x.rar][i]} Gold</td></tr><tr><th>Sprite</th><td>${sp[i]?'<code>'+sp[i]+'</code> (exists)':'No art yet'}</td></tr></table>`;
+  } else {
+    const keys=['base','melee','ranged','mf','ms','rf','rs']; const k=keys[openForm]||'base';
+    const nb=(kk)=>`<button class="node ${kk===k?'on':''}" data-form="${keys.indexOf(kk)}">${art(x[kk].sp,x.el,x[kk].n)}<div>${x[kk].n}<small>${LEAD_LABEL[kk]}</small></div></button>`;
+    tree=`<div class="ttree"><div class="trow">${nb('base')}<span class="note">Lv 1</span></div>
+      <div class="trow"><span class="arr">↳ Lv 3 (${x.cond[0]})</span>${nb('melee')}<span class="arr">→ Lv 7 (${x.cond[1]})</span><div class="finals">${nb('mf')}${nb('ms')}</div></div>
+      <div class="trow"><span class="arr">↳ Lv 3 (${x.cond[0]})</span>${nb('ranged')}<span class="arr">→ Lv 7 (${x.cond[1]})</span><div class="finals">${nb('rf')}${nb('rs')}</div></div></div>`;
+    const n=x[k], spec=LEAD_SPEC[k];
+    body=`<h3>${n.n} · ${LEAD_LABEL[k]}</h3>${statGrid(stats(LEAD_ROLE[k],'Leader',LEAD_STAGE[k]))}
+      <h3>Team-wide passive (unlocked at this stage)</h3><div class="box">${n.p}</div>
+      <h3>Skill (autocast)</h3><div class="box">${n.s}</div>
+      ${n.u?`<h3>Ultimate (Lv 10, player-activated)</h3><div class="box">${n.u}</div>`:''}
+      <h3>Profile</h3><table><tr><th>Best position</th><td>${spec==='front'?'Frontline (melee)':spec==='back'?(k.endsWith('s')?'Leader bench slot or backline':'Backline (ranged)'):'Any'}${k==='ms'?' · can also stay on the leader bench slot':''}</td></tr>
+      <tr><th>Evolution conditions</th><td>Lv 3: ${x.cond[0]} · Lv 7: ${x.cond[1]} (whole team, across the run)</td></tr><tr><th>Sprite</th><td>${n.sp?'<code>'+n.sp+'</code> (exists)':'No art yet'}</td></tr></table>`;
+  }
+  document.getElementById('drawer').innerHTML=`<div class="dhead">${cardArt(x)}<div><h2>${x.kind==='leader'?x.name+' (Leader)':x.forms[0]+(x.forms.length>1?' line':'')}</h2>
+    <div>${elTag(x.el)}<span class="tag">${x.cl}</span><span class="tag">${x.rar}</span><span class="tag">${x.kind==='leader'?'3 stages · 7 forms':SPEC[x.spec]}</span></div>
+    <div class="decide"><button class="btn ok ${s==='confirmed'?'sel':''}" data-dec="confirmed">✓ Confirm</button><button class="btn bad ${s==='scratched'?'sel':''}" data-dec="scratched">✕ Scratch</button>${s!=='pending'?'<button class="btn" data-dec="pending">Reset</button>':''}</div></div>
+    <button class="close" data-close="1" aria-label="Close">×</button></div>
+    <div class="dbody"><h3>Evolution ${x.kind==='leader'?'tree':'line'}</h3>${tree}${body}
+    <h3>Your note</h3><textarea id="noteBox" placeholder="Optional: what to change, or why it was scratched">${note.replace(/</g,'&lt;')}</textarea></div>`;
+  document.getElementById('noteBox').addEventListener('input',e=>{D[x.id]=D[x.id]||{s:'pending'};D[x.id].n=e.target.value;save();});
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-el],[data-cl],[data-kind],[data-st],[data-open],[data-form],[data-dec],[data-close]');
+  if(!t){ if(e.target.id==='ov') closeD(); return; }
+  if(t.dataset.el){fEl=t.dataset.el;render();}
+  else if(t.dataset.cl){fCl=t.dataset.cl;render();}
+  else if(t.dataset.kind){fKind=t.dataset.kind;render();}
+  else if(t.dataset.st){fSt=t.dataset.st;render();}
+  else if(t.dataset.open){openId=t.dataset.open;openForm=0;detail();document.getElementById('ov').classList.add('open');document.getElementById('drawer').scrollTop=0;}
+  else if(t.dataset.form){openForm=+t.dataset.form;const sc=document.getElementById('drawer').scrollTop;detail();document.getElementById('drawer').scrollTop=sc;}
+  else if(t.dataset.dec){D[openId]=D[openId]||{};D[openId].s=t.dataset.dec;save();detail();render();}
+  else if(t.dataset.close){closeD();}
+});
+function closeD(){document.getElementById('ov').classList.remove('open');openId=null;}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD();});
+document.getElementById('copyBtn').addEventListener('click',()=>{
+  const line=x=>`- ${x.kind==='leader'?x.name+' (Leader, '+x.el+'/'+x.cl+')':x.line+' ('+x.el+'/'+x.cl+', '+x.rar+')'}${D[x.id]&&D[x.id].n?' — note: '+D[x.id].n:''}`;
+  const grp=s=>ALL.filter(x=>status(x.id)===s);
+  const txt=`Roster decisions\n\nConfirmed (${grp('confirmed').length}):\n${grp('confirmed').map(line).join('\n')||'- none'}\n\nScratched (${grp('scratched').length}):\n${grp('scratched').map(line).join('\n')||'- none'}\n\nPending (${grp('pending').length}):\n${grp('pending').map(line).join('\n')||'- none'}\n`;
+  document.getElementById('dlgText').value=txt; document.getElementById('dlg').showModal();
+  try{navigator.clipboard&&navigator.clipboard.writeText(txt).catch(()=>{})}catch(e){}
+});
+render();
+</script>
+</body>
+</html>

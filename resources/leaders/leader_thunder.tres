@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="LeaderData" format=3]
+
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_thunder_base_form.tres" id="1_dw2ok"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_thunder_mf_form.tres" id="2_qobwk"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_thunder_melee_form.tres" id="3_d6lpt"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_thunder_ms_form.tres" id="4_j5i46"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_thunder_rf_form.tres" id="5_fmxv3"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_thunder_ranged_form.tres" id="6_0tlec"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_thunder_rs_form.tres" id="7_ilipo"]
+[ext_resource type="Script" path="res://scripts/resources/leader_data.gd" id="8_yiqoa"]
+
+[resource]
+script = ExtResource("8_yiqoa")
+id = &"thunder"
+display_name = "Raiden"
+element = 4
+monster_class = 3
+condition = 4
+first_evolution_goal = 4000
+final_evolution_goal = 80000
+base_form = ExtResource("1_dw2ok")
+melee_form = ExtResource("3_d6lpt")
+ranged_form = ExtResource("6_0tlec")
+melee_fighter_form = ExtResource("2_qobwk")
+melee_support_form = ExtResource("4_j5i46")
+ranged_fighter_form = ExtResource("5_fmxv3")
+ranged_support_form = ExtResource("7_ilipo")

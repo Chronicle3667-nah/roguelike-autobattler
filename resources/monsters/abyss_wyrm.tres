@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_qpvmt"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_316rv"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_36osr"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_lk745"]
+
+[sub_resource type="Resource" id="Resource_ss25y"]
+script = ExtResource("1_qpvmt")
+display_name = "Coil crush"
+
+[sub_resource type="Resource" id="Resource_beyu4"]
+script = ExtResource("2_316rv")
+display_name = "Pressure of the Deep"
+description = "+10% all stats.
+In backline: every skill cast also heals all allies for 8% of their max HP."
+base_all_stats = 10.0
+preferred_row = 2
+position_effect = 33
+position_value = 8.0
+
+[sub_resource type="Resource" id="Resource_ite3o"]
+script = ExtResource("1_qpvmt")
+display_name = "Abyssal bolt"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_f2fi8"]
+script = ExtResource("4_lk745")
+display_name = "Tsunami"
+description = "Sends a wave across the field, dealing 240% Attack to all enemies and pushing them back."
+interval = 5.0
+target = 12
+damage = 2.4
+knockback = 60.0
+
+[resource]
+script = ExtResource("3_36osr")
+id = &"abyss_wyrm"
+display_name = "Abyss Wyrm"
+element = 1
+monster_class = 3
+rarity = 2
+summon_price = 6
+placeholder_shape = 3
+placeholder_color = Color(0.25, 0.52, 0.95, 1)
+max_hp = 1110.0
+attack = 125.0
+defense = 15.0
+speed = 55.0
+attack_speed = 0.75
+attack_range = 160.0
+passive = SubResource("Resource_beyu4")
+skill = SubResource("Resource_f2fi8")
+melee_attack = SubResource("Resource_ss25y")
+ranged_attack = SubResource("Resource_ite3o")

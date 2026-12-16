@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="LeaderData" format=3]
+
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_earth_base_form.tres" id="1_manlp"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_earth_mf_form.tres" id="2_u7tf6"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_earth_melee_form.tres" id="3_2dp4c"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_earth_ms_form.tres" id="4_kxqyk"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_earth_rf_form.tres" id="5_le1wc"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_earth_ranged_form.tres" id="6_v17kv"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_earth_rs_form.tres" id="7_7d31w"]
+[ext_resource type="Script" path="res://scripts/resources/leader_data.gd" id="8_tthmy"]
+
+[resource]
+script = ExtResource("8_tthmy")
+id = &"earth"
+display_name = "Terra"
+element = 3
+monster_class = 4
+condition = 2
+first_evolution_goal = 1500
+final_evolution_goal = 50000
+base_form = ExtResource("1_manlp")
+melee_form = ExtResource("3_2dp4c")
+ranged_form = ExtResource("6_v17kv")
+melee_fighter_form = ExtResource("2_u7tf6")
+melee_support_form = ExtResource("4_kxqyk")
+ranged_fighter_form = ExtResource("5_le1wc")
+ranged_support_form = ExtResource("7_7d31w")

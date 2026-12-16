@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_earth_ranged.tres" id="1_gpql3"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_0vbw7"]
+
+[resource]
+script = ExtResource("2_0vbw7")
+monster = ExtResource("1_gpql3")
+team_bonus_name = "Sand Tortoise"
+team_bonus_description = "shields 10% stronger."
+team_effect = 6
+team_effect_value = 10.0

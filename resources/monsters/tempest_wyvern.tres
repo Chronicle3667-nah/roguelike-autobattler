@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_blwij"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_wewkt"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_v74tw"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_mx66v"]
+
+[sub_resource type="Resource" id="Resource_id324"]
+script = ExtResource("1_blwij")
+display_name = "Wing buffet"
+
+[sub_resource type="Resource" id="Resource_ex0qk"]
+script = ExtResource("2_wewkt")
+display_name = "Sky Born"
+description = "+7% all stats.
+In backline: every 3rd ranged attack is a gust that deals +80% damage and knocks the target back."
+base_all_stats = 7.0
+preferred_row = 2
+position_effect = 49
+position_value = 80.0
+
+[sub_resource type="Resource" id="Resource_meb84"]
+script = ExtResource("1_blwij")
+display_name = "Gust"
+projectile_color = Color(0.55, 0.9, 0.6, 1)
+
+[sub_resource type="Resource" id="Resource_eremm"]
+script = ExtResource("4_mx66v")
+display_name = "Gust Breath"
+description = "Breathes wind in a cone, dealing 230% Attack and knocking enemies back."
+target = 9
+radius = 100.0
+damage = 2.3
+knockback = 40.0
+
+[resource]
+script = ExtResource("3_v74tw")
+id = &"tempest_wyvern"
+display_name = "Tempest Wyvern"
+element = 2
+monster_class = 3
+form = 3
+summon_price = 3
+placeholder_shape = 3
+placeholder_color = Color(0.55, 0.9, 0.6, 1)
+max_hp = 1300.0
+attack = 143.0
+defense = 15.0
+speed = 55.0
+attack_speed = 1.2000000000000002
+passive = SubResource("Resource_ex0qk")
+skill = SubResource("Resource_eremm")
+melee_attack = SubResource("Resource_id324")
+ranged_attack = SubResource("Resource_meb84")

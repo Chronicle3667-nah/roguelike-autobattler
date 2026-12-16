@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_thunder_melee.tres" id="1_1obwy"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_31mgn"]
+
+[resource]
+script = ExtResource("2_31mgn")
+monster = ExtResource("1_1obwy")
+team_bonus_name = "Volt Drake Brawler"
+team_bonus_description = "melee hits 10% chance to stun 0.3 s."
+team_effect = 15
+team_effect_value = 10.0

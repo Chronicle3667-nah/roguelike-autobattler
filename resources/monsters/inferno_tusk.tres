@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_xpfq4"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_0y6xb"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_5qdv6"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_32wyw"]
+
+[sub_resource type="Resource" id="Resource_bcx2j"]
+script = ExtResource("1_xpfq4")
+display_name = "Tusk gore"
+
+[sub_resource type="Resource" id="Resource_iat81"]
+script = ExtResource("2_0y6xb")
+display_name = "Hot Charge"
+description = "+16% max HP.
+In frontline: its first melee hit each wave deals +100% damage and burns the target for 3 s."
+base_stats = Dictionary[int, float]({
+2: 16.0
+})
+preferred_row = 1
+position_effect = 18
+position_value = 100.0
+
+[sub_resource type="Resource" id="Resource_iawrs"]
+script = ExtResource("1_xpfq4")
+display_name = "Ember snort"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_lw2d0"]
+script = ExtResource("4_32wyw")
+display_name = "Tusk Rush"
+description = "Charges the nearest enemy for 230% Attack and knocks it back."
+interval = 8.0
+dash = true
+damage = 2.3
+knockback = 40.0
+
+[resource]
+script = ExtResource("3_5qdv6")
+id = &"inferno_tusk"
+display_name = "Inferno Tusk"
+form = 3
+summon_price = 3
+placeholder_shape = 1
+placeholder_color = Color(0.92, 0.36, 0.2, 1)
+max_hp = 1940.0
+attack = 130.0
+defense = 22.0
+attack_speed = 0.9
+attack_range = 120.0
+passive = SubResource("Resource_iat81")
+skill = SubResource("Resource_lw2d0")
+melee_attack = SubResource("Resource_bcx2j")
+ranged_attack = SubResource("Resource_iawrs")

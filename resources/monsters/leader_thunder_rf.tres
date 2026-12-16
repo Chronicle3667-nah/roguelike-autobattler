@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_hpad3"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_kgcec"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_vagqe"]
+[ext_resource type="Texture2D" path="res://Sprites/Units/thunder_dragon/sprite.png" id="4_bi1ma"]
+
+[sub_resource type="Resource" id="Resource_cu36h"]
+script = ExtResource("1_hpad3")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_0wtj0"]
+script = ExtResource("1_hpad3")
+display_name = "Bolt"
+projectile_color = Color(0.96, 0.86, 0.25, 1)
+
+[sub_resource type="Resource" id="Resource_d8y88"]
+script = ExtResource("3_vagqe")
+display_name = "Lightning Breath"
+description = "240% Attack in a line."
+target = 8
+damage = 2.4
+
+[resource]
+script = ExtResource("2_kgcec")
+id = &"leader_thunder_rf"
+display_name = "Thunder Dragon"
+element = 4
+monster_class = 3
+rarity = 2
+form = 3
+summon_price = 0
+summonable = false
+sprite = ExtResource("4_bi1ma")
+placeholder_shape = 3
+placeholder_color = Color(0.96999997, 0.895, 0.4375, 1)
+max_hp = 2070.0
+attack = 228.0
+defense = 15.0
+speed = 55.0
+attack_speed = 1.2000000000000002
+skill = SubResource("Resource_d8y88")
+melee_attack = SubResource("Resource_cu36h")
+ranged_attack = SubResource("Resource_0wtj0")

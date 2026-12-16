@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_8au6x"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_0fgpk"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_8fing"]
+[ext_resource type="Texture2D" path="res://Sprites/Units/rock_tortoise/sprite.png" id="4_5ngxm"]
+
+[sub_resource type="Resource" id="Resource_vdlgx"]
+script = ExtResource("1_8au6x")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_78g0o"]
+script = ExtResource("1_8au6x")
+display_name = "Bolt"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_he31t"]
+script = ExtResource("3_8fing")
+display_name = "Earthquake"
+description = "200% Attack to nearby enemies."
+target = 6
+radius = 80.0
+damage = 2.0
+
+[resource]
+script = ExtResource("2_0fgpk")
+id = &"leader_earth_mf"
+display_name = "Fortress Tortoise"
+element = 3
+monster_class = 4
+rarity = 2
+form = 3
+summon_price = 0
+summonable = false
+sprite = ExtResource("4_5ngxm")
+placeholder_shape = 4
+placeholder_color = Color(0.71500003, 0.595, 0.445, 1)
+max_hp = 2330.0
+attack = 259.0
+defense = 15.0
+speed = 75.0
+attack_speed = 1.1
+attack_range = 120.0
+skill = SubResource("Resource_he31t")
+melee_attack = SubResource("Resource_vdlgx")
+ranged_attack = SubResource("Resource_78g0o")

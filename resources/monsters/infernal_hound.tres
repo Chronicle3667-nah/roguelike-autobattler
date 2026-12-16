@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_1mpj4"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_thgcc"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_dbsyg"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_yr7yw"]
+
+[sub_resource type="Resource" id="Resource_ly8ar"]
+script = ExtResource("1_1mpj4")
+display_name = "Bite"
+
+[sub_resource type="Resource" id="Resource_gfwt5"]
+script = ExtResource("2_thgcc")
+display_name = "Hot Blood"
+description = "+16% Attack.
+In frontline: melee hits burn the target for 12% of Attack per second for 3 s."
+base_stats = Dictionary[int, float]({
+0: 16.0
+})
+preferred_row = 1
+position_effect = 1
+position_value = 12.0
+
+[sub_resource type="Resource" id="Resource_qcgl0"]
+script = ExtResource("1_1mpj4")
+display_name = "Spark spit"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_vnr8n"]
+script = ExtResource("4_yr7yw")
+display_name = "Flame Pounce"
+description = "Leaps at the lowest-HP enemy in range and deals 240% Attack."
+target = 1
+dash = true
+damage = 2.4
+
+[resource]
+script = ExtResource("3_dbsyg")
+id = &"infernal_hound"
+display_name = "Infernal Hound"
+form = 3
+summon_price = 3
+placeholder_shape = 1
+placeholder_color = Color(0.92, 0.36, 0.2, 1)
+max_hp = 1460.0
+attack = 162.0
+defense = 15.0
+speed = 75.0
+attack_speed = 1.1
+attack_range = 120.0
+passive = SubResource("Resource_gfwt5")
+skill = SubResource("Resource_vnr8n")
+melee_attack = SubResource("Resource_ly8ar")
+ranged_attack = SubResource("Resource_qcgl0")

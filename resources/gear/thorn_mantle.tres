@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_62tlc"]
+[ext_resource type="Resource" path="res://resources/gear/feather.tres" id="2_32md8"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_3k26j"]
+
+[resource]
+script = ExtResource("3_3k26j")
+id = &"thorn_mantle"
+display_name = "Thorn Mantle"
+description = "Melee attackers are slowed by 20% for 2 s."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_62tlc"), ExtResource("2_32md8")])
+stat_percent = Dictionary[int, float]({
+4: 10.0
+})
+stat_flat = Dictionary[int, float]({
+1: 8.0
+})
+effects = Dictionary[int, float]({
+17: 20.0
+})

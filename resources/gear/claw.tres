@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="1_gr8j1"]
+
+[resource]
+script = ExtResource("1_gr8j1")
+id = &"claw"
+display_name = "Claw"
+description = "Component. Combine with other pieces to make stronger gear."
+stat_percent = Dictionary[int, float]({
+0: 10.0
+})

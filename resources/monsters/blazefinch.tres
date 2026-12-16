@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_16jgb"]
+[ext_resource type="Resource" path="res://resources/monsters/pyre_falcon.tres" id="2_2umus"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_woewf"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_f7e6p"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_3swr0"]
+
+[sub_resource type="Resource" id="Resource_sx7ke"]
+script = ExtResource("1_16jgb")
+display_name = "Wing slash"
+
+[sub_resource type="Resource" id="Resource_t3qys"]
+script = ExtResource("3_woewf")
+display_name = "Kindled Feathers"
+description = "+12% attack speed.
+In backline: every 4th ranged attack fires a burning feather for 130% Attack."
+base_stats = Dictionary[int, float]({
+4: 12.0
+})
+preferred_row = 2
+position_effect = 28
+position_value = 130.0
+
+[sub_resource type="Resource" id="Resource_8ese7"]
+script = ExtResource("1_16jgb")
+display_name = "Ember dart"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_ry3yf"]
+script = ExtResource("5_3swr0")
+display_name = "Ember Rain"
+description = "Showers 3 enemies with embers for 105% Attack each."
+target = 4
+count = 3
+damage = 1.05
+
+[resource]
+script = ExtResource("4_f7e6p")
+id = &"blazefinch"
+display_name = "Blazefinch"
+monster_class = 2
+form = 2
+next_form = ExtResource("2_2umus")
+summon_price = 2
+placeholder_shape = 2
+placeholder_color = Color(0.92, 0.36, 0.2, 1)
+max_hp = 720.0
+attack = 79.0
+speed = 55.0
+attack_speed = 1.1500000000000001
+passive = SubResource("Resource_t3qys")
+skill = SubResource("Resource_ry3yf")
+melee_attack = SubResource("Resource_sx7ke")
+ranged_attack = SubResource("Resource_8ese7")

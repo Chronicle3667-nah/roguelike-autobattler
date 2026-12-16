@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/lens.tres" id="1_wvylu"]
+[ext_resource type="Resource" path="res://resources/gear/crystal.tres" id="2_e5dxs"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_8m4ym"]
+
+[resource]
+script = ExtResource("3_8m4ym")
+id = &"sages_eye"
+display_name = "Sage's Eye"
+description = "Skill bar starts each wave half full."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_wvylu"), ExtResource("2_e5dxs")])
+stat_percent = Dictionary[int, float]({
+6: 15.0
+})
+stat_flat = Dictionary[int, float]({
+5: 20.0
+})
+effects = Dictionary[int, float]({
+8: 1.0
+})

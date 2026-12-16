@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_wqcih"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_nmg8a"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_gdkoy"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_i0wru"]
+
+[sub_resource type="Resource" id="Resource_l82a2"]
+script = ExtResource("1_wqcih")
+display_name = "Beak peck"
+
+[sub_resource type="Resource" id="Resource_hmkdw"]
+script = ExtResource("2_nmg8a")
+display_name = "Static Charge"
+description = "+16% attack speed.
+In backline: ranged hits have a 30% chance to chain to 1 nearby enemy."
+base_stats = Dictionary[int, float]({
+4: 16.0
+})
+preferred_row = 2
+position_effect = 39
+position_value = 30.0
+
+[sub_resource type="Resource" id="Resource_pvtyr"]
+script = ExtResource("1_wqcih")
+display_name = "Spark bolt"
+projectile_color = Color(0.96, 0.86, 0.25, 1)
+
+[sub_resource type="Resource" id="Resource_mopi5"]
+script = ExtResource("4_i0wru")
+display_name = "Lightning Strike"
+description = "Strikes the highest-HP enemy for 310% Attack."
+target = 2
+damage = 3.1
+
+[resource]
+script = ExtResource("3_gdkoy")
+id = &"thunderbird"
+display_name = "Thunderbird"
+element = 4
+monster_class = 2
+form = 3
+summon_price = 3
+placeholder_shape = 2
+placeholder_color = Color(0.96, 0.86, 0.25, 1)
+max_hp = 1300.0
+attack = 143.0
+defense = 15.0
+speed = 55.0
+attack_speed = 1.2000000000000002
+passive = SubResource("Resource_hmkdw")
+skill = SubResource("Resource_mopi5")
+melee_attack = SubResource("Resource_l82a2")
+ranged_attack = SubResource("Resource_pvtyr")

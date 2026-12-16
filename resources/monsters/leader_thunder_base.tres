@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_681uk"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_vh6sj"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_mlkv4"]
+
+[sub_resource type="Resource" id="Resource_52ivn"]
+script = ExtResource("1_681uk")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_mlxf2"]
+script = ExtResource("1_681uk")
+display_name = "Bolt"
+projectile_color = Color(0.96, 0.86, 0.25, 1)
+
+[sub_resource type="Resource" id="Resource_7grau"]
+script = ExtResource("3_mlkv4")
+display_name = "Zap"
+description = "160% Attack to the target."
+damage = 1.6
+
+[resource]
+script = ExtResource("2_vh6sj")
+id = &"leader_thunder_base"
+display_name = "Volt Hatchling"
+element = 4
+monster_class = 3
+rarity = 2
+summon_price = 0
+summonable = false
+placeholder_shape = 3
+placeholder_color = Color(0.96999997, 0.895, 0.4375, 1)
+max_hp = 800.0
+attack = 64.0
+attack_speed = 0.9
+attack_range = 140.0
+skill = SubResource("Resource_7grau")
+melee_attack = SubResource("Resource_52ivn")
+ranged_attack = SubResource("Resource_mlxf2")

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/crystal.tres" id="1_8eld8"]
+[ext_resource type="Resource" path="res://resources/gear/lens.tres" id="2_2lvpj"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_pewes"]
+
+[resource]
+script = ExtResource("3_pewes")
+id = &"archmage_crystal"
+display_name = "Archmage Crystal"
+description = "Skill hits chain to 2 extra enemies for 50% damage."
+tier = 3
+recipe = Array[Resource]([ExtResource("1_8eld8"), ExtResource("1_8eld8"), ExtResource("2_2lvpj")])
+stat_percent = Dictionary[int, float]({
+6: 30.0
+})
+stat_flat = Dictionary[int, float]({
+5: 20.0
+})
+effects = Dictionary[int, float]({
+34: 2.0
+})

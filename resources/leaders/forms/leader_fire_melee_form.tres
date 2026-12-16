@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_fire_melee.tres" id="1_d41jw"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_onlho"]
+
+[resource]
+script = ExtResource("2_onlho")
+monster = ExtResource("1_d41jw")
+team_bonus_name = "Ignis Lion"
+team_bonus_description = "melee attacks burn for 5% Attack per second."
+team_effect = 1
+team_effect_value = 5.0

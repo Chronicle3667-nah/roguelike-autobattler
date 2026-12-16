@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_k7yt0"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_r242x"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_1anl7"]
+
+[sub_resource type="Resource" id="Resource_l7mh4"]
+script = ExtResource("1_k7yt0")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_m3dqa"]
+script = ExtResource("1_k7yt0")
+display_name = "Bolt"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_4aaek"]
+script = ExtResource("3_1anl7")
+display_name = "Bubble Mend"
+description = "heals the lowest-HP ally 15% max HP."
+target = 15
+heal_max_hp = 0.15
+
+[resource]
+script = ExtResource("2_r242x")
+id = &"leader_water_base"
+display_name = "Marina Fry"
+element = 1
+monster_class = 1
+rarity = 2
+summon_price = 0
+summonable = false
+placeholder_color = Color(0.4375, 0.64, 0.9625, 1)
+max_hp = 800.0
+attack = 64.0
+attack_speed = 0.9
+attack_range = 140.0
+skill = SubResource("Resource_4aaek")
+melee_attack = SubResource("Resource_l7mh4")
+ranged_attack = SubResource("Resource_m3dqa")

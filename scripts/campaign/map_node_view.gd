@@ -1,0 +1,137 @@
+class_name MapNodeView
+extends Control
+## One node on the campaign map, drawn in its GDD color with a placeholder
+## icon (simple shapes and letters until icon art exists).
+## States: reachable nodes pulse softly, visited nodes turn gray with a check
+## mark, unreachable nodes stay in color at 45% opacity.
+## Hover shows the tooltip; on touch screens a long press shows the same text.
+
+signal selected
+signal info_requested(text: String)
+
+enum State { REACHABLE, VISITED, UNREACHABLE, LEGEND }
+
+## GDD "Node colors and icons".
+const TYPE_COLORS := {
+	MapNode.Type.BATTLE: Color("#D64545"),
+	MapNode.Type.ELITE: Color("#8B4FD1"),
+	MapNode.Type.BOSS: Color("#8B1E2D"),
+	MapNode.Type.EVENT: Color("#3B82D6"),
+	MapNode.Type.SHOP: Color("#E0A526"),
+	MapNode.Type.TREASURE: Color("#F08C2E"),
+	MapNode.Type.REST: Color("#3DAA5C"),
+}
+const VISITED_COLOR := Color(0.45, 0.45, 0.47)
+const UNREACHABLE_ALPHA := 0.45
+const LONG_PRESS_SECONDS := 0.5
+
+var type: MapNode.Type = MapNode.Type.BATTLE
+var state: State = State.UNREACHABLE
+
+var _pulse := 0.0
+var _press_time := -1.0
+var _long_pressed := false
+
+
+func setup(node_type: MapNode.Type, node_state: State, info: String) -> void:
+	type = node_type
+	state = node_state
+	tooltip_text = info
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if state == State.REACHABLE else Control.CURSOR_ARROW
+	modulate.a = UNREACHABLE_ALPHA if state == State.UNREACHABLE else 1.0
+	set_process(state == State.REACHABLE)
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_pulse = fmod(_pulse + delta, 1.6)
+	if _press_time >= 0.0:
+		_press_time += delta
+		if _press_time >= LONG_PRESS_SECONDS and not _long_pressed:
+			_long_pressed = true
+			info_requested.emit(tooltip_text)
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if state == State.LEGEND:
+		return
+	if event is InputEventScreenTouch:
+		# Long press shows the info instead of entering the node.
+		if event.pressed:
+			_press_time = 0.0
+			_long_pressed = false
+			set_process(true)
+		else:
+			if not _long_pressed and state == State.REACHABLE:
+				selected.emit()
+			_press_time = -1.0
+			set_process(state == State.REACHABLE)
+		accept_event()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		if state == State.REACHABLE:
+			selected.emit()
+		accept_event()
+
+
+func _draw() -> void:
+	var center := size / 2.0
+	var radius := minf(size.x, size.y) / 2.0 - 4.0
+	var color: Color = VISITED_COLOR if state == State.VISITED else TYPE_COLORS[type]
+	if state == State.REACHABLE:
+		# Soft pulsing glow in the node's own color.
+		var t := sin(_pulse / 1.6 * TAU) * 0.5 + 0.5
+		draw_circle(center, radius + 2.0 + t * 5.0, Color(color, 0.25 + t * 0.25))
+	draw_circle(center, radius, color)
+	draw_arc(center, radius, 0, TAU, 32, color.lightened(0.35), 2.0)
+	if state == State.VISITED:
+		_draw_check(center, radius)
+	else:
+		_draw_icon(center, radius * 0.55)
+
+
+func _draw_check(c: Vector2, r: float) -> void:
+	var points := PackedVector2Array([c + Vector2(-0.45, 0.0) * r, c + Vector2(-0.12, 0.35) * r, c + Vector2(0.5, -0.35) * r])
+	draw_polyline(points, Color.WHITE, 4.0)
+
+
+## Placeholder icons from the GDD list, built from simple shapes.
+func _draw_icon(c: Vector2, s: float) -> void:
+	var white := Color.WHITE
+	match type:
+		MapNode.Type.BATTLE:  # crossed swords
+			draw_line(c + Vector2(-s, -s), c + Vector2(s, s), white, 3.0)
+			draw_line(c + Vector2(s, -s), c + Vector2(-s, s), white, 3.0)
+			draw_line(c + Vector2(-s * 0.9, s * 0.4), c + Vector2(-s * 0.4, s * 0.9), white, 3.0)
+			draw_line(c + Vector2(s * 0.9, s * 0.4), c + Vector2(s * 0.4, s * 0.9), white, 3.0)
+		MapNode.Type.ELITE:  # horned skull
+			draw_circle(c + Vector2(0, s * 0.1), s * 0.65, white)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.55, -s * 0.2), c + Vector2(-s, -s), c + Vector2(-s * 0.2, -s * 0.5)]), white)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(s * 0.55, -s * 0.2), c + Vector2(s, -s), c + Vector2(s * 0.2, -s * 0.5)]), white)
+			draw_circle(c + Vector2(-s * 0.25, 0), s * 0.15, TYPE_COLORS[type])
+			draw_circle(c + Vector2(s * 0.25, 0), s * 0.15, TYPE_COLORS[type])
+		MapNode.Type.BOSS:  # crown
+			draw_colored_polygon(PackedVector2Array([
+				c + Vector2(-s, s * 0.6), c + Vector2(-s, -s * 0.5), c + Vector2(-s * 0.5, 0),
+				c + Vector2(0, -s * 0.8), c + Vector2(s * 0.5, 0), c + Vector2(s, -s * 0.5), c + Vector2(s, s * 0.6)]), Color(1, 0.85, 0.3))
+		MapNode.Type.EVENT:
+			_draw_letter(c, s, "?")
+		MapNode.Type.SHOP:  # coin bag
+			draw_circle(c + Vector2(0, s * 0.2), s * 0.75, white)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.35, -s * 0.9), c + Vector2(s * 0.35, -s * 0.9), c + Vector2(0, -s * 0.45)]), white)
+			_draw_letter(c + Vector2(0, s * 0.2), s * 0.75, "$", TYPE_COLORS[type])
+		MapNode.Type.TREASURE:  # chest
+			draw_rect(Rect2(c + Vector2(-s, -s * 0.5), Vector2(s * 2, s * 1.3)), white)
+			draw_line(c + Vector2(-s, -s * 0.05), c + Vector2(s, -s * 0.05), TYPE_COLORS[type], 2.0)
+			draw_rect(Rect2(c + Vector2(-s * 0.15, -s * 0.2), Vector2(s * 0.3, s * 0.35)), TYPE_COLORS[type])
+		MapNode.Type.REST:  # campfire
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.5, s * 0.5), c + Vector2(0, -s), c + Vector2(s * 0.5, s * 0.5)]), Color(1, 0.85, 0.3))
+			draw_line(c + Vector2(-s, s * 0.8), c + Vector2(s, s * 0.5), white, 3.0)
+			draw_line(c + Vector2(-s, s * 0.5), c + Vector2(s, s * 0.8), white, 3.0)
+
+
+func _draw_letter(c: Vector2, s: float, letter: String, color := Color.WHITE) -> void:
+	var font := ThemeDB.fallback_font
+	var font_size := int(s * 2.0)
+	var text_size := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
+	draw_string(font, c + Vector2(-text_size.x / 2.0, text_size.y * 0.3), letter, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, color)

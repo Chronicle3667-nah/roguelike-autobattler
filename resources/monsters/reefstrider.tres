@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_0e60y"]
+[ext_resource type="Resource" path="res://resources/monsters/tidal_serpent.tres" id="2_xgiry"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_t0wcf"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_w33j2"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_k15a8"]
+
+[sub_resource type="Resource" id="Resource_rlci5"]
+script = ExtResource("1_0e60y")
+display_name = "Fin slap"
+
+[sub_resource type="Resource" id="Resource_mvk7p"]
+script = ExtResource("3_t0wcf")
+display_name = "Soothing Tide"
+description = "Every 3 s, heals the lowest-HP ally for 3% of its max HP.
+In backline: ranged hits also heal the lowest-HP ally for 22% of the damage dealt."
+base_effect = 1
+base_value = 3.0
+preferred_row = 2
+position_effect = 30
+position_value = 22.0
+
+[sub_resource type="Resource" id="Resource_8qjbg"]
+script = ExtResource("1_0e60y")
+display_name = "Water jet"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_cts1k"]
+script = ExtResource("5_k15a8")
+display_name = "Healing Wave"
+description = "Heals all allies in range for 160% of its Attack."
+interval = 7.0
+target = 17
+heal_attack = 1.6
+
+[resource]
+script = ExtResource("4_w33j2")
+id = &"reefstrider"
+display_name = "Reefstrider"
+element = 1
+monster_class = 1
+form = 2
+next_form = ExtResource("2_xgiry")
+summon_price = 2
+placeholder_color = Color(0.25, 0.52, 0.95, 1)
+max_hp = 900.0
+attack = 58.0
+defense = 15.0
+speed = 55.0
+attack_speed = 0.8500000000000001
+attack_range = 150.0
+passive = SubResource("Resource_mvk7p")
+skill = SubResource("Resource_cts1k")
+melee_attack = SubResource("Resource_rlci5")
+ranged_attack = SubResource("Resource_8qjbg")

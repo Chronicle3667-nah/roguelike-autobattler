@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_knec8"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_o5hcb"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_no7ql"]
+
+[sub_resource type="Resource" id="Resource_0wydv"]
+script = ExtResource("1_knec8")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_34txx"]
+script = ExtResource("1_knec8")
+display_name = "Bolt"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_ghxe3"]
+script = ExtResource("3_no7ql")
+display_name = "Firestorm"
+description = "160% Attack in an area."
+target = 5
+damage = 1.6
+
+[resource]
+script = ExtResource("2_o5hcb")
+id = &"leader_fire_rf"
+display_name = "Ignis Flamecaller"
+rarity = 2
+form = 3
+summon_price = 0
+summonable = false
+placeholder_shape = 1
+placeholder_color = Color(0.94, 0.52, 0.4, 1)
+max_hp = 2070.0
+attack = 228.0
+defense = 15.0
+speed = 55.0
+attack_speed = 1.2000000000000002
+skill = SubResource("Resource_ghxe3")
+melee_attack = SubResource("Resource_0wydv")
+ranged_attack = SubResource("Resource_34txx")

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_thunder_rf.tres" id="1_4yyqh"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_kghfh"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_rno0d"]
+
+[sub_resource type="Resource" id="Resource_ka5wm"]
+script = ExtResource("3_rno0d")
+display_name = "Judgement Storm"
+description = "8 lightning bolts hit random enemies for 180% Attack each."
+interval = 30.0
+target = 4
+count = 8
+damage = 1.8
+
+[resource]
+script = ExtResource("2_kghfh")
+monster = ExtResource("1_4yyqh")
+team_bonus_name = "Thunder Dragon"
+team_bonus_description = "ranged attacks +10% damage."
+team_effect = 3
+team_effect_value = 10.0
+ultimate = SubResource("Resource_ka5wm")

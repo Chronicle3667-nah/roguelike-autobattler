@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_ccwjx"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_b5i71"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_waghl"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_xnvao"]
+
+[sub_resource type="Resource" id="Resource_nvbca"]
+script = ExtResource("1_ccwjx")
+display_name = "Talon rake"
+
+[sub_resource type="Resource" id="Resource_v1tpl"]
+script = ExtResource("2_b5i71")
+display_name = "Boulder Drop"
+description = "+15% Attack.
+In backline: every 3rd ranged attack drops a boulder, dealing 150% Attack in an area and stunning for 0.5 s."
+base_stats = Dictionary[int, float]({
+0: 15.0
+})
+preferred_row = 2
+position_effect = 37
+position_value = 150.0
+
+[sub_resource type="Resource" id="Resource_sy01k"]
+script = ExtResource("1_ccwjx")
+display_name = "Boulder"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_l4lhf"]
+script = ExtResource("4_xnvao")
+display_name = "Landslide"
+description = "Drops rocks on all enemies in range, dealing 200% Attack."
+target = 7
+damage = 2.0
+
+[resource]
+script = ExtResource("3_waghl")
+id = &"canyon_roc"
+display_name = "Canyon Roc"
+element = 3
+monster_class = 2
+rarity = 2
+summon_price = 6
+placeholder_shape = 2
+placeholder_color = Color(0.62, 0.46, 0.26, 1)
+max_hp = 1040.0
+attack = 114.0
+defense = 15.0
+speed = 55.0
+attack_speed = 1.1
+passive = SubResource("Resource_v1tpl")
+skill = SubResource("Resource_l4lhf")
+melee_attack = SubResource("Resource_nvbca")
+ranged_attack = SubResource("Resource_sy01k")

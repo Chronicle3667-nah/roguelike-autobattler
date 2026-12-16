@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_wind_rf.tres" id="1_e6w3d"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_ofo7s"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_e3tr2"]
+
+[sub_resource type="Resource" id="Resource_nhp0o"]
+script = ExtResource("3_e3tr2")
+display_name = "Hurricane"
+description = "6 s storm dealing 80% Attack per second to all enemies."
+interval = 30.0
+target = 12
+pulses = 6
+damage = 0.8
+
+[resource]
+script = ExtResource("2_ofo7s")
+monster = ExtResource("1_e6w3d")
+team_bonus_name = "Gale Harrier"
+team_bonus_description = "ranged attacks +10% damage."
+team_effect = 3
+team_effect_value = 10.0
+ultimate = SubResource("Resource_nhp0o")

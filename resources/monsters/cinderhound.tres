@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_1ne63"]
+[ext_resource type="Resource" path="res://resources/monsters/infernal_hound.tres" id="2_dy54f"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_vtesr"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_sd1ui"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_uyofa"]
+
+[sub_resource type="Resource" id="Resource_pu2r3"]
+script = ExtResource("1_1ne63")
+display_name = "Bite"
+
+[sub_resource type="Resource" id="Resource_yorss"]
+script = ExtResource("3_vtesr")
+display_name = "Hot Blood"
+description = "+12% Attack.
+In frontline: melee hits burn the target for 8% of Attack per second for 3 s."
+base_stats = Dictionary[int, float]({
+0: 12.0
+})
+preferred_row = 1
+position_effect = 1
+position_value = 8.0
+
+[sub_resource type="Resource" id="Resource_5bujj"]
+script = ExtResource("1_1ne63")
+display_name = "Spark spit"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_nkp3r"]
+script = ExtResource("5_uyofa")
+display_name = "Flame Pounce"
+description = "Leaps at the lowest-HP enemy in range and deals 190% Attack."
+target = 1
+dash = true
+damage = 1.9
+
+[resource]
+script = ExtResource("4_sd1ui")
+id = &"cinderhound"
+display_name = "Cinderhound"
+form = 2
+next_form = ExtResource("2_dy54f")
+summon_price = 2
+placeholder_shape = 1
+placeholder_color = Color(0.92, 0.36, 0.2, 1)
+max_hp = 810.0
+attack = 90.0
+speed = 75.0
+attack_speed = 1.05
+attack_range = 120.0
+passive = SubResource("Resource_yorss")
+skill = SubResource("Resource_nkp3r")
+melee_attack = SubResource("Resource_pu2r3")
+ranged_attack = SubResource("Resource_5bujj")

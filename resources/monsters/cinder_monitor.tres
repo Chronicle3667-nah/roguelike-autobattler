@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_g58dr"]
+[ext_resource type="Resource" path="res://resources/monsters/hellfire_komodo.tres" id="2_u6t2x"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_t1vpe"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_yx61n"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_yoy75"]
+
+[sub_resource type="Resource" id="Resource_m2sy5"]
+script = ExtResource("1_g58dr")
+display_name = "Searing bite"
+
+[sub_resource type="Resource" id="Resource_y20mk"]
+script = ExtResource("3_t1vpe")
+display_name = "Searing Bite"
+description = "+10% Attack.
+In frontline: melee hits on a burning enemy deal +25% damage."
+base_stats = Dictionary[int, float]({
+0: 10.0
+})
+preferred_row = 1
+position_effect = 20
+position_value = 25.0
+
+[sub_resource type="Resource" id="Resource_ff2i3"]
+script = ExtResource("1_g58dr")
+display_name = "Flame lick"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_wjiq5"]
+script = ExtResource("5_yoy75")
+display_name = "Scorching Maw"
+description = "Bites the target for 200% Attack and burns it for 4 s."
+interval = 8.0
+damage = 2.0
+burn_seconds = 4.0
+
+[resource]
+script = ExtResource("4_yx61n")
+id = &"cinder_monitor"
+display_name = "Cinder Monitor"
+monster_class = 4
+rarity = 1
+next_form = ExtResource("2_u6t2x")
+summon_price = 3
+placeholder_shape = 4
+placeholder_color = Color(0.92, 0.36, 0.2, 1)
+max_hp = 900.0
+attack = 60.0
+defense = 12.0
+attack_range = 120.0
+passive = SubResource("Resource_y20mk")
+skill = SubResource("Resource_wjiq5")
+melee_attack = SubResource("Resource_m2sy5")
+ranged_attack = SubResource("Resource_ff2i3")

@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_vy1bd"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_3bi1i"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_vhvf7"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_d71mj"]
+
+[sub_resource type="Resource" id="Resource_nw1ut"]
+script = ExtResource("1_vy1bd")
+display_name = "Tail lash"
+
+[sub_resource type="Resource" id="Resource_apt3f"]
+script = ExtResource("2_3bi1i")
+display_name = "Molten Skin"
+description = "+12 Defense.
+In frontline: attackers that hit it in melee take burn for 45% of its Attack per second for 2 s."
+base_stats = Dictionary[int, float]({
+1: 12.0
+})
+preferred_row = 1
+position_effect = 2
+position_value = 45.0
+
+[sub_resource type="Resource" id="Resource_5wu65"]
+script = ExtResource("1_vy1bd")
+display_name = "Magma glob"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_6myo2"]
+script = ExtResource("4_d71mj")
+display_name = "Lava Wall"
+description = "Gains a shield equal to 28% max HP for 4 s."
+interval = 8.0
+target = 14
+shield_max_hp = 0.28
+
+[resource]
+script = ExtResource("3_vhvf7")
+id = &"molten_basilisk"
+display_name = "Molten Basilisk"
+monster_class = 4
+form = 3
+summon_price = 3
+placeholder_shape = 4
+placeholder_color = Color(0.92, 0.36, 0.2, 1)
+max_hp = 2270.0
+attack = 91.0
+defense = 30.0
+speed = 50.0
+attack_speed = 0.7999999999999999
+attack_range = 120.0
+passive = SubResource("Resource_apt3f")
+skill = SubResource("Resource_6myo2")
+melee_attack = SubResource("Resource_nw1ut")
+ranged_attack = SubResource("Resource_5wu65")

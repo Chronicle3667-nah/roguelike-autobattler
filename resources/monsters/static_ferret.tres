@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_uhypg"]
+[ext_resource type="Resource" path="res://resources/monsters/shock_weasel.tres" id="2_ajmou"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_3q0gh"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_7gggt"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_6yyms"]
+
+[sub_resource type="Resource" id="Resource_waclh"]
+script = ExtResource("1_uhypg")
+display_name = "Shock bite"
+
+[sub_resource type="Resource" id="Resource_o3k8t"]
+script = ExtResource("3_3q0gh")
+display_name = "Static Fur"
+description = "+8% attack speed.
+In frontline: every melee hit builds static; at 4 stacks it zaps the target for 80% Attack."
+base_stats = Dictionary[int, float]({
+4: 8.0
+})
+preferred_row = 1
+position_effect = 17
+position_value = 80.0
+
+[sub_resource type="Resource" id="Resource_0md6f"]
+script = ExtResource("1_uhypg")
+display_name = "Spark flick"
+projectile_color = Color(0.96, 0.86, 0.25, 1)
+
+[sub_resource type="Resource" id="Resource_ikyjc"]
+script = ExtResource("5_6yyms")
+display_name = "Zig Zag"
+description = "Darts between 3 enemies, dealing 90% Attack to each."
+target = 10
+count = 3
+damage = 0.9
+
+[resource]
+script = ExtResource("4_7gggt")
+id = &"static_ferret"
+display_name = "Static Ferret"
+element = 4
+next_form = ExtResource("2_ajmou")
+placeholder_shape = 1
+placeholder_color = Color(0.96, 0.86, 0.25, 1)
+max_hp = 450.0
+attack = 50.0
+defense = 5.0
+speed = 75.0
+attack_speed = 1.0
+attack_range = 120.0
+passive = SubResource("Resource_o3k8t")
+skill = SubResource("Resource_ikyjc")
+melee_attack = SubResource("Resource_waclh")
+ranged_attack = SubResource("Resource_0md6f")

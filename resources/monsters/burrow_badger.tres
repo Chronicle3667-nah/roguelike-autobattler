@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_bc7sw"]
+[ext_resource type="Resource" path="res://resources/monsters/quake_bear.tres" id="2_5n4sm"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_p0ow3"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_ts1ge"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_dse06"]
+
+[sub_resource type="Resource" id="Resource_7iyor"]
+script = ExtResource("1_bc7sw")
+display_name = "Maul"
+
+[sub_resource type="Resource" id="Resource_l5f5a"]
+script = ExtResource("3_p0ow3")
+display_name = "Thick Hide"
+description = "+12% max HP.
+In frontline: +6% Attack for each enemy within melee range."
+base_stats = Dictionary[int, float]({
+2: 12.0
+})
+preferred_row = 1
+position_effect = 13
+position_value = 6.0
+
+[sub_resource type="Resource" id="Resource_a3k4s"]
+script = ExtResource("1_bc7sw")
+display_name = "Thrown rock"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_dsu1u"]
+script = ExtResource("5_dse06")
+display_name = "Ground Slam"
+description = "Slams the ground, dealing 160% Attack to all enemies in melee range and stunning them for 1 s."
+interval = 8.0
+target = 6
+damage = 1.6
+stun_seconds = 1.0
+
+[resource]
+script = ExtResource("4_ts1ge")
+id = &"burrow_badger"
+display_name = "Burrow Badger"
+element = 3
+rarity = 1
+next_form = ExtResource("2_5n4sm")
+summon_price = 3
+placeholder_shape = 1
+placeholder_color = Color(0.62, 0.46, 0.26, 1)
+max_hp = 900.0
+attack = 60.0
+defense = 12.0
+attack_range = 120.0
+passive = SubResource("Resource_l5f5a")
+skill = SubResource("Resource_dsu1u")
+melee_attack = SubResource("Resource_7iyor")
+ranged_attack = SubResource("Resource_a3k4s")

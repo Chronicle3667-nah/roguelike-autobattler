@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/claw.tres" id="1_esnx8"]
+[ext_resource type="Resource" path="res://resources/gear/lens.tres" id="2_mar85"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_mdenc"]
+
+[resource]
+script = ExtResource("3_mdenc")
+id = &"predator_lens"
+display_name = "Predator Lens"
+description = "Attacks on enemies below 30% HP deal +25% damage."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_esnx8"), ExtResource("2_mar85")])
+stat_percent = Dictionary[int, float]({
+0: 10.0
+})
+stat_flat = Dictionary[int, float]({
+5: 20.0
+})
+effects = Dictionary[int, float]({
+14: 25.0
+})

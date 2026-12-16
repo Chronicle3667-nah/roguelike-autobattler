@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_b8jnr"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="2_j3d6d"]
+
+[resource]
+script = ExtResource("2_j3d6d")
+id = &"iron_carapace"
+display_name = "Iron Carapace"
+description = "Blocks the first hit it takes each wave, and an extra +8% Defense."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_b8jnr"), ExtResource("1_b8jnr")])
+stat_flat = Dictionary[int, float]({
+1: 24.0
+})
+effects = Dictionary[int, float]({
+16: 1.0
+})

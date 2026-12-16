@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_uv0d5"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_0fup7"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_48vbx"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_tt1ro"]
+
+[sub_resource type="Resource" id="Resource_pqugx"]
+script = ExtResource("1_uv0d5")
+display_name = "Searing bite"
+
+[sub_resource type="Resource" id="Resource_idcyt"]
+script = ExtResource("2_0fup7")
+display_name = "Searing Bite"
+description = "+15% Attack.
+In frontline: melee hits on a burning enemy deal +40% damage."
+base_stats = Dictionary[int, float]({
+0: 15.0
+})
+preferred_row = 1
+position_effect = 20
+position_value = 40.0
+
+[sub_resource type="Resource" id="Resource_x40jw"]
+script = ExtResource("1_uv0d5")
+display_name = "Flame lick"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_tlq2o"]
+script = ExtResource("4_tt1ro")
+display_name = "Scorching Maw"
+description = "Bites the target for 270% Attack and burns it for 4 s."
+interval = 8.0
+damage = 2.7
+burn_seconds = 4.0
+
+[resource]
+script = ExtResource("3_48vbx")
+id = &"hellfire_komodo"
+display_name = "Hellfire Komodo"
+monster_class = 4
+rarity = 1
+form = 2
+summon_price = 4
+placeholder_shape = 4
+placeholder_color = Color(0.92, 0.36, 0.2, 1)
+max_hp = 1620.0
+attack = 108.0
+defense = 17.0
+attack_speed = 0.8500000000000001
+attack_range = 120.0
+passive = SubResource("Resource_idcyt")
+skill = SubResource("Resource_tlq2o")
+melee_attack = SubResource("Resource_pqugx")
+ranged_attack = SubResource("Resource_x40jw")

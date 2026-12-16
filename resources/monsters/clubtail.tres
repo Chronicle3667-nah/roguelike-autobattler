@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_8nlrr"]
+[ext_resource type="Resource" path="res://resources/monsters/ankylosaur.tres" id="2_jppdn"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_o5uke"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_lnq00"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_jwcxj"]
+
+[sub_resource type="Resource" id="Resource_un1en"]
+script = ExtResource("1_8nlrr")
+display_name = "Tail club"
+
+[sub_resource type="Resource" id="Resource_ska40"]
+script = ExtResource("3_o5uke")
+display_name = "Living Fortress"
+description = "+10 Defense.
+In frontline: every 4th melee hit stuns the target for 0.6 s."
+base_stats = Dictionary[int, float]({
+1: 10.0
+})
+preferred_row = 1
+position_effect = 25
+position_value = 0.6
+
+[sub_resource type="Resource" id="Resource_xm0r6"]
+script = ExtResource("1_8nlrr")
+display_name = "Rock toss"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_c485q"]
+script = ExtResource("5_jwcxj")
+display_name = "Tail Club"
+description = "Swings its tail at nearby enemies for 150% Attack and gains +20 Defense for 3 s."
+interval = 8.0
+target = 6
+radius = 70.0
+damage = 1.5
+self_buff_value = 20.0
+self_buff_seconds = 3.0
+
+[resource]
+script = ExtResource("4_lnq00")
+id = &"clubtail"
+display_name = "Clubtail"
+element = 3
+monster_class = 4
+rarity = 1
+next_form = ExtResource("2_jppdn")
+summon_price = 3
+placeholder_shape = 4
+placeholder_color = Color(0.62, 0.46, 0.26, 1)
+max_hp = 1050.0
+attack = 42.0
+defense = 20.0
+speed = 50.0
+attack_speed = 0.7
+attack_range = 120.0
+passive = SubResource("Resource_ska40")
+skill = SubResource("Resource_c485q")
+melee_attack = SubResource("Resource_un1en")
+ranged_attack = SubResource("Resource_xm0r6")

@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_lsl41"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_od8iy"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_7tcx2"]
+
+[sub_resource type="Resource" id="Resource_6u4s4"]
+script = ExtResource("1_lsl41")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_mh7tm"]
+script = ExtResource("1_lsl41")
+display_name = "Bolt"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_fi83t"]
+script = ExtResource("3_7tcx2")
+display_name = "Mortar"
+description = "220% Attack in an area."
+target = 5
+damage = 2.2
+
+[resource]
+script = ExtResource("2_od8iy")
+id = &"leader_earth_rf"
+display_name = "Boulder Mortar Tortoise"
+element = 3
+monster_class = 4
+rarity = 2
+form = 3
+summon_price = 0
+summonable = false
+placeholder_shape = 4
+placeholder_color = Color(0.71500003, 0.595, 0.445, 1)
+max_hp = 2070.0
+attack = 228.0
+defense = 15.0
+speed = 55.0
+attack_speed = 1.2000000000000002
+skill = SubResource("Resource_fi83t")
+melee_attack = SubResource("Resource_6u4s4")
+ranged_attack = SubResource("Resource_mh7tm")

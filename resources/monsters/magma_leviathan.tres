@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_avywq"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_s623e"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_yrcif"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_3y8ps"]
+
+[sub_resource type="Resource" id="Resource_n2817"]
+script = ExtResource("1_avywq")
+display_name = "Crushing bite"
+
+[sub_resource type="Resource" id="Resource_qo34m"]
+script = ExtResource("2_s623e")
+display_name = "Boiling Depths"
+description = "+15% max HP. Burns it applies last 2 s longer.
+In frontline: melee hits burn the target for 3 s, and 40% of the burn damage it deals heals the team, split across all allies."
+base_stats = Dictionary[int, float]({
+2: 15.0
+})
+base_effect = 3
+preferred_row = 1
+position_effect = 26
+position_value = 40.0
+
+[sub_resource type="Resource" id="Resource_go7vh"]
+script = ExtResource("1_avywq")
+display_name = "Magma geyser"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_4wk1h"]
+script = ExtResource("4_3y8ps")
+display_name = "Eruption"
+description = "Erupts under all enemies within range, dealing 220% Attack and burning them for 4 s."
+interval = 8.0
+target = 7
+damage = 2.2
+burn_seconds = 4.0
+
+[resource]
+script = ExtResource("3_yrcif")
+id = &"magma_leviathan"
+display_name = "Magma Leviathan"
+monster_class = 1
+rarity = 2
+summon_price = 6
+placeholder_color = Color(0.92, 0.36, 0.2, 1)
+max_hp = 1560.0
+attack = 104.0
+defense = 22.0
+attack_range = 120.0
+passive = SubResource("Resource_qo34m")
+skill = SubResource("Resource_4wk1h")
+melee_attack = SubResource("Resource_n2817")
+ranged_attack = SubResource("Resource_go7vh")

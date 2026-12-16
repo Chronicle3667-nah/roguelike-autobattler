@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_water_rf.tres" id="1_46ujo"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_gmk4p"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_81rqb"]
+
+[sub_resource type="Resource" id="Resource_taoal"]
+script = ExtResource("3_81rqb")
+display_name = "Tidal Breach"
+description = "a giant wave deals 300% Attack to all enemies and knocks them back."
+interval = 30.0
+target = 12
+damage = 3.0
+knockback = 60.0
+
+[resource]
+script = ExtResource("2_gmk4p")
+monster = ExtResource("1_46ujo")
+team_bonus_name = "Tidecaller Orca"
+team_bonus_description = "ranged attacks slow by 10%."
+team_effect = 14
+team_effect_value = 10.0
+ultimate = SubResource("Resource_taoal")

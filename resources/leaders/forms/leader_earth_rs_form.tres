@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_earth_rs.tres" id="1_0345v"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_k1sb5"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_3wbb4"]
+
+[sub_resource type="Resource" id="Resource_mb17f"]
+script = ExtResource("3_3wbb4")
+display_name = "Crystal Cocoon"
+description = "all allies heal 40% max HP over 4 s."
+interval = 30.0
+target = 16
+pulses = 4
+heal_max_hp = 0.1
+
+[resource]
+script = ExtResource("2_k1sb5")
+monster = ExtResource("1_0345v")
+team_bonus_name = "Crystal Shell Oracle"
+team_bonus_description = "Defense from all sources +10%."
+team_effect = 9
+team_effect_value = 10.0
+ultimate = SubResource("Resource_mb17f")
+is_support = true

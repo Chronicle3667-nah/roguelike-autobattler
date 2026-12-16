@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_84aev"]
+[ext_resource type="Resource" path="res://resources/monsters/rock_crab.tres" id="2_25c15"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_1ebf6"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_faer5"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_je601"]
+
+[sub_resource type="Resource" id="Resource_qjjfi"]
+script = ExtResource("1_84aev")
+display_name = "Pincer"
+
+[sub_resource type="Resource" id="Resource_8ntlb"]
+script = ExtResource("3_1ebf6")
+display_name = "Hard Shell"
+description = "+10% max HP.
+In frontline: blocks the first 1 hits each wave."
+base_stats = Dictionary[int, float]({
+2: 10.0
+})
+preferred_row = 1
+position_effect = 11
+position_value = 1.0
+
+[sub_resource type="Resource" id="Resource_o2tmi"]
+script = ExtResource("1_84aev")
+display_name = "Mud ball"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_eexn6"]
+script = ExtResource("5_je601")
+display_name = "Clamp"
+description = "Grabs the nearest enemy, dealing 130% Attack and rooting it for 2 s."
+interval = 8.0
+damage = 1.3
+root_seconds = 2.0
+
+[resource]
+script = ExtResource("4_faer5")
+id = &"mud_crab"
+display_name = "Mud Crab"
+element = 3
+monster_class = 1
+next_form = ExtResource("2_25c15")
+placeholder_color = Color(0.62, 0.46, 0.26, 1)
+max_hp = 700.0
+attack = 28.0
+defense = 20.0
+speed = 50.0
+attack_speed = 0.7
+attack_range = 120.0
+passive = SubResource("Resource_8ntlb")
+skill = SubResource("Resource_eexn6")
+melee_attack = SubResource("Resource_qjjfi")
+ranged_attack = SubResource("Resource_o2tmi")

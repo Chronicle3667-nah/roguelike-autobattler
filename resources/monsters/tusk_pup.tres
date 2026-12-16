@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_4rnds"]
+[ext_resource type="Resource" path="res://resources/monsters/walrus_warden.tres" id="2_gelvd"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_pukwq"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_fxvet"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_jx5h5"]
+
+[sub_resource type="Resource" id="Resource_t7m8i"]
+script = ExtResource("1_4rnds")
+display_name = "Tusk slam"
+
+[sub_resource type="Resource" id="Resource_aojv7"]
+script = ExtResource("3_pukwq")
+display_name = "Blubber"
+description = "+15% max HP.
+In frontline: heals 4% max HP every 3 s while below half HP."
+base_stats = Dictionary[int, float]({
+2: 15.0
+})
+preferred_row = 1
+position_effect = 22
+position_value = 4.0
+
+[sub_resource type="Resource" id="Resource_03m8m"]
+script = ExtResource("1_4rnds")
+display_name = "Water spout"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_un3nw"]
+script = ExtResource("5_jx5h5")
+display_name = "Tusk Slam"
+description = "Slams nearby enemies for 150% Attack and taunts them for 2 s."
+interval = 8.0
+target = 6
+radius = 70.0
+damage = 1.5
+taunt_seconds = 2.0
+
+[resource]
+script = ExtResource("4_fxvet")
+id = &"tusk_pup"
+display_name = "Tusk Pup"
+element = 1
+rarity = 1
+next_form = ExtResource("2_gelvd")
+summon_price = 3
+placeholder_shape = 1
+placeholder_color = Color(0.25, 0.52, 0.95, 1)
+max_hp = 1050.0
+attack = 42.0
+defense = 20.0
+speed = 50.0
+attack_speed = 0.7
+attack_range = 120.0
+passive = SubResource("Resource_aojv7")
+skill = SubResource("Resource_un3nw")
+melee_attack = SubResource("Resource_t7m8i")
+ranged_attack = SubResource("Resource_03m8m")

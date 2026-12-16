@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/claw.tres" id="1_bfxxx"]
+[ext_resource type="Resource" path="res://resources/gear/feather.tres" id="2_73pnv"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_2ltdy"]
+
+[resource]
+script = ExtResource("3_2ltdy")
+id = &"berserker_fang"
+display_name = "Berserker Fang"
+description = "Each attack gives +5% attack speed for the rest of the wave, up to +50%."
+tier = 3
+recipe = Array[Resource]([ExtResource("1_bfxxx"), ExtResource("1_bfxxx"), ExtResource("2_73pnv")])
+stat_percent = Dictionary[int, float]({
+0: 20.0,
+4: 10.0
+})
+effects = Dictionary[int, float]({
+30: 5.0
+})

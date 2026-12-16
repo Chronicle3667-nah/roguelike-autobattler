@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_iv1ca"]
+[ext_resource type="Resource" path="res://resources/gear/lens.tres" id="2_c2ix2"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_usxeq"]
+
+[resource]
+script = ExtResource("3_usxeq")
+id = &"warding_lens"
+display_name = "Warding Lens"
+description = "Takes 20% less damage from ranged attacks."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_iv1ca"), ExtResource("2_c2ix2")])
+stat_flat = Dictionary[int, float]({
+1: 8.0,
+5: 20.0
+})
+effects = Dictionary[int, float]({
+19: 20.0
+})

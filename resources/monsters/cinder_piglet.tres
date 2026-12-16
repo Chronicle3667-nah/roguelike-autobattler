@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_gh5pi"]
+[ext_resource type="Resource" path="res://resources/monsters/ember_boar.tres" id="2_f4wkc"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_8u027"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_fkbco"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_an6mn"]
+
+[sub_resource type="Resource" id="Resource_v4pqp"]
+script = ExtResource("1_gh5pi")
+display_name = "Tusk gore"
+
+[sub_resource type="Resource" id="Resource_ihsam"]
+script = ExtResource("3_8u027")
+display_name = "Hot Charge"
+description = "+8% max HP.
+In frontline: its first melee hit each wave deals +50% damage and burns the target for 3 s."
+base_stats = Dictionary[int, float]({
+2: 8.0
+})
+preferred_row = 1
+position_effect = 18
+position_value = 50.0
+
+[sub_resource type="Resource" id="Resource_la107"]
+script = ExtResource("1_gh5pi")
+display_name = "Ember snort"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_pem3c"]
+script = ExtResource("5_an6mn")
+display_name = "Tusk Rush"
+description = "Charges the nearest enemy for 140% Attack and knocks it back."
+interval = 8.0
+dash = true
+damage = 1.4
+knockback = 40.0
+
+[resource]
+script = ExtResource("4_fkbco")
+id = &"cinder_piglet"
+display_name = "Cinder Piglet"
+next_form = ExtResource("2_f4wkc")
+placeholder_shape = 1
+placeholder_color = Color(0.92, 0.36, 0.2, 1)
+max_hp = 600.0
+defense = 12.0
+attack_range = 120.0
+passive = SubResource("Resource_ihsam")
+skill = SubResource("Resource_pem3c")
+melee_attack = SubResource("Resource_v4pqp")
+ranged_attack = SubResource("Resource_la107")

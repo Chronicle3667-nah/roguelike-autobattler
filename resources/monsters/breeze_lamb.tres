@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_ujohm"]
+[ext_resource type="Resource" path="res://resources/monsters/tempest_ram.tres" id="2_f7to5"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_50tkr"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_y78bj"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_ul5x3"]
+
+[sub_resource type="Resource" id="Resource_glt3r"]
+script = ExtResource("1_ujohm")
+display_name = "Horn ram"
+
+[sub_resource type="Resource" id="Resource_nmmqi"]
+script = ExtResource("3_50tkr")
+display_name = "Gale Horns"
+description = "+10% Speed.
+In frontline: melee hits knock the target back; every 3rd hit deals +60% Attack."
+base_stats = Dictionary[int, float]({
+3: 10.0
+})
+preferred_row = 1
+position_effect = 24
+position_value = 60.0
+
+[sub_resource type="Resource" id="Resource_o1kt3"]
+script = ExtResource("1_ujohm")
+display_name = "Wind blast"
+projectile_color = Color(0.55, 0.9, 0.6, 1)
+
+[sub_resource type="Resource" id="Resource_2wp7a"]
+script = ExtResource("5_ul5x3")
+display_name = "Ram Charge"
+description = "Charges in a line, dealing 170% Attack and knocking back all hit."
+interval = 8.0
+target = 8
+dash = true
+damage = 1.7
+knockback = 40.0
+
+[resource]
+script = ExtResource("4_y78bj")
+id = &"breeze_lamb"
+display_name = "Breeze Lamb"
+element = 2
+rarity = 1
+next_form = ExtResource("2_f7to5")
+summon_price = 3
+placeholder_shape = 1
+placeholder_color = Color(0.55, 0.9, 0.6, 1)
+max_hp = 900.0
+attack = 60.0
+defense = 12.0
+attack_range = 120.0
+passive = SubResource("Resource_nmmqi")
+skill = SubResource("Resource_2wp7a")
+melee_attack = SubResource("Resource_glt3r")
+ranged_attack = SubResource("Resource_o1kt3")

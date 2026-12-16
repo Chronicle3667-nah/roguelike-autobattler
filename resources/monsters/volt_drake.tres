@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_lkubn"]
+[ext_resource type="Resource" path="res://resources/monsters/storm_drake.tres" id="2_n41wo"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_acqtn"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_qyv2c"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_b8d7a"]
+
+[sub_resource type="Resource" id="Resource_mfykh"]
+script = ExtResource("1_lkubn")
+display_name = "Claw"
+
+[sub_resource type="Resource" id="Resource_3tlrh"]
+script = ExtResource("3_acqtn")
+display_name = "Overcharge"
+description = "+5% all stats.
+In backline: each ranged hit fills its skill bar an extra 4%."
+base_all_stats = 5.0
+preferred_row = 2
+position_effect = 50
+position_value = 4.0
+
+[sub_resource type="Resource" id="Resource_b3emm"]
+script = ExtResource("1_lkubn")
+display_name = "Lightning spit"
+projectile_color = Color(0.96, 0.86, 0.25, 1)
+
+[sub_resource type="Resource" id="Resource_43w70"]
+script = ExtResource("5_b8d7a")
+display_name = "Thunder Breath"
+description = "Breathes lightning in a line, dealing 200% Attack."
+interval = 5.0
+target = 8
+damage = 2.0
+
+[resource]
+script = ExtResource("4_qyv2c")
+id = &"volt_drake"
+display_name = "Volt Drake"
+element = 4
+monster_class = 3
+form = 2
+next_form = ExtResource("2_n41wo")
+summon_price = 2
+placeholder_shape = 3
+placeholder_color = Color(0.96, 0.86, 0.25, 1)
+max_hp = 770.0
+attack = 86.0
+speed = 55.0
+attack_range = 160.0
+passive = SubResource("Resource_3tlrh")
+skill = SubResource("Resource_43w70")
+melee_attack = SubResource("Resource_mfykh")
+ranged_attack = SubResource("Resource_b3emm")

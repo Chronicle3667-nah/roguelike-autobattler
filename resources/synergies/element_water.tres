@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SynergyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/synergy_data.gd" id="1_5awfx"]
+
+[resource]
+script = ExtResource("1_5awfx")
+archetype = 1
+display_name = "Water"
+description = "Water monsters heal a % of max HP every 3 s."
+thresholds = PackedInt32Array(3, 6, 9, 12)
+tier_values = PackedFloat32Array(2, 4, 7, 10)
+secondary_values = PackedFloat32Array(0, 0, 0, 0)

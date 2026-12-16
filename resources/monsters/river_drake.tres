@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_ixm38"]
+[ext_resource type="Resource" path="res://resources/monsters/cascade_dragon.tres" id="2_3dow8"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_xprgg"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_xhy3p"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_y2g8g"]
+
+[sub_resource type="Resource" id="Resource_ttclc"]
+script = ExtResource("1_ixm38")
+display_name = "Bite"
+
+[sub_resource type="Resource" id="Resource_2d5kf"]
+script = ExtResource("3_xprgg")
+display_name = "Flowing Scales"
+description = "+5% all stats.
+In frontline: heals 15% of melee damage dealt."
+base_all_stats = 5.0
+preferred_row = 1
+position_effect = 7
+position_value = 15.0
+
+[sub_resource type="Resource" id="Resource_nbe8c"]
+script = ExtResource("1_ixm38")
+display_name = "Water spray"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_ayi6h"]
+script = ExtResource("5_y2g8g")
+display_name = "Torrent Bite"
+description = "Bites with a rush of water for 195% Attack and heals itself for half of it."
+interval = 8.0
+damage = 1.95
+self_heal_ratio = 0.5
+
+[resource]
+script = ExtResource("4_xhy3p")
+id = &"river_drake"
+display_name = "River Drake"
+element = 1
+monster_class = 3
+form = 2
+next_form = ExtResource("2_3dow8")
+summon_price = 2
+placeholder_shape = 3
+placeholder_color = Color(0.25, 0.52, 0.95, 1)
+max_hp = 1080.0
+attack = 72.0
+defense = 17.0
+attack_speed = 0.8500000000000001
+attack_range = 120.0
+passive = SubResource("Resource_2d5kf")
+skill = SubResource("Resource_ayi6h")
+melee_attack = SubResource("Resource_ttclc")
+ranged_attack = SubResource("Resource_nbe8c")

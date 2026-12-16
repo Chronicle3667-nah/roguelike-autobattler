@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SynergyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/synergy_data.gd" id="1_c4jnk"]
+
+[resource]
+script = ExtResource("1_c4jnk")
+kind = 1
+archetype = 4
+display_name = "Reptilian"
+description = "Reptilian monsters gain Defense (% points)."
+thresholds = PackedInt32Array(3, 6, 9, 12)
+tier_values = PackedFloat32Array(5, 10, 15, 20)
+secondary_values = PackedFloat32Array(0, 0, 0, 0)

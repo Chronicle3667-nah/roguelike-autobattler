@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SynergyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/synergy_data.gd" id="1_v1huu"]
+
+[resource]
+script = ExtResource("1_v1huu")
+kind = 1
+archetype = 1
+display_name = "Aquatic"
+description = "Aquatic monsters gain % max HP."
+thresholds = PackedInt32Array(3, 6, 9, 12)
+tier_values = PackedFloat32Array(10, 20, 35, 50)
+secondary_values = PackedFloat32Array(0, 0, 0, 0)

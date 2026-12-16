@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_pb7ud"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_5pnci"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_s1pq2"]
+
+[sub_resource type="Resource" id="Resource_axpkr"]
+script = ExtResource("1_pb7ud")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_qjp1c"]
+script = ExtResource("1_pb7ud")
+display_name = "Bolt"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_4ushm"]
+script = ExtResource("3_s1pq2")
+display_name = "Sand Shot"
+description = "160% Attack and slows 30%."
+interval = 5.0
+damage = 1.6
+slow_percent = 30.0
+slow_seconds = 2.0
+
+[resource]
+script = ExtResource("2_5pnci")
+id = &"leader_earth_ranged"
+display_name = "Sand Tortoise"
+element = 3
+monster_class = 4
+rarity = 2
+form = 2
+summon_price = 0
+summonable = false
+placeholder_shape = 4
+placeholder_color = Color(0.71500003, 0.595, 0.445, 1)
+max_hp = 1220.0
+attack = 138.0
+speed = 55.0
+attack_range = 160.0
+skill = SubResource("Resource_4ushm")
+melee_attack = SubResource("Resource_axpkr")
+ranged_attack = SubResource("Resource_qjp1c")

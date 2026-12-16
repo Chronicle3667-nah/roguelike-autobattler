@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="1_yebii"]
+
+[resource]
+script = ExtResource("1_yebii")
+id = &"element_emblem_fire"
+display_name = "Fire Emblem"
+description = "The monster also counts as Fire for synergies."
+tier = 3
+recipe_any_three_same = true
+effects = Dictionary[int, float]({
+9: 1.0
+})

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_earth_mf.tres" id="1_u4l2a"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_ci6qi"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_5tsxi"]
+
+[sub_resource type="Resource" id="Resource_amgay"]
+script = ExtResource("3_5tsxi")
+display_name = "Mountain"
+target = 12
+taunt_seconds = 4.0
+
+[sub_resource type="Resource" id="Resource_7ak4x"]
+script = ExtResource("3_5tsxi")
+display_name = "Mountain"
+description = "becomes immune to damage for 4 s and taunts all enemies."
+interval = 30.0
+target = 14
+status = 2
+status_seconds = 4.0
+follow_up = SubResource("Resource_amgay")
+
+[resource]
+script = ExtResource("2_ci6qi")
+monster = ExtResource("1_u4l2a")
+team_bonus_name = "Fortress Tortoise"
+team_bonus_description = "Reptilians +5 Defense."
+team_filter = 2
+team_class = 4
+team_stats = Dictionary[int, float]({
+1: 5.0
+})
+ultimate = SubResource("Resource_7ak4x")

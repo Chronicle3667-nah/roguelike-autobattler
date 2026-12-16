@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_icya5"]
+[ext_resource type="Resource" path="res://resources/monsters/dynamo_iguana.tres" id="2_tei50"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_w5qbp"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_5ntqa"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_ap123"]
+
+[sub_resource type="Resource" id="Resource_jebad"]
+script = ExtResource("1_icya5")
+display_name = "Charged bite"
+
+[sub_resource type="Resource" id="Resource_5k21b"]
+script = ExtResource("3_w5qbp")
+display_name = "Dynamo"
+description = "+8 Defense.
+In frontline: when hit, gains 1 charge; at 5 charges its next melee hit deals +100% Attack and stuns for 0.5 s."
+base_stats = Dictionary[int, float]({
+1: 8.0
+})
+preferred_row = 1
+position_effect = 15
+position_value = 100.0
+
+[sub_resource type="Resource" id="Resource_loqsh"]
+script = ExtResource("1_icya5")
+display_name = "Static spark"
+projectile_color = Color(0.96, 0.86, 0.25, 1)
+
+[sub_resource type="Resource" id="Resource_5h3ld"]
+script = ExtResource("5_ap123")
+display_name = "Static Field"
+description = "Shocks all enemies in melee range for 140% Attack."
+interval = 8.0
+target = 6
+damage = 1.4
+
+[resource]
+script = ExtResource("4_5ntqa")
+id = &"charge_lizard"
+display_name = "Charge Lizard"
+element = 4
+monster_class = 4
+rarity = 1
+next_form = ExtResource("2_tei50")
+summon_price = 3
+placeholder_shape = 4
+placeholder_color = Color(0.96, 0.86, 0.25, 1)
+max_hp = 900.0
+attack = 60.0
+defense = 12.0
+attack_range = 120.0
+passive = SubResource("Resource_5k21b")
+skill = SubResource("Resource_5h3ld")
+melee_attack = SubResource("Resource_jebad")
+ranged_attack = SubResource("Resource_loqsh")

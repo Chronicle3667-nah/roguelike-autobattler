@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_r4psp"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_rs4xl"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_u3eqv"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_upapq"]
+
+[sub_resource type="Resource" id="Resource_h0p0d"]
+script = ExtResource("1_r4psp")
+display_name = "Tail flick"
+
+[sub_resource type="Resource" id="Resource_xnr2p"]
+script = ExtResource("2_rs4xl")
+display_name = "Updraft"
+description = "Allies within range gain +12% Speed.
+In backline: its ranged hits give the lowest-HP ally a 8% max HP shield."
+base_effect = 4
+base_value = 12.0
+preferred_row = 2
+position_effect = 36
+position_value = 8.0
+
+[sub_resource type="Resource" id="Resource_lvtex"]
+script = ExtResource("1_r4psp")
+display_name = "Gust puff"
+projectile_color = Color(0.55, 0.9, 0.6, 1)
+
+[sub_resource type="Resource" id="Resource_votxh"]
+script = ExtResource("4_upapq")
+display_name = "Lift"
+description = "Gives 2 allies +30% attack speed and dodge the next hit for 4 s."
+interval = 7.0
+target = 15
+count = 2
+buff_stat = 4
+buff_value = 30.0
+buff_seconds = 4.0
+status = 8
+status_seconds = 4.0
+
+[resource]
+script = ExtResource("3_u3eqv")
+id = &"zephyr_glider"
+display_name = "Zephyr Glider"
+element = 2
+monster_class = 4
+form = 3
+summon_price = 3
+placeholder_shape = 4
+placeholder_color = Color(0.55, 0.9, 0.6, 1)
+max_hp = 1620.0
+attack = 104.0
+defense = 20.0
+speed = 55.0
+attack_speed = 0.9
+attack_range = 150.0
+passive = SubResource("Resource_xnr2p")
+skill = SubResource("Resource_votxh")
+melee_attack = SubResource("Resource_h0p0d")
+ranged_attack = SubResource("Resource_lvtex")

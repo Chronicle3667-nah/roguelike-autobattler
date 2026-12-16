@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/heart.tres" id="1_i204q"]
+[ext_resource type="Resource" path="res://resources/gear/feather.tres" id="2_3f6rp"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_qs0ap"]
+
+[resource]
+script = ExtResource("3_qs0ap")
+id = &"phoenix_plume"
+display_name = "Phoenix Plume"
+description = "Once per wave, the first time it would die it revives with 25% HP."
+tier = 3
+recipe = Array[Resource]([ExtResource("1_i204q"), ExtResource("1_i204q"), ExtResource("2_3f6rp")])
+stat_percent = Dictionary[int, float]({
+4: 10.0
+})
+stat_flat = Dictionary[int, float]({
+2: 300.0
+})
+effects = Dictionary[int, float]({
+32: 25.0
+})

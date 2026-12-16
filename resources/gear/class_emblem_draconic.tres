@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_fbnen"]
+[ext_resource type="Resource" path="res://resources/gear/heart.tres" id="2_lgtbs"]
+[ext_resource type="Resource" path="res://resources/gear/talon.tres" id="3_r56k7"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="4_3siy7"]
+
+[resource]
+script = ExtResource("4_3siy7")
+id = &"class_emblem_draconic"
+display_name = "Draconic Emblem"
+description = "The monster also counts as Draconic for synergies."
+tier = 3
+recipe = Array[Resource]([ExtResource("1_fbnen"), ExtResource("2_lgtbs"), ExtResource("3_r56k7")])
+stat_flat = Dictionary[int, float]({
+1: 8.0,
+2: 150.0,
+3: 10.0
+})
+effects = Dictionary[int, float]({
+10: 1.0
+})
+granted_class = 3

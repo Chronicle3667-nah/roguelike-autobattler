@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_qaejw"]
+[ext_resource type="Resource" path="res://resources/gear/talon.tres" id="2_dmora"]
+[ext_resource type="Resource" path="res://resources/gear/crystal.tres" id="3_83pn1"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="4_gc2op"]
+
+[resource]
+script = ExtResource("4_gc2op")
+id = &"warlord_banner"
+display_name = "Warlord Banner"
+description = "When it casts its skill, allies within range gain +15% Attack for 4 s."
+tier = 3
+recipe = Array[Resource]([ExtResource("1_qaejw"), ExtResource("2_dmora"), ExtResource("3_83pn1")])
+stat_percent = Dictionary[int, float]({
+6: 15.0
+})
+stat_flat = Dictionary[int, float]({
+1: 8.0,
+3: 10.0
+})
+effects = Dictionary[int, float]({
+35: 15.0
+})

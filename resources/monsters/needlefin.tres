@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_ojncq"]
+[ext_resource type="Resource" path="res://resources/monsters/swordfish.tres" id="2_4u0w0"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_3glxe"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_1505l"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_60ptu"]
+
+[sub_resource type="Resource" id="Resource_as31u"]
+script = ExtResource("1_ojncq")
+display_name = "Sword thrust"
+
+[sub_resource type="Resource" id="Resource_bsfyo"]
+script = ExtResource("3_3glxe")
+display_name = "Piercing Lunge"
+description = "+15% Speed.
+In frontline: melee hits ignore 30% of the target's Defense."
+base_stats = Dictionary[int, float]({
+3: 15.0
+})
+preferred_row = 1
+position_effect = 23
+position_value = 30.0
+
+[sub_resource type="Resource" id="Resource_uxrt1"]
+script = ExtResource("1_ojncq")
+display_name = "Water dart"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_h7fxo"]
+script = ExtResource("5_60ptu")
+display_name = "Skewer"
+description = "Lunges through a line of enemies, dealing 180% Attack to each."
+target = 8
+dash = true
+damage = 1.8
+
+[resource]
+script = ExtResource("4_1505l")
+id = &"needlefin"
+display_name = "Needlefin"
+element = 1
+monster_class = 1
+rarity = 1
+next_form = ExtResource("2_4u0w0")
+summon_price = 3
+placeholder_color = Color(0.25, 0.52, 0.95, 1)
+max_hp = 680.0
+attack = 75.0
+defense = 5.0
+speed = 75.0
+attack_speed = 1.0
+attack_range = 120.0
+passive = SubResource("Resource_bsfyo")
+skill = SubResource("Resource_h7fxo")
+melee_attack = SubResource("Resource_as31u")
+ranged_attack = SubResource("Resource_uxrt1")

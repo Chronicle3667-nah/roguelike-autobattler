@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_c8wwd"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_p3qeo"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_yfj2s"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_r0vv4"]
+
+[sub_resource type="Resource" id="Resource_tpiyd"]
+script = ExtResource("1_c8wwd")
+display_name = "Shell bash"
+
+[sub_resource type="Resource" id="Resource_tkk5y"]
+script = ExtResource("2_p3qeo")
+display_name = "River Shell"
+description = "+12 Defense.
+In frontline: starts each wave with a shield of 22% max HP."
+base_stats = Dictionary[int, float]({
+1: 12.0
+})
+preferred_row = 1
+position_effect = 5
+position_value = 22.0
+
+[sub_resource type="Resource" id="Resource_7oymf"]
+script = ExtResource("1_c8wwd")
+display_name = "Water spit"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_e78av"]
+script = ExtResource("4_r0vv4")
+display_name = "Shell Up"
+description = "Withdraws into its shell: +36 Defense and taunts nearby enemies for 3 s."
+interval = 8.0
+target = 6
+radius = 80.0
+taunt_seconds = 3.0
+self_buff_value = 36.0
+self_buff_seconds = 3.0
+
+[resource]
+script = ExtResource("3_yfj2s")
+id = &"bastion_turtle"
+display_name = "Bastion Turtle"
+element = 1
+monster_class = 4
+form = 3
+summon_price = 3
+placeholder_shape = 4
+placeholder_color = Color(0.25, 0.52, 0.95, 1)
+max_hp = 2270.0
+attack = 91.0
+defense = 30.0
+speed = 50.0
+attack_speed = 0.7999999999999999
+attack_range = 120.0
+passive = SubResource("Resource_tkk5y")
+skill = SubResource("Resource_e78av")
+melee_attack = SubResource("Resource_tpiyd")
+ranged_attack = SubResource("Resource_7oymf")

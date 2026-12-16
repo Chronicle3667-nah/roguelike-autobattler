@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/talon.tres" id="1_2h1km"]
+[ext_resource type="Resource" path="res://resources/gear/crystal.tres" id="2_byjfs"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_vvpnq"]
+
+[resource]
+script = ExtResource("3_vvpnq")
+id = &"surge_anklet"
+display_name = "Surge Anklet"
+description = "After casting its skill: +20% Speed and attack speed for 3 s."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_2h1km"), ExtResource("2_byjfs")])
+stat_percent = Dictionary[int, float]({
+6: 15.0
+})
+stat_flat = Dictionary[int, float]({
+3: 10.0
+})
+effects = Dictionary[int, float]({
+26: 20.0
+})

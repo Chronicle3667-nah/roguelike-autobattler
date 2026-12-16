@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BalanceConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/balance_config.gd" id="1_vbh0q"]
+
+[resource]
+script = ExtResource("1_vbh0q")
+leader_level_costs = PackedInt32Array(4, 8, 12, 16, 20, 24, 28, 32, 36)
+shop_gear_prices = PackedInt32Array(3, 7, 12)
+field_cap_by_level = PackedInt32Array(1, 2, 4, 5, 6, 8, 9, 10, 12, 12)
+expected_leader_level_by_act = PackedInt32Array(5, 8, 10)
+area_unlock_costs = PackedInt32Array(5, 8, 12, 15)
+extra_life_perk_costs = PackedInt32Array(5, 8, 12)
+forge_perk_costs = PackedInt32Array(4, 6, 8)
+research_perk_costs = PackedInt32Array(4, 6, 8)
+free_refresh_perk_costs = PackedInt32Array(10)
+fair_price_perk_costs = PackedInt32Array(12)
+essence_bonus_perk_costs = PackedInt32Array(15)
+research_cost_by_rarity = PackedInt32Array(1, 2, 3)

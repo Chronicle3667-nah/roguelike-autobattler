@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_m7y2i"]
+[ext_resource type="Resource" path="res://resources/monsters/granite_monitor.tres" id="2_3w2iu"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_m1ra8"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_dftwk"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_pylpc"]
+
+[sub_resource type="Resource" id="Resource_f0oyh"]
+script = ExtResource("1_m7y2i")
+display_name = "Stone bite"
+
+[sub_resource type="Resource" id="Resource_gwvrf"]
+script = ExtResource("3_m1ra8")
+display_name = "Stoneskin"
+description = "+6 Defense.
+In frontline: takes 8% less damage while above 50% HP."
+base_stats = Dictionary[int, float]({
+1: 6.0
+})
+preferred_row = 1
+position_effect = 10
+position_value = 8.0
+
+[sub_resource type="Resource" id="Resource_gioen"]
+script = ExtResource("1_m7y2i")
+display_name = "Pebble spit"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_y5ybg"]
+script = ExtResource("5_pylpc")
+display_name = "Petrify Gaze"
+description = "Stuns the nearest enemy for 1.2 s."
+interval = 8.0
+stun_seconds = 1.2
+
+[resource]
+script = ExtResource("4_dftwk")
+id = &"stone_skink"
+display_name = "Stone Skink"
+element = 3
+monster_class = 4
+next_form = ExtResource("2_3w2iu")
+placeholder_shape = 4
+placeholder_color = Color(0.62, 0.46, 0.26, 1)
+max_hp = 700.0
+attack = 28.0
+defense = 20.0
+speed = 50.0
+attack_speed = 0.7
+attack_range = 120.0
+passive = SubResource("Resource_gwvrf")
+skill = SubResource("Resource_y5ybg")
+melee_attack = SubResource("Resource_f0oyh")
+ranged_attack = SubResource("Resource_gioen")

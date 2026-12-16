@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_f1x45"]
+[ext_resource type="Resource" path="res://resources/monsters/riverback.tres" id="2_ufhu0"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_wfuyc"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_dmodo"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_nly7e"]
+
+[sub_resource type="Resource" id="Resource_7j4ao"]
+script = ExtResource("1_f1x45")
+display_name = "Shell bash"
+
+[sub_resource type="Resource" id="Resource_6keli"]
+script = ExtResource("3_wfuyc")
+display_name = "River Shell"
+description = "+6 Defense.
+In frontline: starts each wave with a shield of 10% max HP."
+base_stats = Dictionary[int, float]({
+1: 6.0
+})
+preferred_row = 1
+position_effect = 5
+position_value = 10.0
+
+[sub_resource type="Resource" id="Resource_t3tnv"]
+script = ExtResource("1_f1x45")
+display_name = "Water spit"
+projectile_color = Color(0.25, 0.52, 0.95, 1)
+
+[sub_resource type="Resource" id="Resource_mx6vl"]
+script = ExtResource("5_nly7e")
+display_name = "Shell Up"
+description = "Withdraws into its shell: +20 Defense and taunts nearby enemies for 3 s."
+interval = 8.0
+target = 6
+radius = 80.0
+taunt_seconds = 3.0
+self_buff_value = 20.0
+self_buff_seconds = 3.0
+
+[resource]
+script = ExtResource("4_dmodo")
+id = &"shellet"
+display_name = "Shellet"
+element = 1
+monster_class = 4
+next_form = ExtResource("2_ufhu0")
+placeholder_shape = 4
+placeholder_color = Color(0.25, 0.52, 0.95, 1)
+max_hp = 700.0
+attack = 28.0
+defense = 20.0
+speed = 50.0
+attack_speed = 0.7
+attack_range = 120.0
+passive = SubResource("Resource_6keli")
+skill = SubResource("Resource_mx6vl")
+melee_attack = SubResource("Resource_7j4ao")
+ranged_attack = SubResource("Resource_t3tnv")

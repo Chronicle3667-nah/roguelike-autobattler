@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/lens.tres" id="1_bimvt"]
+[ext_resource type="Resource" path="res://resources/gear/feather.tres" id="2_nbrcf"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_xlakh"]
+
+[resource]
+script = ExtResource("3_xlakh")
+id = &"hunters_bow"
+display_name = "Hunter's Bow"
+description = "In backline: an extra +20 px Range and +10% attack speed."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_bimvt"), ExtResource("2_nbrcf")])
+stat_percent = Dictionary[int, float]({
+4: 10.0
+})
+stat_flat = Dictionary[int, float]({
+5: 20.0
+})
+effects = Dictionary[int, float]({
+6: 1.0
+})

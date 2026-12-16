@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SynergyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/synergy_data.gd" id="1_oqjc6"]
+
+[resource]
+script = ExtResource("1_oqjc6")
+kind = 1
+archetype = 3
+display_name = "Draconic"
+description = "Draconic monsters gain a % bonus to all stats that grows over the battle up to this max."
+thresholds = PackedInt32Array(3, 6, 9, 12)
+tier_values = PackedFloat32Array(10, 15, 22, 30)
+secondary_values = PackedFloat32Array(0, 0, 0, 0)

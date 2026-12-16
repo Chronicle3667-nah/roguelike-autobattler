@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="LeaderData" format=3]
+
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_water_base_form.tres" id="1_5leu3"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_water_mf_form.tres" id="2_i0p5r"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_water_melee_form.tres" id="3_jyksm"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_water_ms_form.tres" id="4_kxbjv"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_water_rf_form.tres" id="5_m2v2i"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_water_ranged_form.tres" id="6_x38kh"]
+[ext_resource type="Resource" path="res://resources/leaders/forms/leader_water_rs_form.tres" id="7_4xnme"]
+[ext_resource type="Script" path="res://scripts/resources/leader_data.gd" id="8_er2ae"]
+
+[resource]
+script = ExtResource("8_er2ae")
+id = &"water"
+display_name = "Marina"
+element = 1
+monster_class = 1
+condition = 3
+first_evolution_goal = 500
+final_evolution_goal = 15000
+base_form = ExtResource("1_5leu3")
+melee_form = ExtResource("3_jyksm")
+ranged_form = ExtResource("6_x38kh")
+melee_fighter_form = ExtResource("2_i0p5r")
+melee_support_form = ExtResource("4_kxbjv")
+ranged_fighter_form = ExtResource("5_m2v2i")
+ranged_support_form = ExtResource("7_4xnme")

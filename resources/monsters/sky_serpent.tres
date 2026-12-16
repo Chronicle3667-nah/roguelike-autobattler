@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_tuqwh"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_ukxob"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_o0csa"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_k637q"]
+
+[sub_resource type="Resource" id="Resource_nhaph"]
+script = ExtResource("1_tuqwh")
+display_name = "Coil strike"
+
+[sub_resource type="Resource" id="Resource_bjm7l"]
+script = ExtResource("2_ukxob")
+display_name = "Storm Coil"
+description = "+15 Defense.
+In frontline: each melee hit gives +4% attack speed for the rest of the wave, up to +60%."
+base_stats = Dictionary[int, float]({
+1: 15.0
+})
+preferred_row = 1
+position_effect = 27
+position_value = 4.0
+
+[sub_resource type="Resource" id="Resource_xfnqi"]
+script = ExtResource("1_tuqwh")
+display_name = "Cyclone orb"
+projectile_color = Color(0.55, 0.9, 0.6, 1)
+
+[sub_resource type="Resource" id="Resource_jj4pw"]
+script = ExtResource("4_k637q")
+display_name = "Cyclone"
+description = "Creates a cyclone around itself for 3 s, dealing 120% Attack per second to nearby enemies."
+interval = 8.0
+target = 6
+radius = 70.0
+pulses = 3
+damage = 1.2
+
+[resource]
+script = ExtResource("3_o0csa")
+id = &"sky_serpent"
+display_name = "Sky Serpent"
+element = 2
+monster_class = 4
+rarity = 2
+summon_price = 6
+placeholder_shape = 4
+placeholder_color = Color(0.55, 0.9, 0.6, 1)
+max_hp = 1560.0
+attack = 104.0
+defense = 22.0
+attack_range = 120.0
+passive = SubResource("Resource_bjm7l")
+skill = SubResource("Resource_jj4pw")
+melee_attack = SubResource("Resource_nhaph")
+ranged_attack = SubResource("Resource_xfnqi")

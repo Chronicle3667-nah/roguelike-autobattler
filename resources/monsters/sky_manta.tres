@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_466fo"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_nhotf"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_q15bi"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_twwbx"]
+
+[sub_resource type="Resource" id="Resource_vjlv1"]
+script = ExtResource("1_466fo")
+display_name = "Tail sting"
+
+[sub_resource type="Resource" id="Resource_jx6bd"]
+script = ExtResource("2_nhotf")
+display_name = "Glide"
+description = "+30 Range.
+In backline: ranged attacks pierce and also hit 1 enemy behind the target for 70% damage."
+base_stats = Dictionary[int, float]({
+5: 30.0
+})
+preferred_row = 2
+position_effect = 35
+position_value = 70.0
+
+[sub_resource type="Resource" id="Resource_7hy7g"]
+script = ExtResource("1_466fo")
+display_name = "Air pulse"
+projectile_color = Color(0.55, 0.9, 0.6, 1)
+
+[sub_resource type="Resource" id="Resource_21qis"]
+script = ExtResource("4_twwbx")
+display_name = "Air Current"
+description = "Gives all allies +30% attack speed for 4 s."
+target = 16
+buff_stat = 4
+buff_value = 30.0
+buff_seconds = 4.0
+
+[resource]
+script = ExtResource("3_q15bi")
+id = &"sky_manta"
+display_name = "Sky Manta"
+element = 2
+monster_class = 1
+rarity = 1
+form = 2
+summon_price = 4
+placeholder_color = Color(0.55, 0.9, 0.6, 1)
+max_hp = 1080.0
+attack = 119.0
+speed = 55.0
+attack_speed = 1.1500000000000001
+passive = SubResource("Resource_jx6bd")
+skill = SubResource("Resource_21qis")
+melee_attack = SubResource("Resource_vjlv1")
+ranged_attack = SubResource("Resource_7hy7g")

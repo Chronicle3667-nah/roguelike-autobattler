@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_wgj22"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_3b4k0"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_x3fd4"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_yp51w"]
+
+[sub_resource type="Resource" id="Resource_omwu6"]
+script = ExtResource("1_wgj22")
+display_name = "Lightning fang"
+
+[sub_resource type="Resource" id="Resource_061h2"]
+script = ExtResource("2_3b4k0")
+display_name = "Storm Hunter"
+description = "+15% Attack and Speed.
+In frontline: melee hits call down lightning on the target for 40% Attack."
+base_stats = Dictionary[int, float]({
+0: 15.0,
+3: 15.0
+})
+preferred_row = 1
+position_effect = 16
+position_value = 40.0
+
+[sub_resource type="Resource" id="Resource_7bqi6"]
+script = ExtResource("1_wgj22")
+display_name = "Thunder roar"
+projectile_color = Color(0.96, 0.86, 0.25, 1)
+
+[sub_resource type="Resource" id="Resource_mkwq6"]
+script = ExtResource("4_yp51w")
+display_name = "Thunder Howl"
+description = "Howls, stunning all enemies in range for 1 s and dealing 160% Attack."
+target = 7
+damage = 1.6
+stun_seconds = 1.0
+
+[resource]
+script = ExtResource("3_x3fd4")
+id = &"thunder_fenrir"
+display_name = "Thunder Fenrir"
+element = 4
+rarity = 2
+summon_price = 6
+placeholder_shape = 1
+placeholder_color = Color(0.96, 0.86, 0.25, 1)
+max_hp = 1170.0
+attack = 130.0
+defense = 15.0
+speed = 75.0
+attack_speed = 1.0
+attack_range = 120.0
+passive = SubResource("Resource_061h2")
+skill = SubResource("Resource_mkwq6")
+melee_attack = SubResource("Resource_omwu6")
+ranged_attack = SubResource("Resource_7bqi6")

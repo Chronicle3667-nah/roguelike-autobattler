@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_16xg4"]
+[ext_resource type="Resource" path="res://resources/monsters/gale_swan.tres" id="2_565oi"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_0co0w"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_6yrtf"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_nv6ho"]
+
+[sub_resource type="Resource" id="Resource_pbxfp"]
+script = ExtResource("1_16xg4")
+display_name = "Wing beat"
+
+[sub_resource type="Resource" id="Resource_a0jmt"]
+script = ExtResource("3_0co0w")
+display_name = "Swan Song"
+description = "Allies within range gain +5% attack speed.
+In backline: its heals also cleanse slows from the target and heal +10%."
+base_effect = 5
+base_value = 5.0
+preferred_row = 2
+position_effect = 43
+position_value = 10.0
+
+[sub_resource type="Resource" id="Resource_0ph8v"]
+script = ExtResource("1_16xg4")
+display_name = "Wind feather"
+projectile_color = Color(0.55, 0.9, 0.6, 1)
+
+[sub_resource type="Resource" id="Resource_50hqq"]
+script = ExtResource("5_nv6ho")
+display_name = "Feather Veil"
+description = "Heals the 2 lowest-HP allies for 130% of its Attack."
+interval = 7.0
+target = 15
+count = 2
+heal_attack = 1.3
+
+[resource]
+script = ExtResource("4_6yrtf")
+id = &"breeze_cygnet"
+display_name = "Breeze Cygnet"
+element = 2
+monster_class = 2
+next_form = ExtResource("2_565oi")
+placeholder_shape = 2
+placeholder_color = Color(0.55, 0.9, 0.6, 1)
+attack = 32.0
+speed = 55.0
+attack_range = 150.0
+passive = SubResource("Resource_a0jmt")
+skill = SubResource("Resource_50hqq")
+melee_attack = SubResource("Resource_pbxfp")
+ranged_attack = SubResource("Resource_0ph8v")

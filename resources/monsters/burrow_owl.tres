@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_whf6u"]
+[ext_resource type="Resource" path="res://resources/monsters/granite_owl.tres" id="2_y4re3"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_no457"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_34qxw"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_r6pe7"]
+
+[sub_resource type="Resource" id="Resource_6vhwe"]
+script = ExtResource("1_whf6u")
+display_name = "Talon"
+
+[sub_resource type="Resource" id="Resource_ytbgc"]
+script = ExtResource("3_no457")
+display_name = "Stone Sight"
+description = "+20 Range.
+In backline: its skill also lowers enemy Defense by 8 for 3 s."
+base_stats = Dictionary[int, float]({
+5: 20.0
+})
+preferred_row = 2
+position_effect = 38
+position_value = 8.0
+
+[sub_resource type="Resource" id="Resource_3vkuo"]
+script = ExtResource("1_whf6u")
+display_name = "Stone pellet"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_cn2m4"]
+script = ExtResource("5_r6pe7")
+display_name = "Stone Hail"
+description = "Drops stones on an area for 195% Attack."
+interval = 5.0
+target = 5
+damage = 1.95
+
+[resource]
+script = ExtResource("4_34qxw")
+id = &"burrow_owl"
+display_name = "Burrow Owl"
+element = 3
+monster_class = 2
+form = 2
+next_form = ExtResource("2_y4re3")
+summon_price = 2
+placeholder_shape = 2
+placeholder_color = Color(0.62, 0.46, 0.26, 1)
+max_hp = 770.0
+attack = 86.0
+speed = 55.0
+attack_range = 160.0
+passive = SubResource("Resource_ytbgc")
+skill = SubResource("Resource_cn2m4")
+melee_attack = SubResource("Resource_6vhwe")
+ranged_attack = SubResource("Resource_3vkuo")

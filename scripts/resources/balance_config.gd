@@ -1,0 +1,161 @@
+class_name BalanceConfig
+extends Resource
+## Run-wide balancing numbers. Values marked "GDD" come from the design
+## document (most from its Balance page, confirmed 2026-12-15); the rest are
+## placeholder starting points for balancing.
+
+@export_group("Gold")
+## GDD.
+@export var starting_gold: int = 10
+## GDD: each run starts with the leader at this level for free.
+@export var starting_leader_level: int = 2
+## GDD: Gold per kill.
+@export var gold_per_kill: int = 1
+@export var gold_per_elite_kill: int = 3
+@export var gold_per_boss_kill: int = 6
+## GDD: extra Gold for clearing an elite wave.
+@export var elite_wave_bonus_gold: int = 5
+## GDD: Gold for each wave won (not on a draw or loss).
+@export var wave_win_gold: int = 2
+## GDD: cost of a Summoning Gate refresh or a wave reward reroll.
+@export var refresh_cost: int = 2
+## GDD: Gold to go from level N to N+1, index 0 = Lv 1 -> 2.
+## Income target (GDD): about 14 Gold per normal node in act 1, 25 in act 2,
+## 35 in act 3. Extra Gold should have sinks rather than lower income.
+@export var leader_level_costs: PackedInt32Array = PackedInt32Array([4, 8, 12, 16, 20, 24, 28, 32, 36])
+## GDD: shop evolve costs this many times the copy's price.
+@export var shop_evolve_price_multiplier: int = 2
+## GDD: shop gear prices by tier (index 0 = tier 1).
+@export var shop_gear_prices: PackedInt32Array = PackedInt32Array([3, 7, 12])
+## GDD: Special shop discount.
+@export var special_shop_discount: float = 0.25
+
+@export_group("Training")
+## GDD Training (Gold sink): +5% all stats per level, up to 3 levels per
+## monster, at these Gold costs.
+@export var training_costs: PackedInt32Array = PackedInt32Array([10, 15, 20])
+@export var training_percent: float = 5.0
+
+@export_group("Codex milestones")
+## GDD: seeing this many monsters gives the matching Essence once.
+@export var codex_seen_milestones: PackedInt32Array = PackedInt32Array([10, 25, 50])
+@export var codex_seen_rewards: PackedInt32Array = PackedInt32Array([5, 10, 20])
+
+@export_group("Gear sources")
+## GDD: chance each normal wave won also drops a random component.
+@export var wave_loot_chance: float = 0.15
+## GDD: chance each wave reward card is a component instead of a monster.
+@export var reward_component_chance: float = 0.2
+## Not in the GDD ("some enemies"): chance a normal enemy wears a gear piece
+## from act 2 (a component in act 2, a tier 2 piece in act 3).
+@export var geared_enemy_chance: float = 0.2
+## GDD: choices offered by gear picks (elite drop, boss chest, milestones, events).
+@export var gear_pick_choices: int = 3
+
+@export_group("Board")
+## GDD: field cap by leader level, index 0 = Lv 1.
+@export var field_cap_by_level: PackedInt32Array = PackedInt32Array([1, 2, 4, 5, 6, 8, 9, 10, 12, 12])
+## GDD.
+@export var bench_size: int = 8
+## GDD: max gear per monster.
+@export var gear_slots: int = 3
+## GDD: leader bonus while in the Lv 10 special slot.
+@export var special_slot_bonus_percent: float = 20.0
+
+@export_group("Lives")
+## GDD.
+@export var starting_lives: int = 3
+## GDD.
+@export var max_lives_cap: int = 6
+## GDD: Summoner Essence to continue at 0 lives (once per run).
+@export var continue_cost: int = 5
+## GDD: lives restored by continuing.
+@export var continue_lives: int = 3
+
+@export_group("Enemies")
+## GDD: enemy Attack and HP grow by this fraction per node of campaign depth.
+@export var enemy_scaling_per_depth: float = 0.04
+## GDD: enemy count range of normal waves per act (min, max).
+@export var enemy_count_by_act: Array[Vector2i] = [Vector2i(2, 4), Vector2i(4, 7), Vector2i(6, 10)]
+## GDD: leader level a player is expected to have at each act boss.
+## Enemy counts never exceed the field cap of that expected level.
+@export var expected_leader_level_by_act: PackedInt32Array = PackedInt32Array([5, 8, 10])
+## GDD: act 1 waves have at least this many enemies in row 1, and from row 3.
+@export var act_1_min_enemies_row_1: int = 2
+@export var act_1_min_enemies_from_row_3: int = 3
+## GDD: act 1 enemy stat multiplier, from this row (0-based) on. Earlier act 1
+## rows use normal stats and only Form 1 Common enemies.
+@export var act_1_enemy_stat_multiplier: float = 1.3
+@export var act_1_hard_from_row: int = 2
+## GDD: enemy evolution chance = (depth - start) x per_depth, up to max.
+@export var enemy_evolve_start_depth: int = 4
+@export var enemy_evolve_per_depth: float = 0.05
+@export var enemy_evolve_max: float = 0.5
+## GDD: enemy rarity bonus per node of depth, up to the max.
+@export var enemy_rarity_per_depth: float = 0.01
+@export var enemy_rarity_max: float = 0.15
+## GDD: Elite / act boss / final boss stat multipliers.
+@export var elite_stat_multiplier: float = 1.6
+@export var boss_stat_multiplier: float = 2.5
+@export var final_boss_stat_multiplier: float = 3.5
+
+@export_group("Battle")
+## GDD: wave time limit in acts 1 and 2, and in act 3.
+@export var wave_time_limit: float = 75.0
+@export var final_act_wave_time_limit: float = 90.0
+## Seconds for Draconic's all-stats bonus to ramp up to its tier maximum.
+@export var draconic_ramp_seconds: float = 20.0
+## Stats of Beast swarm summons relative to the original.
+@export var beast_summon_stat_ratio: float = 0.4
+## Leader ultimate bar: seconds to fill passively, and bonus per hit dealt / taken.
+## (GDD: under review.)
+@export var ultimate_fill_seconds: float = 30.0
+@export var ultimate_fill_per_hit: float = 0.01
+## GDD: default burn (percent of Attack per second) for skills that burn without a number.
+@export var skill_burn_percent: float = 10.0
+## GDD: default knockback in pixels (60 px is used for whole-field pushes).
+@export var knockback_distance: float = 40.0
+## GDD: seconds of stun immunity after a stun ends.
+@export var stun_immunity_seconds: float = 1.5
+## GDD soft caps: Defense above this counts half.
+@export var defense_soft_cap: float = 60.0
+## GDD soft caps: attack speed (attacks per second) above this counts half.
+@export var attack_speed_soft_cap: float = 2.5
+
+@export_group("Campaign")
+## GDD: 3 acts per run.
+@export var acts_per_run: int = 3
+## GDD: rows of regular nodes before the boss row.
+@export var rows_per_act: int = 7
+@export var map_columns: int = 4
+@export var map_paths: int = 4
+
+@export_group("Summoner Essence")
+## GDD.
+@export var essence_per_node: int = 1
+## GDD.
+@export var essence_per_act: int = 10
+
+@export_group("Hub")
+## GDD: Summoner Essence to unlock hub areas, in unlock order.
+@export var area_unlock_costs: PackedInt32Array = PackedInt32Array([5, 8, 12, 15])
+## GDD: Library "Extra life" perk: cost of each level (max lives up to 6).
+@export var extra_life_perk_costs: PackedInt32Array = PackedInt32Array([5, 8, 12])
+## GDD: Library "Forge capacity" perk: cost of each +1 Blacksmith capacity level.
+@export var forge_perk_costs: PackedInt32Array = PackedInt32Array([4, 6, 8])
+## GDD: Library "Research capacity" perk: cost of each +1 Research Center capacity level.
+@export var research_perk_costs: PackedInt32Array = PackedInt32Array([4, 6, 8])
+## GDD: Library "Free first refresh per node" perk (one level).
+@export var free_refresh_perk_costs: PackedInt32Array = PackedInt32Array([10])
+## GDD: Library "Fair price" perk (shop prices -10%, one level).
+@export var fair_price_perk_costs: PackedInt32Array = PackedInt32Array([12])
+@export var fair_price_discount: float = 0.1
+## GDD: Library "Essence bonus" perk (+20% Summoner Essence, one level).
+@export var essence_bonus_perk_costs: PackedInt32Array = PackedInt32Array([15])
+@export var essence_bonus_percent: float = 20.0
+## GDD: Blacksmith starting capacity.
+@export var base_blacksmith_capacity: int = 3
+## GDD: Research Center starting capacity.
+@export var base_research_capacity: int = 3
+## GDD: Research Center capacity cost per monster by rarity (Common, Rare, Mythical).
+@export var research_cost_by_rarity: PackedInt32Array = PackedInt32Array([1, 2, 3])

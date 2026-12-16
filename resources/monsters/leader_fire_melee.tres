@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_qieul"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_bqp7q"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_3j1t0"]
+[ext_resource type="Texture2D" path="res://Sprites/Units/fire_beast_evo2/sprite.png" id="4_nbdmm"]
+
+[sub_resource type="Resource" id="Resource_6euql"]
+script = ExtResource("1_qieul")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_xkbp6"]
+script = ExtResource("1_qieul")
+display_name = "Bolt"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_si3co"]
+script = ExtResource("3_3j1t0")
+display_name = "Blazing Claw"
+description = "220% Attack and burns for 3 s."
+interval = 8.0
+damage = 2.2
+burn_seconds = 3.0
+
+[resource]
+script = ExtResource("2_bqp7q")
+id = &"leader_fire_melee"
+display_name = "Ignis Lion"
+rarity = 2
+form = 2
+summon_price = 0
+summonable = false
+sprite = ExtResource("4_nbdmm")
+placeholder_shape = 1
+placeholder_color = Color(0.94, 0.52, 0.4, 1)
+max_hp = 1730.0
+attack = 115.0
+defense = 17.0
+attack_speed = 0.8500000000000001
+attack_range = 120.0
+skill = SubResource("Resource_si3co")
+melee_attack = SubResource("Resource_6euql")
+ranged_attack = SubResource("Resource_xkbp6")

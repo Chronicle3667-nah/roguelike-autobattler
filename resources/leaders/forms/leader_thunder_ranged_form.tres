@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_thunder_ranged.tres" id="1_6f3c6"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_70m57"]
+
+[resource]
+script = ExtResource("2_70m57")
+monster = ExtResource("1_6f3c6")
+team_bonus_name = "Thunder Wyvern"
+team_bonus_description = "Thunder chains hit +1 target."
+team_effect = 16
+team_effect_value = 1.0

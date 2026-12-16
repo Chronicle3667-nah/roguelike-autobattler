@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balance Suggestions</title>
+<style>
+:root{
+  --bg:#f7f7f5; --panel:#fff; --text:#1d1f24; --muted:#636874; --line:#e2e3e0;
+  --accent:#5b4bdb; --accent-soft:#ecebff; --ok:#1f7a4d; --ok-soft:#e3f4ea; --bad:#b3261e; --bad-soft:#fbe7e5;
+  --fire:#d9482b; --water:#2c78d4; --wind:#1f9e78; --earth:#9a6a33; --thunder:#b38f00;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#15161a; --panel:#1d1f24; --text:#e7e8ea; --muted:#9a9fab; --line:#2e3038;
+    --accent:#9d92ff; --accent-soft:#2a2750; --ok:#6fd19f; --ok-soft:#183326; --bad:#ff8a80; --bad-soft:#3a1d1b;
+    --fire:#ff7a5c; --water:#6aa8ff; --wind:#4fd1a8; --earth:#d19a5c; --thunder:#f0cc3a;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:700}
+header .sub{color:var(--muted);font-size:13px}
+.counts{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.pill{padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.pill.ok{color:var(--ok);background:var(--ok-soft);border-color:transparent}
+.pill.bad{color:var(--bad);background:var(--bad-soft);border-color:transparent}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.layout{display:grid;grid-template-columns:180px 1fr;min-height:calc(100vh - 54px)}
+aside{border-right:1px solid var(--line);background:var(--panel);padding:14px 10px;position:sticky;top:54px;height:calc(100vh - 54px);overflow:auto}
+.flabel{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin:4px 8px 8px}
+.efilter{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;margin-bottom:2px}
+.efilter:hover{background:var(--bg)}
+.efilter.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.efilter .n{margin-left:auto;color:var(--muted);font-size:12px;font-weight:400}
+main{padding:14px 16px 60px;min-width:0}
+.cbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13.5px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .n{opacity:.7;font-size:12px;margin-left:4px}
+.sbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px;font-size:13px;color:var(--muted)}
+.sbar .chip{font-size:12.5px;padding:3px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left;display:flex;gap:10px;align-items:center;position:relative}
+.card:hover{border-color:var(--accent)}
+.card .nm{font-weight:600;line-height:1.25}
+.card .meta{font-size:12px;color:var(--muted)}
+.card .st{position:absolute;top:8px;right:8px;font-size:11px;font-weight:700}
+.card.confirmed{border-color:var(--ok)} .card.scratched{opacity:.55}
+.st.ok{color:var(--ok)} .st.bad{color:var(--bad)}
+.art{width:48px;height:48px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.art img{width:100%;height:100%;image-rendering:pixelated}
+.art .ph{font-weight:800;font-size:15px;color:#fff;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;font-weight:600;border:1px solid var(--line);margin:0 4px 4px 0}
+.tag.el{color:#fff;border-color:transparent}
+.empty{color:var(--muted);padding:30px;text-align:center}
+/* detail */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20}
+.overlay.open{display:block}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:min(720px,100%);background:var(--bg);overflow:auto;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+.dhead{display:flex;gap:14px;align-items:flex-start;padding:16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.dhead .art{width:72px;height:72px}
+.dhead h2{margin:0 0 4px;font-size:19px}
+.close{margin-left:auto;border:0;background:none;font-size:22px;line-height:1;padding:4px 8px;color:var(--muted)}
+.dbody{padding:16px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 8px}
+.chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.node{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;display:flex;align-items:center;gap:8px;font-size:13px;text-align:left}
+.node .art{width:32px;height:32px}
+.node.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.node small{display:block;color:var(--muted);font-size:11px}
+.arr{color:var(--muted)}
+.tree{display:grid;grid-template-columns:auto 20px auto 20px auto;gap:6px 0;align-items:center}
+.tree .col{display:flex;flex-direction:column;gap:6px}
+.tree .branch{display:flex;flex-direction:column;gap:6px;padding:4px 0}
+.ttree{display:flex;flex-direction:column;gap:10px}
+.trow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.finals{display:flex;flex-direction:column;gap:6px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13.5px}
+td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{width:34%;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td,tr:last-child th{border-bottom:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.stat b{display:block;font-size:16px}
+.stat span{font-size:11.5px;color:var(--muted)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.box .t{font-weight:600}
+.pos{margin-top:4px;padding-left:10px;border-left:3px solid var(--accent);color:var(--text)}
+.spec{font-size:11px;font-weight:700;color:var(--accent);margin-left:6px}
+.decide{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.decide .btn.ok{border-color:var(--ok);color:var(--ok)} .decide .btn.ok.sel{background:var(--ok);color:#fff}
+.decide .btn.bad{border-color:var(--bad);color:var(--bad)} .decide .btn.bad.sel{background:var(--bad);color:#fff}
+textarea{width:100%;min-height:60px;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;padding:8px}
+.note{font-size:12.5px;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);width:min(560px,92vw)}
+dialog textarea{min-height:240px;font:12.5px ui-monospace,Consolas,monospace}
+@media (max-width:700px){
+  .layout{grid-template-columns:1fr}
+  aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px}
+  aside .flabel{display:none}
+  .efilter{width:auto;white-space:nowrap}
+  .efilter .n{margin-left:4px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  header .sub{display:none}
+}
+
+.list{display:flex;flex-direction:column;gap:10px;max-width:900px}
+.sg{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.sg.confirmed{border-color:var(--ok)} .sg.scratched{opacity:.6}
+.sg .hd{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.sg .tt{font-weight:650;font-size:15px}
+.sg .cat{font-size:12px;color:var(--muted)}
+.cmp{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:8px 0;font-size:13.5px}
+.cmp .k{color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.cmp .sug{font-weight:600}
+.why{font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
+.sg .decide{margin-top:10px}
+.sg textarea{min-height:44px}
+.tag.src-GDD{color:var(--ok);border-color:var(--ok)} .tag.src-Build{color:var(--thunder);border-color:var(--thunder)} .tag.src-New{color:var(--accent);border-color:var(--accent)}
+.banner{max-width:900px;background:var(--accent-soft);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13.5px}
+@media (max-width:700px){.cmp{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Balance Suggestions</h1><span class="sub">Scaling, Gold, prices, leader, stats, skills, map and hub · confirm or scratch each one</span>
+  <div class="counts"><span class="pill ok" id="cOk"></span><span class="pill bad" id="cBad"></span><span class="pill" id="cPend"></span><button class="btn" id="copyBtn">Copy decisions</button></div>
+</header>
+<div class="layout">
+  <aside id="cBar"></aside>
+  <main>
+    <div class="banner"><b>Bot run 3 (15 runs, 3 per leader, with round 3 changes):</b> 6 runs won. The first-battle fix worked: no run died on node 1 (9 did in bot run 2). The final boss is now the wall: 5 of the 11 runs that reached it lost there.
+<table style="margin-top:8px;font-size:12.5px"><tr><th style="width:auto">Leader</th><th style="width:auto">Wins</th><th style="width:auto">Lv 3 goal met (target ~node 2)</th><th style="width:auto">Lv 7 goal met (target: act 2 boss)</th></tr>
+<tr><td>Ignis (15 / 50 kills)</td><td>1 / 3</td><td>act 1 node 3–4</td><td>act 1 row 6 – act 2 row 1 · too early</td></tr>
+<tr><td>Aero (150 / 2,000 attacks)</td><td>2 / 3</td><td>act 1 node 3–5</td><td>act 3 row 1–2 · slightly late</td></tr>
+<tr><td>Terra (1,500 / 50,000 absorbed)</td><td>1 / 3</td><td>act 1 node 2–4</td><td>act 2 row 5 – act 3 row 1 · on target</td></tr>
+<tr><td>Marina (500 / 2,000 healed)</td><td>1 / 3</td><td>act 1 node 2–3</td><td>act 1 row 3 – act 2 row 2 · too early</td></tr>
+<tr><td>Raiden (4,000 / 80,000 damage)</td><td>1 / 3</td><td>act 1 node 2</td><td>act 2 row 1–3 · too early</td></tr></table>
+<p style="margin:8px 0 0">Leader level at the bosses: Lv 4–8 (act 1, target 5), Lv 9–10 (act 2, target 8). Unspent Gold at the final boss: 125–291. Earlier rounds are under the Round filter.</p></div>
+    <div class="sbar" id="sBar"></div>
+    <div class="list" id="list"></div>
+  </main>
+</div>
+<dialog id="dlg"><p style="margin-top:0"><b>Decisions</b> <span class="note">(copied to clipboard if allowed; otherwise copy from here)</span></p><textarea id="dlgText" readonly></textarea><p style="text-align:right;margin-bottom:0"><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></p></dialog>
+<script>const CATS=['Bot run 3 findings','Bot run 2 findings','Bot run 1 findings','Enemy scaling','Gold income','Gold prices','Leader','Monster stats','Skills & combat','Campaign map','Summoner Essence & hub','Telemetry'];
+/* src: GDD = number in the GDD, Build = picked by the game build (not in GDD), New = missing so far */
+const S=[
+ // ---------- ROUND 4: from bot run 3 (2026-12-16, 15 runs, all 5 leaders) ----------
+ {id:'r4_ignis',r:4,cat:'Bot run 3 findings',title:'Ignis evolution conditions',src:'GDD',
+  cur:'Defeat 15 / 50 enemies. Bot: 15 by node 3 to 4 of act 1, 50 by act 1 row 6 to act 2 row 1; about 130 to 180 kills by the act 2 boss.',
+  sug:'Defeat 15 / 150 enemies.',
+  why:'Lv 3 timing is right. Lv 7 is met about a full act too early.'},
+ {id:'r4_marina',r:4,cat:'Bot run 3 findings',title:'Marina evolution conditions',src:'GDD',
+  cur:'Heal 500 / 2,000 HP. Bot: 500 by node 2 to 3 (one run only in act 2, with no healers early), 2,000 by act 1 row 3 to act 2 row 2; 12,000 to 33,000 healed by the act 2 boss.',
+  sug:'Heal 500 / 15,000 HP.',
+  why:'Lv 3 is on target. 15,000 lands Lv 7 around the act 2 boss for a team with some healing.'},
+ {id:'r4_raiden',r:4,cat:'Bot run 3 findings',title:'Raiden evolution conditions',src:'GDD',
+  cur:'Deal 4,000 / 80,000 damage. Bot: 4,000 by node 2, 80,000 by act 2 row 1 to 3; 185,000 to 194,000 by the act 2 boss.',
+  sug:'Deal 4,000 / 180,000 damage.',
+  why:'Lv 3 is on target. Damage grows fast in act 2, so the Lv 7 goal needs to more than double.'},
+ {id:'r4_aero',r:4,cat:'Bot run 3 findings',title:'Aero evolution conditions',src:'GDD',
+  cur:'Land 150 / 2,000 attacks. Bot: 150 by node 3 to 5, 2,000 by act 3 row 1 to 2; 1,450 to 1,970 by the act 2 boss.',
+  sug:'Land 150 / 1,600 attacks.',
+  why:'Lv 7 currently arrives 1 to 2 nodes after the act 2 boss; 1,600 puts it right at the boss.'},
+ {id:'r4_terra',r:4,cat:'Bot run 3 findings',title:'Terra evolution conditions',src:'GDD',
+  cur:'Absorb 1,500 / 50,000 damage. Bot: 1,500 by node 2 to 4, 50,000 by act 2 row 5 to act 3 row 1; 48,000 to 91,000 by the act 2 boss.',
+  sug:'Keep 1,500 / 50,000.',
+  why:'Both goals land on target.'},
+ {id:'r4_lv',r:4,cat:'Bot run 3 findings',title:'Pricier top leader levels',src:'GDD',
+  cur:'4, 8, 12, 16, 20, 24, 28, 32, 36 (180). Bot: Lv 4 to 8 at the act 1 boss (target 5), Lv 9 to 10 at the act 2 boss (target 8).',
+  sug:'4, 8, 12, 16, 20, 24, 32, 40, 48 (204). Only Lv 8, 9 and 10 cost more.',
+  why:'The early curve is close to target, so leave it. The late levels come about 1 to 2 levels too early.'},
+ {id:'r4_sink',r:4,cat:'Bot run 3 findings',title:'Late Gold sink: Training',src:'New',
+  cur:'After Lv 10 the team stops growing: team power at the final boss is 4,200 to 5,700 against 5,500 to 9,000, and the bot still holds 125 to 291 unspent Gold there.',
+  sug:'Shops and the Preparation phase offer Training: pay 10 Gold to give one monster +5% all stats for the run, up to 3 times per monster (10 / 15 / 20 Gold).',
+  why:'Turns late Gold into power instead of a pile, which fits the snowball you want. The final boss is where 5 of 11 runs that reached it died.'},
+ {id:'r4_final',r:4,cat:'Bot run 3 findings',title:'Keep the final boss as is',src:'GDD',
+  cur:'6 of 15 runs won. The first-battle fix worked: no run died on node 1 (bot run 2: 9). 5 of the 11 runs that reached the final boss lost there.',
+  sug:'No change to the final boss. Re-check the win rate after Training and the condition changes.',
+  why:'About 40% for a simple bot leaves room for a skilled player to win more often, which suits a roguelike.'},
+ // ---------- ROUND 3: from bot run 2 (2026-12-16, 15 runs, all 5 leaders) ----------
+ {id:'r3_opener',r:3,cat:'Bot run 2 findings',title:'Make the very first battle winnable',src:'GDD',
+  cur:'Act 1 enemies ×1.3 and at least 2 per wave. Bot: 9 of 15 runs lost every life on the first battle (Ignis 2/3, Raiden 3/3, Marina 2/3, Aero 1/3, Terra 1/3), and the last Ignis and Marina runs died by node 3. Team power about 280–360 against 360–540, with field cap 2 against 2 enemies.',
+  sug:'Rows 1 and 2 of act 1: no ×1.3, and enemies are Form 1 Commons only. The ×1.3 starts from row 3. The run starts with the leader at Lv 2 (field cap 2) for free, so the 10 starting Gold all goes on monsters.',
+  why:'Opening at Lv 1 means buying Lv 2 out of the 10 starting Gold, leaving about 6 for monsters, so the first fight is lost before it starts. Every Terra and Aero run that survived node 1 reached act 3.'},
+ {id:'r3_terra',r:3,cat:'Bot run 2 findings',title:'Terra evolution conditions',src:'GDD',
+  cur:'Absorb 500 / 2,000 damage. Bot (2 full runs): 500 by node 1 to 2, 2,000 by node 3 to 4; about 60,000 to 87,000 by the act 2 boss.',
+  sug:'Absorb 1,500 / 50,000 damage.',
+  why:'Puts Lv 3 around node 2 and Lv 7 around the act 2 boss, which is the target. Today the level, not the condition, decides when Terra evolves.'},
+ {id:'r3_aero',r:3,cat:'Bot run 2 findings',title:'Aero evolution conditions',src:'GDD',
+  cur:'Land 150 / 500 attacks. Bot (2 full runs): 150 by node 3 to 4, 500 by the start of act 2; about 2,150 by the act 2 boss.',
+  sug:'Land 150 / 2,000 attacks.',
+  why:'Lv 3 timing is already close to node 2. Lv 7 is met about 8 nodes early.'},
+ {id:'r3_raiden',r:3,cat:'Bot run 2 findings',title:'Raiden evolution conditions',src:'GDD',
+  cur:'Deal 3,000 / 12,000 damage. Bot run 1 (2 runs): 3,000 by node 1 to 2, 12,000 by node 4 to 5; about 100,000 by the act 2 boss. Bot run 2: all 3 Raiden runs died on the first battle, so no new data.',
+  sug:'Deal 4,000 / 80,000 damage. Re-check after the first-battle fix.',
+  why:'Same pattern as Terra and Aero: Lv 7 is met far too early.'},
+ {id:'r3_nodata',r:3,cat:'Bot run 2 findings',title:'Ignis and Marina conditions: wait for data',src:'GDD',
+  cur:'Ignis 15 / 50 kills, Marina heal 500 / 2,000 HP. Bot run 2: every Ignis and Marina run died by node 3.',
+  sug:'No change yet. Expect the same fix as the others (Lv 7 goal raised a lot) once there is data.',
+  why:'Without a single full run there is nothing to tune from.'},
+ {id:'r3_late',r:3,cat:'Bot run 2 findings',title:'Keep late enemy growth',src:'GDD',
+  cur:'Of the 4 runs that got past the opening nodes: Terra won twice, Aero died in act 3 twice (row 3 and the final boss). Final boss enemy power 6,000 to 7,800 against team power 5,300 to 5,500.',
+  sug:'No change. The final boss is a close fight, which is right for the last node.',
+  why:'Winning 2 of 4 healthy runs is a fair difficulty for a roguelike while the bot still plays simply.'},
+ {id:'r3_bot',r:3,cat:'Bot run 2 findings',title:'Bot still hoards Gold late',src:'New',
+  cur:'After Lv 10, the bot spends 0 Gold in battle nodes and ends act 3 with 100 to 316 Gold. It only spends in shops (bulk evolves of 9 to 21 at once).',
+  sug:'Bot: refresh the Summoning Gate during Preparation while it has more than 20 Gold, and buy copies toward evolutions. Then re-check Gold targets.',
+  why:'A player would spend this Gold, so team power after Lv 10 is too low in the logs, which makes late enemies look stronger than they are.'},
+ // ---------- ROUND 2: from bot run 1 (2026-12-15) ----------
+ {id:'r2_lvcost',r:2,cat:'Bot run 1 findings',title:'Leader levels cost much more',src:'GDD',
+  cur:'2, 3, 4, 5, 6, 8, 10, 12, 14 (64 Gold). Bot: Lv 5 by node 2, Lv 10 by the act 1 boss (target: Lv 4 by end of act 1, Lv 7 by end of act 2).',
+  sug:'4, 8, 12, 16, 20, 24, 28, 32, 36 (180 Gold). With act 1 income of about 110 Gold, that is about Lv 5 by the act 1 boss and Lv 8 by the act 2 boss.',
+  why:'Hitting Lv 10 in act 1 also maxes the field cap (12), so the team stops growing and the rest of the run has nothing to aim for.'},
+ {id:'r2_income',r:2,cat:'Bot run 1 findings',title:'Match the Gold targets to real income',src:'GDD',
+  cur:'Target 12 / 18 / 24 Gold per battle node. Bot earned 9 to 19 in act 1, 21 to 33 in act 2, 35 to 41 in act 3, and ended with up to 249 unspent Gold.',
+  sug:'Keep the income (snowballing is wanted) and set the targets to 14 / 25 / 35. Add Gold sinks instead: the higher leader costs above, and the shop evolve and refresh being worth using.',
+  why:'Lowering income would make lucky runs feel worse. Giving Gold more to buy keeps the snowball while stopping a pile-up.'},
+ {id:'r2_act1',r:2,cat:'Bot run 1 findings',title:'Tougher act 1 openers',src:'GDD',
+  cur:'Act 1: 2 to 4 enemies. Bot: 1 to 2 enemies in rows 1 to 3; team power 500 to 1,100 against enemy power 120 to 450 (about 3× weaker).',
+  sug:'Act 1 waves have at least 2 enemies in row 1 and 3 from row 3. Act 1 enemies get ×1.3 stats.',
+  why:'The first nodes are where players learn the game, but right now they need no thought at all.'},
+ {id:'r2_bot',r:2,cat:'Bot run 1 findings',title:'Make the test bot play more like a player',src:'New',
+  cur:'The bot ran Raiden twice and Terra once, and spent almost no Gold after Lv 10 (0 to 4 per node in acts 2 and 3).',
+  sug:'Rotate through all 5 leaders, 3 runs each. After max level, spend Gold on refreshes, shop evolves and gear. Also log evolutions made and lives lost per node.',
+  why:'With one strategy and two leaders, the numbers above are only a first read. Fire, Wind and Water have no data yet.'},
+ {id:'r2_rest',r:2,cat:'Bot run 1 findings',title:'Rest node before bosses',src:'New',
+  cur:'The node mix says the row before the boss offers a shop or rest, but rest is not designed yet, so the build uses only shops there.',
+  sug:'Rest node: restore 1 life, or heal nothing and upgrade one gear piece a tier (from the event ideas). Use it in half of the pre-boss slots.',
+  why:'Both act 3 losses drained all lives. A rest choice before a boss gives players a way to recover.'},
+ // ---------- Enemy scaling ----------
+ {id:'e_stat',cat:'Enemy scaling',title:'Slower enemy stat growth',src:'Build',
+  cur:'Enemy Attack and HP +7% per node of depth (about ×2.4 by the final boss).',
+  sug:'+4% per node (about ×1.8 by the final boss).',
+  why:'Enemies also get more numerous, more evolved and rarer as depth grows, so a big stat multiplier on top compounds. This is the most likely cause of the test bot losing in act 2.'},
+ {id:'e_count',cat:'Enemy scaling',title:'Enemy count follows the field cap',src:'Build',
+  cur:'1 + depth ÷ 2 + wave index, up to 10 (6 or more enemies by the middle of act 2).',
+  sug:'Act 1: 2 to 4 enemies. Act 2: 4 to 7. Act 3: 6 to 10. Normal waves stay at or below the field cap a player would have at that point (leader about Lv 4 by the end of act 1, Lv 7 by the end of act 2).',
+  why:'If the enemy outnumbers the player\'s field cap, no build can win. Tying count to the expected cap keeps fights fair while stats do the rest.'},
+ {id:'e_evo',cat:'Enemy scaling',title:'Enemy evolution chance',src:'Build',
+  cur:'(depth − 2) × 6%, up to 70%.',
+  sug:'(depth − 4) × 5%, up to 50%. Form 3 enemies only from act 2.',
+  why:'Each form is ×1.8 stats, so an early Form 3 enemy is like ×3.2 on one unit. Pushing it back matches the new lower reward odds for evolved forms.'},
+ {id:'e_rar',cat:'Enemy scaling',title:'Enemy rarity bonus',src:'Build',
+  cur:'+1.5% Rare/Mythical chance per node, up to +25%.',
+  sug:'+1% per node, up to +15%. No Mythical enemies in act 1 normal waves.',
+  why:'A Mythical is ×3.0 stats at Form 1. Meeting one in act 1 feels unfair now that the player only gets them 3% of the time.'},
+ {id:'e_elite',cat:'Enemy scaling',title:'Elite and boss multipliers',src:'Build',
+  cur:'Elite ×1.8, boss ×3.0 (on top of depth scaling).',
+  sug:'Elite ×1.6, act boss ×2.5, final boss ×3.5.',
+  why:'Elites are already a final-form Rare or Mythical. A lower elite multiplier and a stronger final boss give a smoother curve with a real final test.'},
+ {id:'e_time',cat:'Enemy scaling',title:'Wave time limit',src:'GDD',
+  cur:'60 to 90 s (build uses 75 s).',
+  sug:'Keep 75 s in acts 1 and 2; 90 s in act 3.',
+  why:'Act 3 fights have more and tankier enemies, so a fixed 75 s would cause more draws there.'},
+ // ---------- Gold income ----------
+ {id:'g_start',cat:'Gold income',title:'Starting Gold',src:'Build',
+  cur:'10 Gold.', sug:'Keep 10 Gold.', why:'Enough for 2 to 3 Commons and a refresh before the first fight.'},
+ {id:'g_kill',cat:'Gold income',title:'Gold per kill',src:'Build',
+  cur:'Normal 1, elite 3, boss 6; +5 for clearing an elite wave.',
+  sug:'Keep, and add +2 Gold for every wave won (not on a draw or loss).',
+  why:'With fewer enemies early (see enemy count), kill Gold alone drops. A wave-win bonus keeps income steady and rewards winning over stalling.'},
+ {id:'g_node',cat:'Gold income',title:'Expected Gold per battle node',src:'New',
+  cur:'Not defined.',
+  sug:'Aim for about 12 Gold per normal node in act 1, 18 in act 2, 24 in act 3.',
+  why:'A target makes every other price easy to judge: e.g. 1 leader level plus 2 to 3 summons per node.'},
+ // ---------- Gold prices ----------
+ {id:'p_refresh',cat:'Gold prices',title:'Refresh and reward reroll cost',src:'GDD',
+  cur:'3 Gold for both.',
+  sug:'2 Gold for both.',
+  why:'At 3 Gold a refresh costs as much as a Rare, so players rarely refresh. A cheaper refresh makes hunting for the third copy (to evolve) a real choice, which helps with evolving feeling useless.'},
+ {id:'p_mon',cat:'Gold prices',title:'Monster prices',src:'GDD',
+  cur:'Common 1 / 2 / 3, Rare 3 / 4, Mythical 5.',
+  sug:'Keep Common and Rare. Mythical 6.',
+  why:'A Mythical at Form 1 is about as strong as a Common at Form 3 (price 3), plus a stronger passive. 6 keeps it special.'},
+ {id:'p_gear',cat:'Gold prices',title:'Gear prices in shops',src:'Build',
+  cur:'Tier 1 3 Gold, tier 2 6, tier 3 9 (shops sell tier 1; special shop tier 2).',
+  sug:'Tier 1 3, tier 2 7, tier 3 12. Special shop: 25% off and may also offer tier 3.',
+  why:'Buying a finished piece saves a gear slot\'s worth of combining, so it should cost a bit more than its parts.'},
+ {id:'p_mut',cat:'Gold prices',title:'Mutation cost',src:'GDD',
+  cur:'10 Gold per use, max 2 per shop.', sug:'Keep 10 Gold.', why:'It also costs 2 monsters, so it is already expensive. Revisit once the test bot uses it.'},
+ {id:'p_evolve',cat:'Gold prices',title:'Shop evolve cost',src:'GDD',
+  cur:'3 × copy price (e.g. 9 Gold for Common Form 2 → 3).',
+  sug:'2 × copy price.',
+  why:'Shop evolve is meant to help evolving feel worth it. At 3× it is never cheaper than buying 3 copies, so players skip it.'},
+ // ---------- Leader ----------
+ {id:'l_cost',cat:'Leader',title:'Leader level costs',src:'Build',
+  cur:'Lv 2→10: 3, 4, 5, 6, 8, 10, 12, 14, 16 (78 Gold total).',
+  sug:'2, 3, 4, 5, 6, 8, 10, 12, 14 (64 Gold total).',
+  why:'Field cap comes only from leader levels. Cheaper early levels let players reach Lv 3 (first evolution, field cap 4) by the second node.'},
+ {id:'l_cond',cat:'Leader',title:'Leader evolution conditions',src:'GDD',
+  cur:'Fire 15 / 50 kills, Wind 150 / 500 attacks, Earth 500 / 2,000 absorbed, Water 500 / 2,000 healed, Thunder 3,000 / 12,000 damage.',
+  sug:'Keep for now, then tune so every leader meets its Lv 3 condition around node 2 and its Lv 7 condition around the act 2 boss, using the test bot\'s numbers (see Telemetry).',
+  why:'The 5 conditions count very different things, so they can only be evened out with real numbers from play.'},
+ {id:'l_ult',cat:'Leader',title:'Ultimate bar',src:'Build',
+  cur:'Fills in 30 s on its own, +1% per hit dealt or taken.',
+  sug:'Fills in 40 s on its own, +1% per hit.',
+  why:'With hits it currently fills in about 15 to 20 s, so 3 or more ultimates per wave. 40 s gives about 1 to 2 per wave, which keeps it a big moment.'},
+ {id:'l_slot',cat:'Leader',title:'Lv 10 special slot bonus',src:'GDD',
+  cur:'+20% all stats.', sug:'Keep +20%.', why:'Fits a reward for reaching max level.'},
+ // ---------- Monster stats ----------
+ {id:'m_form',cat:'Monster stats',title:'Stat growth per form',src:'New',
+  cur:'Roster page uses ×1.8 per form (Form 3 = ×3.24 of Form 1).',
+  sug:'Keep ×1.8 per form.',
+  why:'Matches TFT\'s star-up feel: 3 copies for about 1.8× power is a clear reward, which helps evolving feel worth it.'},
+ {id:'m_rar',cat:'Monster stats',title:'Rarity stat multipliers',src:'New',
+  cur:'Roster page uses Common ×1.0, Rare ×1.4, Mythical ×3.0, Leader ×1.6.',
+  sug:'Common ×1.0, Rare ×1.5, Mythical ×2.6, Leader ×1.6.',
+  why:'At ×3.0 a Mythical is stronger than a Common Form 3 (×3.24 needs 9 copies). At ×2.6 the fully evolved Common stays competitive, and the Mythical still wins on its passive.'},
+ {id:'m_def',cat:'Monster stats',title:'Defense cap',src:'New',
+  cur:'No cap (Defense is a damage reduction %).',
+  sug:'Cap Defense at 75%.',
+  why:'Reptilian synergy (+20), Hide gear (+8 each) and Defense passives can stack past 100%, which would make a monster unkillable.'},
+ {id:'m_as',cat:'Monster stats',title:'Attack speed cap',src:'New',
+  cur:'No cap.', sug:'Cap at 3.0 attacks per second.', why:'Wind synergy, Feathers and Berserker Fang stack fast; a cap keeps animations readable and fights fair.'},
+ // ---------- Skills & combat ----------
+ {id:'s_interval',cat:'Skills & combat',title:'Skill bar time',src:'Build',
+  cur:'Every skill fills in 6 s.',
+  sug:'By role: striker and shooter 6 s, caster 5 s, support 7 s, tank and bruiser 8 s.',
+  why:'One value for all makes tank skills (taunts, shields) too frequent and caster damage too slow.'},
+ {id:'s_burn',cat:'Skills & combat',title:'Default burn',src:'Build',
+  cur:'10% of Attack per second when a skill burns without a number.', sug:'Keep 10% per second.', why:'Matches the Fire synergy\'s first tier (10% over 3 s is weaker, so skill burns feel stronger, as they should).'},
+ {id:'s_kb',cat:'Skills & combat',title:'Default knockback',src:'Build',
+  cur:'40 px.', sug:'Keep 40 px; 60 px for skills that say "push back" over the whole field.', why:'40 px is about one unit width, which is noticeable without breaking formations.'},
+ {id:'s_chain',cat:'Skills & combat',title:'Chain damage',src:'Build',
+  cur:'Chains deal 50% damage.', sug:'Keep 50%, and each chain jump can only hit an enemy once.', why:'Stops chains bouncing back and forth between 2 enemies.'},
+ {id:'s_static',cat:'Skills & combat',title:'Static Shield (Raiden support)',src:'Build',
+  cur:'10% max HP shield + 30% Attack shock to attackers for 5 s.', sug:'Keep.', why:'In line with the other leader support skills.'},
+ {id:'s_cc',cat:'Skills & combat',title:'Stun diminishing returns',src:'New',
+  cur:'Not defined.', sug:'After being stunned, a unit is immune to stuns for 1.5 s.', why:'Thunder synergy, Charge Horn and many skills stun; without a short immunity, a unit can be stun-locked for a whole wave.'},
+ // ---------- Campaign map ----------
+ {id:'c_rows',cat:'Campaign map',title:'Rows per act',src:'Build',
+  cur:'GDD: TBD. Build uses 6 rows plus the boss.', sug:'7 rows plus the boss.', why:'Gives room for 1 or 2 shops and a treasure on most paths, and about 4 to 5 battles before each boss.'},
+ {id:'c_mix',cat:'Campaign map',title:'Node mix',src:'New',
+  cur:'GDD: TBD.', sug:'Battle 45%, event 22%, elite 12%, shop 12%, treasure 9%. Row 1 is always battles; the row before the boss always offers a shop or rest.', why:'Close to Slay the Spire\'s mix, which players already know, adjusted for 3-wave battles being longer.'},
+ // ---------- Essence & hub ----------
+ {id:'h_income',cat:'Summoner Essence & hub',title:'Essence income',src:'GDD',
+  cur:'1 per node cleared, +10 per act cleared.', sug:'Keep.', why:'A failed act 1 run gives about 5, an act 1 clear about 17, a full win about 54. That is a good pace for the costs below.'},
+ {id:'h_continue',cat:'Summoner Essence & hub',title:'Continue cost',src:'GDD',
+  cur:'3 Essence, once per run.', sug:'5 Essence.', why:'3 is less than one act\'s node income, so it is almost always taken. 5 makes it a real choice against unlocking the next hub item.'},
+ {id:'h_area',cat:'Summoner Essence & hub',title:'Hub area unlock',src:'Build',
+  cur:'5 Essence per area.', sug:'5, 8, 12, 15 for each area in order.', why:'First unlock after 1 or 2 runs, the rest spread over the first 10 runs.'},
+ {id:'h_leader',cat:'Summoner Essence & hub',title:'Leader unlock',src:'GDD',
+  cur:'10 Essence each.', sug:'Keep 10.', why:'About one act 1 clear per new leader.'},
+ {id:'h_perks',cat:'Summoner Essence & hub',title:'Library perk costs',src:'Build',
+  cur:'Extra life 5 / 8 / 12; Forge capacity 4 / 6 / 8. Others not set.',
+  sug:'Keep those. Free mutation reroll 4 / 6 / 8. Free first refresh per node 10. Fair price (shop −10%) 12. Essence bonus (+20%) 15.',
+  why:'Cheap survival perks first, economy perks later so they don\'t snowball early runs.'},
+ // ---------- Telemetry ----------
+ {id:'t_log',cat:'Telemetry',title:'Log balance numbers from the test bot',src:'New',
+  cur:'Test bot only reports where it loses.',
+  sug:'Log per node: Gold earned and spent, leader level, field cap vs enemy count, team power vs enemy power, and each leader\'s evolution-condition progress.',
+  why:'Turns guesses like the ones on this page into checks. E.g. if enemy count passes field cap before act 2, the enemy-count change is the fix.'},
+];
+
+const SRC={GDD:'In GDD',Build:'Picked by the game build',New:'Not set yet'};
+const KEY='balance-decisions-v1';
+let D={}; try{D=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+let fCat='All', fSrc='All', fSt='All', fRound='4';
+const status=id=>(D[id]&&D[id].s)||'pending';
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function render(){
+  const base=S.filter(x=>(fRound==='All'||String(x.r||1)===fRound)&&(fSrc==='All'||x.src===fSrc)&&(fSt==='All'||status(x.id)===fSt.toLowerCase()));
+  document.getElementById('cBar').innerHTML='<div class="flabel">Topic</div>'+['All',...CATS].map(c=>`<button class="efilter ${fCat===c?'on':''}" data-cat="${c}">${c}<span class="n">${base.filter(x=>c==='All'||x.cat===c).length}</span></button>`).join('');
+  document.getElementById('sBar').innerHTML='Round '+[['4','After bot run 3'],['3','After bot run 2'],['2','After bot run 1'],['1','First pass'],['All','All']].map(([k,l])=>`<button class="chip ${fRound===k?'on':''}" data-round="${k}">${l}</button>`).join('')+'&nbsp;&nbsp;Current value '+['All','GDD','Build','New'].map(k=>`<button class="chip ${fSrc===k?'on':''}" data-src="${k}">${k==='All'?'All':SRC[k]}</button>`).join('')+'&nbsp;&nbsp;Status '+['All','Pending','Confirmed','Scratched'].map(k=>`<button class="chip ${fSt===k?'on':''}" data-st="${k}">${k}</button>`).join('');
+  const list=base.filter(x=>fCat==='All'||x.cat===fCat);
+  document.getElementById('list').innerHTML=list.length?list.map(x=>{const s=status(x.id),n=(D[x.id]&&D[x.id].n)||'';
+   return `<div class="sg ${s}" id="sg_${x.id}"><div class="hd"><div style="flex:1;min-width:200px"><div class="tt">${esc(x.title)}</div><div class="cat">${x.cat}</div></div><span class="tag src-${x.src}">${SRC[x.src]}</span>
+    ${s==='confirmed'?'<span class="st ok" style="position:static">✓ Confirmed</span>':s==='scratched'?'<span class="st bad" style="position:static">✕ Scratched</span>':''}</div>
+    <div class="cmp"><div class="k">Now</div><div>${esc(x.cur)}</div><div class="k">Suggested</div><div class="sug">${esc(x.sug)}</div></div>
+    <div class="why">${esc(x.why)}</div>
+    <div class="decide"><button class="btn ok ${s==='confirmed'?'sel':''}" data-dec="confirmed" data-id="${x.id}">✓ Confirm</button><button class="btn bad ${s==='scratched'?'sel':''}" data-dec="scratched" data-id="${x.id}">✕ Scratch</button>${s!=='pending'?`<button class="btn" data-dec="pending" data-id="${x.id}">Reset</button>`:''}</div>
+    <textarea data-note="${x.id}" placeholder="Optional note: a different number, or why it was scratched">${esc(n)}</textarea></div>`;}).join(''):'<div class="empty">Nothing matches these filters.</div>';
+  const ok=S.filter(x=>status(x.id)==='confirmed').length, bad=S.filter(x=>status(x.id)==='scratched').length;
+  document.getElementById('cOk').textContent='✓ '+ok+' confirmed'; document.getElementById('cBad').textContent='✕ '+bad+' scratched'; document.getElementById('cPend').textContent=(S.length-ok-bad)+' pending';
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-cat],[data-src],[data-st],[data-dec],[data-round]'); if(!t) return; const d=t.dataset;
+  if(d.round){fRound=d.round;render();return;}
+  if(d.cat){fCat=d.cat;render();window.scrollTo(0,0);} else if(d.src){fSrc=d.src;render();} else if(d.st){fSt=d.st;render();}
+  else if(d.dec){D[d.id]=D[d.id]||{};D[d.id].s=d.dec;save();const y=window.scrollY;render();window.scrollTo(0,y);}
+});
+document.addEventListener('input',e=>{const id=e.target.dataset&&e.target.dataset.note; if(!id) return; D[id]=D[id]||{s:'pending'}; D[id].n=e.target.value; save();});
+document.getElementById('copyBtn').addEventListener('click',()=>{
+  const line=x=>`- ${x.title} (${x.cat}): ${x.sug}${D[x.id]&&D[x.id].n?' — note: '+D[x.id].n:''}`;
+  const short=x=>`- ${x.title} (${x.cat})${D[x.id]&&D[x.id].n?' — note: '+D[x.id].n:''}`;
+  const grp=s=>S.filter(x=>status(x.id)===s);
+  const txt=`Balance decisions\n\nConfirmed (${grp('confirmed').length}):\n${grp('confirmed').map(line).join('\n')||'- none'}\n\nScratched (${grp('scratched').length}):\n${grp('scratched').map(short).join('\n')||'- none'}\n\nPending (${grp('pending').length}):\n${grp('pending').map(short).join('\n')||'- none'}\n`;
+  document.getElementById('dlgText').value=txt; document.getElementById('dlg').showModal();
+  try{navigator.clipboard&&navigator.clipboard.writeText(txt).catch(()=>{})}catch(e){}
+});
+render();
+</script>
+</body>
+</html>

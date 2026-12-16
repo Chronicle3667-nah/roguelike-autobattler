@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_senkn"]
+[ext_resource type="Resource" path="res://resources/gear/heart.tres" id="2_cbbqg"]
+[ext_resource type="Resource" path="res://resources/gear/claw.tres" id="3_pcgau"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="4_87idc"]
+
+[resource]
+script = ExtResource("4_87idc")
+id = &"juggernaut_plate"
+display_name = "Juggernaut Plate"
+description = "Attacks deal extra damage equal to 4% of its max HP."
+tier = 3
+recipe = Array[Resource]([ExtResource("1_senkn"), ExtResource("2_cbbqg"), ExtResource("3_pcgau")])
+stat_percent = Dictionary[int, float]({
+0: 10.0
+})
+stat_flat = Dictionary[int, float]({
+1: 8.0,
+2: 150.0
+})
+effects = Dictionary[int, float]({
+31: 4.0
+})

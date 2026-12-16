@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/heart.tres" id="1_bnabw"]
+[ext_resource type="Resource" path="res://resources/gear/talon.tres" id="2_jmlqg"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_g35qn"]
+
+[resource]
+script = ExtResource("3_g35qn")
+id = &"second_wind"
+display_name = "Second Wind"
+description = "Once per wave, heals 25% max HP when it drops below 40% HP."
+tier = 2
+recipe = Array[Resource]([ExtResource("1_bnabw"), ExtResource("2_jmlqg")])
+stat_flat = Dictionary[int, float]({
+2: 150.0,
+3: 10.0
+})
+effects = Dictionary[int, float]({
+21: 25.0
+})

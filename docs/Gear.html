@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gear Catalogue</title>
+<style>
+:root{
+  --bg:#f7f7f5; --panel:#fff; --text:#1d1f24; --muted:#636874; --line:#e2e3e0;
+  --accent:#5b4bdb; --accent-soft:#ecebff; --ok:#1f7a4d; --ok-soft:#e3f4ea; --bad:#b3261e; --bad-soft:#fbe7e5;
+  --fire:#d9482b; --water:#2c78d4; --wind:#1f9e78; --earth:#9a6a33; --thunder:#b38f00;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#15161a; --panel:#1d1f24; --text:#e7e8ea; --muted:#9a9fab; --line:#2e3038;
+    --accent:#9d92ff; --accent-soft:#2a2750; --ok:#6fd19f; --ok-soft:#183326; --bad:#ff8a80; --bad-soft:#3a1d1b;
+    --fire:#ff7a5c; --water:#6aa8ff; --wind:#4fd1a8; --earth:#d19a5c; --thunder:#f0cc3a;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:700}
+header .sub{color:var(--muted);font-size:13px}
+.counts{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.pill{padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.pill.ok{color:var(--ok);background:var(--ok-soft);border-color:transparent}
+.pill.bad{color:var(--bad);background:var(--bad-soft);border-color:transparent}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.layout{display:grid;grid-template-columns:180px 1fr;min-height:calc(100vh - 54px)}
+aside{border-right:1px solid var(--line);background:var(--panel);padding:14px 10px;position:sticky;top:54px;height:calc(100vh - 54px);overflow:auto}
+.flabel{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin:4px 8px 8px}
+.efilter{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;margin-bottom:2px}
+.efilter:hover{background:var(--bg)}
+.efilter.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.efilter .n{margin-left:auto;color:var(--muted);font-size:12px;font-weight:400}
+main{padding:14px 16px 60px;min-width:0}
+.cbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13.5px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .n{opacity:.7;font-size:12px;margin-left:4px}
+.sbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px;font-size:13px;color:var(--muted)}
+.sbar .chip{font-size:12.5px;padding:3px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left;display:flex;gap:10px;align-items:center;position:relative}
+.card:hover{border-color:var(--accent)}
+.card .nm{font-weight:600;line-height:1.25}
+.card .meta{font-size:12px;color:var(--muted)}
+.card .st{position:absolute;top:8px;right:8px;font-size:11px;font-weight:700}
+.card.confirmed{border-color:var(--ok)} .card.scratched{opacity:.55}
+.st.ok{color:var(--ok)} .st.bad{color:var(--bad)}
+.art{width:48px;height:48px;flex:none;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.art img{width:100%;height:100%;image-rendering:pixelated}
+.art .ph{font-weight:800;font-size:15px;color:#fff;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;font-weight:600;border:1px solid var(--line);margin:0 4px 4px 0}
+.tag.el{color:#fff;border-color:transparent}
+.empty{color:var(--muted);padding:30px;text-align:center}
+/* detail */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20}
+.overlay.open{display:block}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:min(720px,100%);background:var(--bg);overflow:auto;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+.dhead{display:flex;gap:14px;align-items:flex-start;padding:16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.dhead .art{width:72px;height:72px}
+.dhead h2{margin:0 0 4px;font-size:19px}
+.close{margin-left:auto;border:0;background:none;font-size:22px;line-height:1;padding:4px 8px;color:var(--muted)}
+.dbody{padding:16px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 8px}
+.chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.node{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;display:flex;align-items:center;gap:8px;font-size:13px;text-align:left}
+.node .art{width:32px;height:32px}
+.node.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.node small{display:block;color:var(--muted);font-size:11px}
+.arr{color:var(--muted)}
+.tree{display:grid;grid-template-columns:auto 20px auto 20px auto;gap:6px 0;align-items:center}
+.tree .col{display:flex;flex-direction:column;gap:6px}
+.tree .branch{display:flex;flex-direction:column;gap:6px;padding:4px 0}
+.ttree{display:flex;flex-direction:column;gap:10px}
+.trow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.finals{display:flex;flex-direction:column;gap:6px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13.5px}
+td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{width:34%;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td,tr:last-child th{border-bottom:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.stat b{display:block;font-size:16px}
+.stat span{font-size:11.5px;color:var(--muted)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.box .t{font-weight:600}
+.pos{margin-top:4px;padding-left:10px;border-left:3px solid var(--accent);color:var(--text)}
+.spec{font-size:11px;font-weight:700;color:var(--accent);margin-left:6px}
+.decide{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.decide .btn.ok{border-color:var(--ok);color:var(--ok)} .decide .btn.ok.sel{background:var(--ok);color:#fff}
+.decide .btn.bad{border-color:var(--bad);color:var(--bad)} .decide .btn.bad.sel{background:var(--bad);color:#fff}
+textarea{width:100%;min-height:60px;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font:inherit;padding:8px}
+.note{font-size:12.5px;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);width:min(560px,92vw)}
+dialog textarea{min-height:240px;font:12.5px ui-monospace,Consolas,monospace}
+@media (max-width:700px){
+  .layout{grid-template-columns:1fr}
+  aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px}
+  aside .flabel{display:none}
+  .efilter{width:auto;white-space:nowrap}
+  .efilter .n{margin-left:4px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  header .sub{display:none}
+}
+
+.ico{width:48px;height:48px;flex:none;border-radius:8px;background:var(--bg);border:1px solid var(--line);display:grid;gap:2px;padding:4px;align-content:center;justify-content:center}
+.ico.t1{grid-template-columns:1fr}.ico.t2{grid-template-columns:1fr 1fr}.ico.t3{grid-template-columns:1fr 1fr 1fr}
+.ico i{display:flex;align-items:center;justify-content:center;border-radius:5px;color:#fff;font-style:normal;font-weight:800;font-size:9.5px;height:22px;min-width:12px;letter-spacing:-.03em}
+.ico.t1 i{width:36px;height:36px;font-size:15px}
+.dhead .ico{width:72px;height:72px}.dhead .ico.t1 i{width:58px;height:58px;font-size:20px}.dhead .ico i{height:30px}
+.recipe{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.recipe .plus,.recipe .eq{color:var(--muted);font-weight:700;font-size:18px}
+.recipe .node .ico{width:34px;height:34px;padding:3px}.recipe .node .ico.t1 i{width:26px;height:26px;font-size:12px}.recipe .node .ico i{height:14px;font-size:9px}
+.tier1{--tc:#6b7280}.tier2{--tc:#2c78d4}.tier3{--tc:#9b4dd6}
+.tag.tier{color:#fff;border-color:transparent;background:var(--tc)}
+.tag.gdd{color:var(--ok);border-color:var(--ok)} .tag.new{color:var(--accent);border-color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Gear Catalogue</h1><span class="sub">Equipment and recipes · confirmed 2026-12-15 · click a piece to review it</span>
+  <div class="counts"><span class="pill ok" id="cOk"></span><span class="pill bad" id="cBad"></span><span class="pill" id="cPend"></span><button class="btn" id="copyBtn">Copy decisions</button></div>
+</header>
+<div class="layout">
+  <aside id="cBar"></aside>
+  <main><div class="cbar" id="tBar"></div><div class="sbar" id="sBar"></div><div class="grid" id="grid"></div>
+  <p class="note" style="margin-top:18px">Rules from the GDD: each monster has 3 gear slots; tier 2 = 2 components, tier 3 = 3 components; Blacksmith capacity cost = tier. Component stat values (+10% Attack, +8% Defense, +150 HP, +10% attack speed, +10 px/s Speed, +20 px Range, 15% faster skill bar) are confirmed; combined gear adds up its components' stats.</p></main>
+</div>
+<div class="overlay" id="ov"><div class="drawer" id="drawer"></div></div>
+<dialog id="dlg"><p style="margin-top:0"><b>Decisions</b> <span class="note">(copied to clipboard if allowed; otherwise copy from here)</span></p><textarea id="dlgText" readonly></textarea><p style="text-align:right;margin-bottom:0"><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></p></dialog>
+<script>
+const C = { // tier 1 components: stat bonus (proposal numbers)
+ Claw:{col:'#d9482b', st:{Attack:10}, txt:'+Attack'},
+ Hide:{col:'#9a6a33', st:{Defense:8}, txt:'+Defense'},
+ Heart:{col:'#c2185b', st:{HP:150}, txt:'+HP'},
+ Feather:{col:'#1f9e78', st:{'Attack speed':10}, txt:'+Attack speed'},
+ Talon:{col:'#6d6f78', st:{Speed:10}, txt:'+Speed'},
+ Lens:{col:'#2c78d4', st:{Range:20}, txt:'+Range'},
+ Crystal:{col:'#8a4fd6', st:{'Skill charge':15}, txt:'Skill bar fills faster'},
+};
+const UNIT={Attack:'% Attack',Defense:'% Defense',HP:' HP','Attack speed':'% attack speed',Speed:' px/s Speed',Range:' px Range','Skill charge':'% faster skill bar'};
+const COMP=Object.keys(C);
+const G=[
+ ...COMP.map(k=>({id:'c_'+k, name:k, tier:1, r:[k], gdd:true, eff:'Component. '+C[k].txt+'. Drops and can be bought; combine with other pieces to make stronger gear.'})),
+ // ---- tier 2 (2 components) ----
+ {id:'fang_blade',name:'Fang Blade',tier:2,r:['Claw','Claw'],gdd:true,eff:'Large Attack bonus: an extra +15% Attack.'},
+ {id:'spiked_scales',name:'Spiked Scales',tier:2,r:['Claw','Hide'],gdd:true,eff:'Reflects 20% of melee damage taken back to the attacker.'},
+ {id:'stone_shell',name:'Stone Shell',tier:2,r:['Hide','Heart'],gdd:true,eff:'Starts each wave with a shield of 20% max HP.'},
+ {id:'life_totem',name:'Life Totem',tier:2,r:['Heart','Crystal'],gdd:true,eff:'Heals 15% max HP each time its skill is cast.'},
+ {id:'hunters_bow',name:"Hunter's Bow",tier:2,r:['Lens','Feather'],gdd:true,eff:'In backline: an extra +20 px Range and +10% attack speed.'},
+ {id:'charge_horn',name:'Charge Horn',tier:2,r:['Claw','Talon'],gdd:true,eff:'In frontline: its first melee hit each wave stuns the target for 1 s.'},
+ {id:'sages_eye',name:"Sage's Eye",tier:2,r:['Lens','Crystal'],gdd:true,eff:'Skill bar starts each wave half full.'},
+ {id:'gale_plume',name:'Gale Plume',tier:2,r:['Feather','Talon'],gdd:true,eff:'An extra +10 px/s Speed and +10% attack speed.'},
+ {id:'bloodfang',name:'Bloodfang',tier:2,r:['Claw','Heart'],eff:'Heals for 15% of the damage it deals.'},
+ {id:'twin_claws',name:'Twin Claws',tier:2,r:['Claw','Feather'],eff:'Every 3rd attack hits twice.'},
+ {id:'predator_lens',name:'Predator Lens',tier:2,r:['Claw','Lens'],eff:'Attacks on enemies below 30% HP deal +25% damage.'},
+ {id:'spellfang',name:'Spellfang',tier:2,r:['Claw','Crystal'],eff:'Skill damage +20%.'},
+ {id:'iron_carapace',name:'Iron Carapace',tier:2,r:['Hide','Hide'],eff:'Blocks the first hit it takes each wave, and an extra +8% Defense.'},
+ {id:'thorn_mantle',name:'Thorn Mantle',tier:2,r:['Hide','Feather'],eff:'Melee attackers are slowed by 20% for 2 s.'},
+ {id:'bulwark_greaves',name:'Bulwark Greaves',tier:2,r:['Hide','Talon'],eff:'In frontline: allies next to it gain +5% Defense.'},
+ {id:'warding_lens',name:'Warding Lens',tier:2,r:['Hide','Lens'],eff:'Takes 20% less damage from ranged attacks.'},
+ {id:'mirror_scale',name:'Mirror Scale',tier:2,r:['Hide','Crystal'],eff:'Gains a shield of 15% max HP each time its skill is cast.'},
+ {id:'giants_heart',name:"Giant's Heart",tier:2,r:['Heart','Heart'],eff:'An extra +15% max HP.'},
+ {id:'vital_plume',name:'Vital Plume',tier:2,r:['Heart','Feather'],eff:'Each attack heals it for 2% max HP.'},
+ {id:'second_wind',name:'Second Wind',tier:2,r:['Heart','Talon'],eff:'Once per wave, heals 25% max HP when it drops below 40% HP.'},
+ {id:'medics_monocle',name:"Medic's Monocle",tier:2,r:['Heart','Lens'],eff:'Heals and shields it gives are 20% stronger.'},
+ {id:'swift_charm',name:'Swift Charm',tier:2,r:['Feather','Feather'],eff:'An extra +15% attack speed.'},
+ {id:'mana_plume',name:'Mana Plume',tier:2,r:['Feather','Crystal'],eff:'Each attack fills its skill bar an extra 3%.'},
+ {id:'wind_runners',name:'Wind Runners',tier:2,r:['Talon','Talon'],eff:'An extra +15 px/s Speed, and it dodges the first attack aimed at it each wave.'},
+ {id:'flankers_eye',name:"Flanker's Eye",tier:2,r:['Talon','Lens'],eff:'Targets the lowest-HP enemy in range instead of the nearest.'},
+ {id:'surge_anklet',name:'Surge Anklet',tier:2,r:['Talon','Crystal'],eff:'After casting its skill: +20% Speed and attack speed for 3 s.'},
+ {id:'eagle_eye',name:'Eagle Eye',tier:2,r:['Lens','Lens'],eff:'An extra +30 px Range; ranged hits on enemies near max range deal +15% damage.'},
+ {id:'arcane_core',name:'Arcane Core',tier:2,r:['Crystal','Crystal'],eff:'Skill bar fills an extra 15% faster and skill damage +10%.'},
+ // ---- tier 3 (3 components) ----
+ {id:'dragon_core',name:'Dragon Core',tier:3,r:['Claw','Heart','Crystal'],gdd:true,eff:'+15% all stats.'},
+ {id:'element_emblem',name:'Element Emblem',tier:3,r:['any','any','any'],gdd:true,eff:'Monster gains a second element for synergy counting. The element is chosen when crafting.',rtext:'3 of the same component (any of the 7)'},
+ {id:'class_emblem',name:'Class Emblem',tier:3,r:['Hide','Heart','Talon'],gdd:true,eff:'Monster gains a second class for synergy counting. The class is chosen when crafting.'},
+ {id:'storm_quiver',name:'Storm Quiver',tier:3,r:['Lens','Lens','Feather'],gdd:true,eff:'Ranged attacks also hit a second target.'},
+ {id:'titans_aegis',name:"Titan's Aegis",tier:3,r:['Hide','Hide','Heart'],eff:'At the start of each wave, taunts nearby enemies for 3 s. Takes 20% less damage.'},
+ {id:'thorn_fortress',name:'Thorn Fortress',tier:3,r:['Hide','Hide','Claw'],eff:'Reflects 35% of all damage taken back to the attacker.'},
+ {id:'berserker_fang',name:'Berserker Fang',tier:3,r:['Claw','Claw','Feather'],eff:'Each attack gives +5% attack speed for the rest of the wave, up to +50%.'},
+ {id:'executioner',name:"Executioner's Claw",tier:3,r:['Claw','Claw','Lens'],eff:'Attacks on enemies below 30% HP deal double damage.'},
+ {id:'juggernaut',name:'Juggernaut Plate',tier:3,r:['Hide','Heart','Claw'],eff:'Attacks deal extra damage equal to 4% of its max HP.'},
+ {id:'phoenix_plume',name:'Phoenix Plume',tier:3,r:['Heart','Heart','Feather'],eff:'Once per wave, the first time it would die it revives with 25% HP.'},
+ {id:'twin_soul',name:'Twin Soul Gem',tier:3,r:['Crystal','Crystal','Heart'],eff:'Every 2nd skill cast repeats at 50% power.'},
+ {id:'archmage',name:'Archmage Crystal',tier:3,r:['Crystal','Crystal','Lens'],eff:'Skill hits chain to 2 extra enemies for 50% damage.'},
+ {id:'warlord_banner',name:'Warlord Banner',tier:3,r:['Hide','Talon','Crystal'],eff:'When it casts its skill, allies within range gain +15% Attack for 4 s.'},
+ {id:'healers_chalice',name:"Healer's Chalice",tier:3,r:['Heart','Lens','Crystal'],eff:'Heals it gives also grant a shield of 10% max HP for 3 s.'},
+ {id:'wyvern_wings',name:'Wyvern Wings',tier:3,r:['Talon','Talon','Feather'],eff:'At the start of each wave, leaps to the enemy backline.'},
+ {id:'sniper_scope',name:'Sniper Scope',tier:3,r:['Lens','Lens','Claw'],eff:'Its first ranged attack each wave deals 300% damage.'},
+ {id:'stampede_hooves',name:'Stampede Hooves',tier:3,r:['Talon','Talon','Claw'],eff:'In frontline: every melee hit knocks the target back.'},
+ {id:'tempest_bow',name:'Tempest Bow',tier:3,r:['Feather','Feather','Lens'],eff:'Every 4th ranged attack fires 3 arrows in a spread.'},
+];
+const KEY='gear-decisions-v1';
+let D={}; try{D=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+let fComp='All', fTier='All', fSrc='All', fSt='All', openId=null;
+const status=id=>(D[id]&&D[id].s)||'pending';
+const comps=g=>g.r[0]==='any'?[]:g.r;
+function ico(g){ if(g.r[0]==='any') return `<div class="ico t1"><i style="background:linear-gradient(135deg,${COMP.map(k=>C[k].col).join(',')})">E</i></div>`;
+  return `<div class="ico t${g.r.length}">`+g.r.map(k=>`<i style="background:${C[k].col}">${k.slice(0,2)}</i>`).join('')+'</div>';}
+function statsOf(g){const s={}; comps(g).forEach(k=>{for(const[a,v] of Object.entries(C[k].st)) s[a]=(s[a]||0)+v;}); return s;}
+function statTxt(s){return Object.entries(s).map(([a,v])=>'+'+v+UNIT[a]).join(' · ');}
+function render(){
+  const base=G.filter(g=>(fTier==='All'||g.tier===+fTier.slice(-1))&&(fSrc==='All'||(fSrc==='In GDD'?g.gdd:!g.gdd))&&(fSt==='All'||status(g.id)===fSt.toLowerCase()));
+  const has=(g,k)=>k==='All'||g.r.includes(k)||(g.r[0]==='any');
+  document.getElementById('cBar').innerHTML='<div class="flabel">Contains</div>'+['All',...COMP].map(k=>`<button class="efilter ${fComp===k?'on':''}" data-comp="${k}"><span class="dot" style="background:${k==='All'?'var(--muted)':C[k].col}"></span>${k}<span class="n">${base.filter(g=>has(g,k)).length}</span></button>`).join('');
+  const b2=G.filter(g=>has(g,fComp)&&(fSrc==='All'||(fSrc==='In GDD'?g.gdd:!g.gdd))&&(fSt==='All'||status(g.id)===fSt.toLowerCase()));
+  document.getElementById('tBar').innerHTML=['All','Tier 1','Tier 2','Tier 3'].map(t=>`<button class="chip ${fTier===t?'on':''}" data-tier="${t}">${t==='Tier 1'?'Tier 1 · components':t}<span class="n">${b2.filter(g=>t==='All'||g.tier===+t.slice(-1)).length}</span></button>`).join('');
+  document.getElementById('sBar').innerHTML='Source '+['All','In GDD','New'].map(k=>`<button class="chip ${fSrc===k?'on':''}" data-src="${k}">${k}</button>`).join('')+'&nbsp;&nbsp;Status '+['All','Pending','Confirmed','Scratched'].map(k=>`<button class="chip ${fSt===k?'on':''}" data-st="${k}">${k}</button>`).join('');
+  const list=base.filter(g=>has(g,fComp));
+  document.getElementById('grid').innerHTML=list.length?list.map(g=>{const s=status(g.id);
+    return `<button class="card ${s}" data-open="${g.id}">${ico(g)}<div><div class="nm">${g.name}</div>
+    <div class="meta">${g.tier===1?C[g.r[0]].txt:(g.rtext||g.r.join(' + '))}</div>
+    <div style="margin-top:4px"><span class="tag tier tier${g.tier}">Tier ${g.tier}</span>${g.gdd?'<span class="tag gdd">In GDD</span>':'<span class="tag new">New</span>'}</div></div>
+    ${s==='confirmed'?'<span class="st ok">✓ Confirmed</span>':s==='scratched'?'<span class="st bad">✕ Scratched</span>':''}</button>`;}).join(''):'<div class="empty">No gear matches these filters.</div>';
+  const ok=G.filter(g=>status(g.id)==='confirmed').length, bad=G.filter(g=>status(g.id)==='scratched').length;
+  document.getElementById('cOk').textContent='✓ '+ok+' confirmed'; document.getElementById('cBad').textContent='✕ '+bad+' scratched'; document.getElementById('cPend').textContent=(G.length-ok-bad)+' pending';
+}
+const node=g=>`<button class="node" data-open="${g.id}">${ico(g)}<div>${g.name}<small>Tier ${g.tier}</small></div></button>`;
+function detail(){
+  const g=G.find(x=>x.id===openId); if(!g) return; const s=status(g.id), note=(D[g.id]&&D[g.id].n)||'';
+  let recipe;
+  if(g.tier===1) recipe='<div class="box">Base component: drops from battles and treasure, and can be bought in shops.</div>';
+  else if(g.r[0]==='any') recipe='<div class="recipe">'+['?','?','?'].map(()=>`<span class="node"><div class="ico t1"><i style="background:var(--muted)">×</i></div><div>Same component<small>Tier 1</small></div></span>`).join('<span class="plus">+</span>')+`<span class="eq">=</span><span class="node on">${ico(g)}<div>${g.name}<small>Tier 3</small></div></span></div><p class="note">Any 3 copies of one component, e.g. Claw + Claw + Claw. The player picks the element when crafting.</p>`;
+  else recipe='<div class="recipe">'+g.r.map(k=>node(G.find(x=>x.id==='c_'+k))).join('<span class="plus">+</span>')+`<span class="eq">=</span><span class="node on">${ico(g)}<div>${g.name}<small>Tier ${g.tier}</small></div></span></div>`;
+  const st=statsOf(g); const stHtml=Object.keys(st).length?'<div class="stats">'+Object.entries(st).map(([a,v])=>`<div class="stat"><b>+${v}${UNIT[a].startsWith('%')?'%':''}</b><span>${UNIT[a].replace(/^%? ?/,'').replace(/^px\/s /,'px/s ').trim()}</span></div>`).join('')+'</div>':'<div class="box">Stats come from the 3 components used.</div>';
+  let used='';
+  if(g.tier===1){const u=G.filter(x=>x.tier>1&&x.r.includes(g.r[0])); used=`<h3>Builds into (${u.length+1})</h3><div class="recipe">`+u.map(node).join('')+node(G.find(x=>x.id==='element_emblem'))+'</div>';}
+  else if(g.r[0]!=='any'){const same=G.filter(x=>x.tier===g.tier&&x.id!==g.id&&x.r[0]!=='any'&&(()=>{const A=[...g.r],B=[...x.r];let n=0;A.forEach(k=>{const i=B.indexOf(k);if(i>=0){n++;B.splice(i,1);}});return n>=2;})()); if(g.tier===3&&same.length) used='<h3>Similar tier 3 recipes (share 2 components)</h3><div class="recipe">'+same.map(node).join('')+'</div>';}
+  document.getElementById('drawer').innerHTML=`<div class="dhead">${ico(g)}<div><h2>${g.name}</h2>
+   <div><span class="tag tier tier${g.tier}">Tier ${g.tier}</span>${g.gdd?'<span class="tag gdd">In GDD</span>':'<span class="tag new">New</span>'}<span class="tag">Blacksmith cost ${g.tier}</span><span class="tag">1 gear slot</span></div>
+   <div class="decide"><button class="btn ok ${s==='confirmed'?'sel':''}" data-dec="confirmed">✓ Confirm</button><button class="btn bad ${s==='scratched'?'sel':''}" data-dec="scratched">✕ Scratch</button>${s!=='pending'?'<button class="btn" data-dec="pending">Reset</button>':''}</div></div>
+   <button class="close" data-close="1" aria-label="Close">×</button></div>
+   <div class="dbody"><h3>Recipe</h3>${recipe}
+   <h3>Stats (from components)</h3>${stHtml}
+   <h3>Effect</h3><div class="box">${g.tier===1?C[g.r[0]].txt+' (stat only).':g.eff}</div>${used}
+   <h3>Your note</h3><textarea id="noteBox" placeholder="Optional: what to change, or why it was scratched">${note.replace(/</g,'&lt;')}</textarea></div>`;
+  document.getElementById('noteBox').addEventListener('input',e=>{D[g.id]=D[g.id]||{s:'pending'};D[g.id].n=e.target.value;save();});
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-comp],[data-tier],[data-src],[data-st],[data-open],[data-dec],[data-close]');
+  if(!t){ if(e.target.id==='ov') closeD(); return; }
+  const d=t.dataset;
+  if(d.comp){fComp=d.comp;render();} else if(d.tier){fTier=d.tier;render();} else if(d.src){fSrc=d.src;render();} else if(d.st){fSt=d.st;render();}
+  else if(d.open){openId=d.open;detail();document.getElementById('ov').classList.add('open');document.getElementById('drawer').scrollTop=0;}
+  else if(d.dec){D[openId]=D[openId]||{};D[openId].s=d.dec;save();detail();render();}
+  else if(d.close) closeD();
+});
+function closeD(){document.getElementById('ov').classList.remove('open');openId=null;}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD();});
+document.getElementById('copyBtn').addEventListener('click',()=>{
+  const line=g=>`- ${g.name} (Tier ${g.tier}${g.tier>1?': '+(g.rtext||g.r.join(' + ')):''}${g.gdd?'':', new'})${D[g.id]&&D[g.id].n?' — note: '+D[g.id].n:''}`;
+  const grp=s=>G.filter(g=>status(g.id)===s);
+  const txt=`Gear decisions\n\nConfirmed (${grp('confirmed').length}):\n${grp('confirmed').map(line).join('\n')||'- none'}\n\nScratched (${grp('scratched').length}):\n${grp('scratched').map(line).join('\n')||'- none'}\n\nPending (${grp('pending').length}):\n${grp('pending').map(line).join('\n')||'- none'}\n`;
+  document.getElementById('dlgText').value=txt; document.getElementById('dlg').showModal();
+  try{navigator.clipboard&&navigator.clipboard.writeText(txt).catch(()=>{})}catch(e){}
+});
+render();
+</script>
+</body>
+</html>

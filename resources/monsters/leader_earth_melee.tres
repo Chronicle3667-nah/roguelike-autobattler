@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_371u2"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_xsjaj"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_nvk04"]
+[ext_resource type="Texture2D" path="res://Sprites/Units/rock_tortoise_evo2/sprite.png" id="4_6maxq"]
+
+[sub_resource type="Resource" id="Resource_lqtc8"]
+script = ExtResource("1_371u2")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_tnqq7"]
+script = ExtResource("1_371u2")
+display_name = "Bolt"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_x33vy"]
+script = ExtResource("3_nvk04")
+display_name = "Shell Slam"
+description = "180% Attack and stuns 1 s."
+interval = 8.0
+damage = 1.8
+stun_seconds = 1.0
+
+[resource]
+script = ExtResource("2_xsjaj")
+id = &"leader_earth_melee"
+display_name = "Rock Tortoise"
+element = 3
+monster_class = 4
+rarity = 2
+form = 2
+summon_price = 0
+summonable = false
+sprite = ExtResource("4_6maxq")
+placeholder_shape = 4
+placeholder_color = Color(0.71500003, 0.595, 0.445, 1)
+max_hp = 1730.0
+attack = 115.0
+defense = 17.0
+attack_speed = 0.8500000000000001
+attack_range = 120.0
+skill = SubResource("Resource_x33vy")
+melee_attack = SubResource("Resource_lqtc8")
+ranged_attack = SubResource("Resource_tnqq7")

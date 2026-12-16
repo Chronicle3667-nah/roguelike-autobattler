@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_c8s3f"]
+[ext_resource type="Resource" path="res://resources/monsters/gale_flyingfish.tres" id="2_bbcno"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_qj7vl"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_m7tdt"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_g757m"]
+
+[sub_resource type="Resource" id="Resource_m7dqd"]
+script = ExtResource("1_c8s3f")
+display_name = "Fin slash"
+
+[sub_resource type="Resource" id="Resource_1swoi"]
+script = ExtResource("3_qj7vl")
+display_name = "Skipping Leap"
+description = "+12% attack speed.
+In frontline: every 4th melee hit leaps to the lowest-HP enemy in range."
+base_stats = Dictionary[int, float]({
+4: 12.0
+})
+preferred_row = 1
+position_effect = 9
+position_value = 4.0
+
+[sub_resource type="Resource" id="Resource_iifhe"]
+script = ExtResource("1_c8s3f")
+display_name = "Spray jet"
+projectile_color = Color(0.55, 0.9, 0.6, 1)
+
+[sub_resource type="Resource" id="Resource_l7j3y"]
+script = ExtResource("5_g757m")
+display_name = "Glide Strike"
+description = "Glides over the frontline to hit the nearest backline enemy for 210% Attack."
+target = 11
+dash = true
+damage = 2.1
+
+[resource]
+script = ExtResource("4_m7tdt")
+id = &"skipper_fish"
+display_name = "Skipper Fish"
+element = 2
+monster_class = 1
+form = 2
+next_form = ExtResource("2_bbcno")
+summon_price = 2
+placeholder_color = Color(0.55, 0.9, 0.6, 1)
+max_hp = 810.0
+attack = 90.0
+speed = 75.0
+attack_speed = 1.05
+attack_range = 120.0
+passive = SubResource("Resource_1swoi")
+skill = SubResource("Resource_l7j3y")
+melee_attack = SubResource("Resource_m7dqd")
+ranged_attack = SubResource("Resource_iifhe")

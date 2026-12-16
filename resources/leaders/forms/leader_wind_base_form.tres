@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_wind_base.tres" id="1_n4qwy"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_wkr4p"]
+
+[resource]
+script = ExtResource("2_wkr4p")
+monster = ExtResource("1_n4qwy")
+team_bonus_name = "Aero Chick"
+team_bonus_description = "+5% attack speed."
+team_stats = Dictionary[int, float]({
+4: 5.0
+})

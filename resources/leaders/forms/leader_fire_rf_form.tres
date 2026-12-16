@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LeaderFormData" format=3]
+
+[ext_resource type="Resource" path="res://resources/monsters/leader_fire_rf.tres" id="1_3p1e5"]
+[ext_resource type="Script" path="res://scripts/resources/leader_form_data.gd" id="2_427fr"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_lt8nn"]
+
+[sub_resource type="Resource" id="Resource_8voip"]
+script = ExtResource("3_lt8nn")
+display_name = "Meteor"
+description = "a meteor lands on the largest enemy group for 450% Attack."
+interval = 30.0
+target = 13
+radius = 70.0
+damage = 4.5
+
+[resource]
+script = ExtResource("2_427fr")
+monster = ExtResource("1_3p1e5")
+team_bonus_name = "Ignis Flamecaller"
+team_bonus_description = "burns last 2 s longer."
+team_effect = 4
+team_effect_value = 2.0
+ultimate = SubResource("Resource_8voip")

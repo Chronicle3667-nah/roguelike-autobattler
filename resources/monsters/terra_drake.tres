@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_0c1qk"]
+[ext_resource type="Resource" path="res://resources/monsters/quake_dragon.tres" id="2_mhxqx"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_ctuqa"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_uf0ls"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_o823u"]
+
+[sub_resource type="Resource" id="Resource_o1fwd"]
+script = ExtResource("1_0c1qk")
+display_name = "Claw"
+
+[sub_resource type="Resource" id="Resource_8yry6"]
+script = ExtResource("3_ctuqa")
+display_name = "Earth Blood"
+description = "+5% all stats.
+In frontline: melee hits give a shield of 22% of damage dealt."
+base_all_stats = 5.0
+preferred_row = 1
+position_effect = 12
+position_value = 22.0
+
+[sub_resource type="Resource" id="Resource_ndhp5"]
+script = ExtResource("1_0c1qk")
+display_name = "Rock shard"
+projectile_color = Color(0.62, 0.46, 0.26, 1)
+
+[sub_resource type="Resource" id="Resource_tmm25"]
+script = ExtResource("5_o823u")
+display_name = "Tremor"
+description = "Stomps, dealing 180% Attack to nearby enemies and slowing them by 30% for 2 s."
+interval = 8.0
+target = 6
+radius = 70.0
+damage = 1.8
+slow_percent = 30.0
+slow_seconds = 2.0
+
+[resource]
+script = ExtResource("4_uf0ls")
+id = &"terra_drake"
+display_name = "Terra Drake"
+element = 3
+monster_class = 3
+form = 2
+next_form = ExtResource("2_mhxqx")
+summon_price = 2
+placeholder_shape = 3
+placeholder_color = Color(0.62, 0.46, 0.26, 1)
+max_hp = 1080.0
+attack = 72.0
+defense = 17.0
+attack_speed = 0.8500000000000001
+attack_range = 120.0
+passive = SubResource("Resource_8yry6")
+skill = SubResource("Resource_tmm25")
+melee_attack = SubResource("Resource_o1fwd")
+ranged_attack = SubResource("Resource_ndhp5")

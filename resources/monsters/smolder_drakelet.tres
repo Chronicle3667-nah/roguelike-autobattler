@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_dbsv0"]
+[ext_resource type="Resource" path="res://resources/monsters/coal_drake.tres" id="2_2uht0"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_mnvnn"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_ibp6g"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_eudwx"]
+
+[sub_resource type="Resource" id="Resource_wbysy"]
+script = ExtResource("1_dbsv0")
+display_name = "Claw"
+
+[sub_resource type="Resource" id="Resource_kmspi"]
+script = ExtResource("3_mnvnn")
+display_name = "Stoked Furnace"
+description = "+8% max HP.
+In frontline: each time it is hit, +2% Attack for the rest of the wave, up to +12%."
+base_stats = Dictionary[int, float]({
+2: 8.0
+})
+preferred_row = 1
+position_effect = 3
+position_value = 12.0
+
+[sub_resource type="Resource" id="Resource_jwd7x"]
+script = ExtResource("1_dbsv0")
+display_name = "Coal spit"
+projectile_color = Color(0.92, 0.36, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_4kjfj"]
+script = ExtResource("5_eudwx")
+display_name = "Cinder Breath"
+description = "Breathes embers in a short cone, dealing 130% Attack and burning all hit for 2 s."
+interval = 8.0
+target = 9
+radius = 100.0
+damage = 1.3
+burn_seconds = 2.0
+
+[resource]
+script = ExtResource("4_ibp6g")
+id = &"smolder_drakelet"
+display_name = "Smolder Drakelet"
+monster_class = 3
+next_form = ExtResource("2_2uht0")
+placeholder_shape = 3
+placeholder_color = Color(0.92, 0.36, 0.2, 1)
+max_hp = 600.0
+defense = 12.0
+attack_range = 120.0
+passive = SubResource("Resource_kmspi")
+skill = SubResource("Resource_4kjfj")
+melee_attack = SubResource("Resource_wbysy")
+ranged_attack = SubResource("Resource_jwd7x")

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SynergyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/synergy_data.gd" id="1_ycyjf"]
+
+[resource]
+script = ExtResource("1_ycyjf")
+kind = 1
+archetype = 2
+display_name = "Avian"
+description = "Avian monsters gain % move speed and range. Tier 4 adds 2 smaller projectiles per ranged attack (30% damage each)."
+thresholds = PackedInt32Array(3, 6, 9, 12)
+tier_values = PackedFloat32Array(10, 20, 30, 40)
+secondary_values = PackedFloat32Array(0, 0, 0, 0)

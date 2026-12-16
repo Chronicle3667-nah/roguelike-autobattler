@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="GearData" format=3]
+
+[ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_ymx3b"]
+[ext_resource type="Resource" path="res://resources/gear/heart.tres" id="2_iqqor"]
+[ext_resource type="Resource" path="res://resources/gear/talon.tres" id="3_611lp"]
+[ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="4_g8pm6"]
+
+[resource]
+script = ExtResource("4_g8pm6")
+id = &"class_emblem_reptilian"
+display_name = "Reptilian Emblem"
+description = "The monster also counts as Reptilian for synergies."
+tier = 3
+recipe = Array[Resource]([ExtResource("1_ymx3b"), ExtResource("2_iqqor"), ExtResource("3_611lp")])
+stat_flat = Dictionary[int, float]({
+1: 8.0,
+2: 150.0,
+3: 10.0
+})
+effects = Dictionary[int, float]({
+10: 1.0
+})
+granted_class = 4

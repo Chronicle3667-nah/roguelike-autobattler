@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_hvfay"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_30njb"]
+[ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_okmbk"]
+[ext_resource type="Texture2D" path="res://Sprites/Units/wind_griffin/sprite.png" id="4_hbjbh"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/wind_griffin_frames.tres" id="5_b7ljl"]
+
+[sub_resource type="Resource" id="Resource_base5"]
+script = ExtResource("1_hvfay")
+display_name = "Strike"
+
+[sub_resource type="Resource" id="Resource_slijc"]
+script = ExtResource("1_hvfay")
+display_name = "Bolt"
+projectile_color = Color(0.55, 0.9, 0.6, 1)
+
+[sub_resource type="Resource" id="Resource_lraak"]
+script = ExtResource("3_okmbk")
+display_name = "Talon Storm"
+description = "5 rapid strikes, 70% Attack each."
+hits = 5
+damage = 0.7
+
+[resource]
+script = ExtResource("2_30njb")
+id = &"leader_wind_mf"
+display_name = "Storm Griffin"
+element = 2
+monster_class = 2
+rarity = 2
+form = 3
+summon_price = 0
+summonable = false
+sprite = ExtResource("4_hbjbh")
+sprite_frames = ExtResource("5_b7ljl")
+placeholder_shape = 2
+placeholder_color = Color(0.6625, 0.92499995, 0.70000005, 1)
+max_hp = 2330.0
+attack = 259.0
+defense = 15.0
+speed = 75.0
+attack_speed = 1.1
+attack_range = 120.0
+skill = SubResource("Resource_lraak")
+melee_attack = SubResource("Resource_base5")
+ranged_attack = SubResource("Resource_slijc")
