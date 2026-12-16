@@ -5,6 +5,8 @@ extends Control
 ## a ScrollContainer for scrolling.
 
 signal node_selected(node: MapNode)
+## A click on the map away from the nodes (closes the node panel).
+signal empty_clicked
 
 const ROW_HEIGHT := 110.0
 const COLUMN_WIDTH := 170.0
@@ -47,6 +49,24 @@ func build(map: ActMap) -> void:
 	_info_label.hide()
 	add_child(_info_label)
 	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		empty_clicked.emit()
+
+
+## Waves for a battle node, or 0 for other node types.
+func wave_count(node: MapNode) -> int:
+	match node.type:
+		MapNode.Type.BATTLE:
+			return WaveFactory.wave_count(WaveFactory.Encounter.NORMAL, _map.act)
+		MapNode.Type.ELITE:
+			return WaveFactory.wave_count(WaveFactory.Encounter.ELITE, _map.act)
+		MapNode.Type.BOSS:
+			var final := _map.act >= GameData.balance.acts_per_run - 1
+			return WaveFactory.wave_count(WaveFactory.Encounter.FINAL_BOSS if final else WaveFactory.Encounter.ACT_BOSS, _map.act)
+	return 0
 
 
 ## Hover / long-press text: the node's name and, for battles, its wave count.

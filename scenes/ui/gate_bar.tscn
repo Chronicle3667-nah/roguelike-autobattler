@@ -4,76 +4,139 @@
 [ext_resource type="Script" path="res://scripts/ui/monster_icon.gd" id="2_icon"]
 
 [node name="GateBar" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 128)
+custom_minimum_size = Vector2(0, 136)
 script = ExtResource("1_gate")
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Row" type="HBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 6
+theme_override_constants/separation = 8
 
-[node name="Row" type="HBoxContainer" parent="Margin"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="LeaderCard" type="VBoxContainer" parent="Margin/Row"]
-custom_minimum_size = Vector2(200, 0)
-layout_mode = 2
-theme_override_constants/separation = 2
-
-[node name="LeaderTop" type="HBoxContainer" parent="Margin/Row/LeaderCard"]
-layout_mode = 2
-
-[node name="LeaderIcon" type="Control" parent="Margin/Row/LeaderCard/LeaderTop"]
+[node name="LeaderPanel" type="PanelContainer" parent="Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(36, 36)
+custom_minimum_size = Vector2(270, 0)
 layout_mode = 2
+theme_type_variation = &"CardPanel"
+
+[node name="LeaderRow" type="HBoxContainer" parent="Row/LeaderPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Portrait" type="Button" parent="Row/LeaderPanel/LeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 70)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"FlatButton"
+
+[node name="LeaderIcon" type="Control" parent="Row/LeaderPanel/LeaderRow/Portrait"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("2_icon")
 
-[node name="LeaderName" type="Label" parent="Margin/Row/LeaderCard/LeaderTop"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
+[node name="LeaderInfo" type="VBoxContainer" parent="Row/LeaderPanel/LeaderRow"]
 layout_mode = 2
-mouse_filter = 0
-theme_override_font_sizes/font_size = 13
-autowrap_mode = 3
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
 
-[node name="LeaderLevel" type="Label" parent="Margin/Row/LeaderCard"]
+[node name="LeaderName" type="Label" parent="Row/LeaderPanel/LeaderRow/LeaderInfo"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text_overrun_behavior = 3
+
+[node name="LeaderLevel" type="Label" parent="Row/LeaderPanel/LeaderRow/LeaderInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 11
+
+[node name="UpgradeButton" type="Button" parent="Row/LeaderPanel/LeaderRow/LeaderInfo"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"GoldButton"
 theme_override_font_sizes/font_size = 12
 
-[node name="LeaderProgress" type="Label" parent="Margin/Row/LeaderCard"]
+[node name="EvolutionBar" type="ProgressBar" parent="Row/LeaderPanel/LeaderRow/LeaderInfo"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+mouse_filter = 2
+show_percentage = false
 
-[node name="UpgradeButton" type="Button" parent="Margin/Row/LeaderCard"]
+[node name="EvolutionLabel" type="Label" parent="Row/LeaderPanel/LeaderRow/LeaderInfo/EvolutionBar"]
 unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-tooltip_text = "Level up the leader monster."
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 10
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
 
-[node name="CardRow" type="HBoxContainer" parent="Margin/Row"]
+[node name="UltimateBar" type="ProgressBar" parent="Row/LeaderPanel/LeaderRow/LeaderInfo"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 15)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"GoldBar"
+max_value = 1.0
+show_percentage = false
+
+[node name="UltimateLabel" type="Label" parent="Row/LeaderPanel/LeaderRow/LeaderInfo/UltimateBar"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 10
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="CardRow" type="HBoxContainer" parent="Row"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="RefreshButton" type="Button" parent="Margin/Row"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
+[node name="RightStack" type="VBoxContainer" parent="Row"]
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="GoldLabel" type="Label" parent="Row/RightStack"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GoldLabel"
+horizontal_alignment = 1
+
+[node name="RefreshButton" type="Button" parent="Row/RightStack"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
 tooltip_text = "Reroll the 6 summonable monsters."
 
-[node name="LockButton" type="Button" parent="Margin/Row"]
+[node name="LockButton" type="Button" parent="Row/RightStack"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 0
 tooltip_text = "Keep these 6 offers for the next Preparation phase."
 toggle_mode = true
 text = "Lock"

@@ -63,14 +63,14 @@ func _gui_input(event: InputEvent) -> void:
 			_long_pressed = false
 			set_process(true)
 		else:
-			if not _long_pressed and state == State.REACHABLE:
+			if not _long_pressed:
 				selected.emit()
 			_press_time = -1.0
 			set_process(state == State.REACHABLE)
 		accept_event()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		if state == State.REACHABLE:
-			selected.emit()
+		# Any node opens the node panel; only reachable ones can be entered.
+		selected.emit()
 		accept_event()
 
 

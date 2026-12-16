@@ -1,7 +1,10 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/campaign/event_screen.gd" id="1_event"]
 [ext_resource type="PackedScene" path="res://scenes/ui/reward_dialog.tscn" id="2_reward"]
+[ext_resource type="PackedScene" path="res://scenes/ui/team_view.tscn" id="3_team"]
+[ext_resource type="PackedScene" path="res://scenes/ui/choice_dialog.tscn" id="4_choice"]
+[ext_resource type="Script" path="res://scripts/campaign/map_node_view.gd" id="5_art"]
 
 [node name="EventScreen" type="Control"]
 layout_mode = 3
@@ -29,28 +32,62 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Layout" type="VBoxContainer" parent="Center"]
+[node name="Row" type="HBoxContainer" parent="Center"]
 layout_mode = 2
+theme_override_constants/separation = 28
+
+[node name="ArtPanel" type="PanelContainer" parent="Center/Row"]
+custom_minimum_size = Vector2(380, 440)
+layout_mode = 2
+theme_type_variation = &"CardPanel"
+
+[node name="Art" type="Control" parent="Center/Row/ArtPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 220)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("5_art")
+
+[node name="Layout" type="VBoxContainer" parent="Center/Row"]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+size_flags_vertical = 4
 theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Center/Layout"]
+[node name="Title" type="Label" parent="Center/Row/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
 theme_override_font_sizes/font_size = 30
-horizontal_alignment = 1
 
-[node name="Description" type="Label" parent="Center/Layout"]
+[node name="Description" type="Label" parent="Center/Row/Layout"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(500, 0)
 layout_mode = 2
-horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Options" type="VBoxContainer" parent="Center/Layout"]
+[node name="Options" type="VBoxContainer" parent="Center/Row/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
-alignment = 1
+theme_override_constants/separation = 8
+
+[node name="TeamButton" type="Button" parent="Center/Row/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+focus_mode = 0
+text = "Team & backpack"
 
 [node name="RewardDialog" parent="." instance=ExtResource("2_reward")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="TeamView" parent="." instance=ExtResource("3_team")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="ChoiceDialog" parent="." instance=ExtResource("4_choice")]
 unique_name_in_owner = true
 layout_mode = 1

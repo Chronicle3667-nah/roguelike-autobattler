@@ -59,6 +59,8 @@ extends Resource
 @export var bench_size: int = 8
 ## GDD: max gear per monster.
 @export var gear_slots: int = 3
+## GDD gear backpack: unequipped pieces the player can hold.
+@export var backpack_size: int = 8
 ## GDD: leader bonus while in the Lv 10 special slot.
 @export var special_slot_bonus_percent: float = 20.0
 

@@ -22,6 +22,7 @@ GameData="*res://scripts/autoload/game_data.gd"
 MetaProgress="*res://scripts/autoload/meta_progress.gd"
 RunState="*res://scripts/autoload/run_state.gd"
 TouchSupport="*res://scripts/autoload/touch_support.gd"
+GameSettings="*res://scripts/autoload/game_settings.gd"
 
 [display]
 
@@ -34,6 +35,10 @@ window/handheld/orientation=4
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
+
+[gui]
+
+theme/custom="res://resources/ui/game_theme.tres"
 
 [input]
 

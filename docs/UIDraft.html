@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI Draft</title>
+<style>
+:root{--el-Fire:#e5533d;--el-Water:#3b82d6;--el-Wind:#2bb38a;--el-Earth:#a87a45;--el-Thunder:#e6c229;--gold:#f2c14e;--ui:#1b1e2b;--ui2:#252a3b;--ui3:#30364b;--line:#41496a;--tx:#eef0f7;--mut:#9aa1b9;--acc:#7c6cff}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:#101219;color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+nav{background:#161924;border-right:1px solid #262b3c;padding:12px 8px;overflow:auto;height:100vh;position:sticky;top:0}
+nav h1{font-size:15px;margin:2px 8px 2px}nav .sub{font-size:12px;color:var(--mut);margin:0 8px 10px}
+nav .g{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);font-weight:700;margin:12px 8px 4px}
+nav button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 10px;border-radius:7px;font-size:13.5px}
+nav button:hover{background:#21263a}nav button.on{background:#2c2a5a;color:#c9c2ff;font-weight:600}
+nav button .p{font-size:10.5px;color:#f0b35a;margin-left:4px}
+main{padding:14px 18px 40px;min-width:0}
+.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}.top h2{margin:0;font-size:18px}
+.badge{font-size:12px;padding:2px 9px;border-radius:999px;background:#23305a;color:#b9c8ff}.badge.p{background:#4a3517;color:#f6c77d}
+.desc{color:var(--mut);font-size:13px;margin:0 0 10px;max-width:1100px}
+.frame{width:100%;max-width:1280px;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:10px;border:1px solid #2b3047;background:#000}
+.stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;font-size:14px}
+.fb{display:flex;gap:8px;align-items:flex-start;margin-top:10px;max-width:1280px;flex-wrap:wrap}
+.fb textarea{flex:1;min-width:240px;min-height:44px;background:#181b27;border:1px solid #2b3047;border-radius:8px;color:var(--tx);font:inherit;padding:7px 9px}
+.btn{border:1px solid #3a4160;background:#1d2130;border-radius:8px;padding:6px 12px}.btn.pr{background:var(--acc);border-color:var(--acc);color:#fff}
+.ok{border-color:#2f8a5b;color:#7fe0aa}.ok.sel{background:#2f8a5b;color:#fff}
+dialog{background:#1b1e2b;color:var(--tx);border:1px solid #333a55;border-radius:10px;width:min(560px,92vw)}dialog textarea{width:100%;min-height:240px;background:#11131b;color:var(--tx);border:1px solid #333a55;border-radius:8px;font:12.5px ui-monospace,Consolas,monospace;padding:8px}
+/* in-game */
+.a{position:absolute}
+.pn{background:rgba(27,30,43,.94);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.pn2{background:var(--ui2);border:1px solid var(--line);border-radius:8px}
+.gb{flex-direction:column;background:linear-gradient(#3a4166,#2a3050);border:1px solid #59628f;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;text-align:center;line-height:1.15}
+.gb.gold{background:linear-gradient(#f5c95c,#d89a24);border-color:#ffe08a;color:#2a1a00}
+.gb.green{background:linear-gradient(#3fbf74,#26894f);border-color:#7fe6a6;color:#fff}
+.gb.red{background:linear-gradient(#e05a4a,#a6322a);border-color:#ff9b8f}
+.mut{color:var(--mut)}.sm{font-size:12px}.xs{font-size:11px}.b{font-weight:700}
+.mon{position:absolute;display:flex;align-items:center;justify-content:center}
+.sh{width:100%;height:100%;border:2px solid rgba(0,0,0,.35)}
+.sh.Beast{border-radius:50%}.sh.Avian{clip-path:polygon(50% 4%,96% 92%,4% 92%);border:0}.sh.Aquatic{border-radius:50% 50% 50% 50%/60% 60% 40% 40%;transform:scaleX(1.15)}
+.sh.Draconic{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:0}.sh.Reptilian{border-radius:18%}
+.lv{position:absolute;font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
+.crown{position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:13px}
+.hp{position:absolute;height:6px;background:#2a2a2a;border:1px solid #000;border-radius:2px;overflow:hidden}.hp i{display:block;height:100%}
+.sk{position:absolute;height:3px;background:#222;border-radius:2px;overflow:hidden}.sk i{display:block;height:100%;background:#4fa3ff}
+.dmg{position:absolute;font-weight:900;text-shadow:0 2px 0 #000,0 0 4px #000}
+.slot{position:absolute;border:2px dashed rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.03)}
+.tile{border-radius:8px;border:1px solid var(--line);background:var(--ui2)}
+.chipg{display:inline-block;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--ui2);font-size:12px;margin:0 4px 4px 0}
+.chipg.on{background:var(--acc);border-color:var(--acc)}
+.bar{height:8px;border-radius:4px;background:#2b3048;overflow:hidden}.bar i{display:block;height:100%}
+.syn{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;background:var(--ui2);margin-bottom:5px;border:1px solid transparent}
+.syn .ic{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.syn.off{opacity:.55}.syn.hl{border-color:var(--gold);box-shadow:0 0 0 2px rgba(242,193,78,.35)}
+.pips{display:flex;gap:3px}.pips i{width:7px;height:7px;border-radius:50%;background:#444b66}.pips i.on{background:var(--gold)}
+.card{position:absolute;border-radius:10px;border:2px solid #555c7a;background:linear-gradient(#2b3150,#1f2338);overflow:hidden}
+.card.R{border-color:#4f8dff}.card.M{border-color:#c46bff;box-shadow:0 0 12px rgba(196,107,255,.4)}
+.cost{position:absolute;right:6px;bottom:5px;font-weight:800;color:var(--gold)}
+.node{position:absolute;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid rgba(255,255,255,.5)}
+.tip{font-size:10.5px;color:#cfd3e6}
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;font-weight:700;color:#fff;margin-right:3px}
+.statg{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px}.statg b{float:right}
+@media (max-width:760px){body{display:block}nav{position:static;height:auto;max-height:240px}main{padding:10px}}
+</style></head><body>
+<nav><h1>UI Draft</h1><div class="sub">Every screen with your chosen layouts. Placeholder art: color = element, shape = class.</div><div id="nav"></div>
+<div style="padding:10px 8px"><button class="btn pr" id="copy" style="width:100%">Copy feedback</button></div></nav>
+<main><div class="top"><h2 id="tt"></h2><span id="bd"></span></div><p class="desc" id="ds"></p>
+<div class="frame" id="frame"><div class="stage" id="stage"></div></div>
+<div class="fb"><button class="btn ok" id="okb">Looks good</button><textarea id="note" placeholder="What should change on this screen? (optional)"></textarea></div>
+<p class="desc" style="margin-top:8px">Numbers on these screens are examples only. Nothing here is in the GDD or the build yet.</p></main>
+<dialog id="dlg"><h3 style="margin:4px 0 8px">Copy feedback</h3><textarea id="out" readonly></textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" id="cpy">Copy</button><button class="btn pr" id="cls">Close</button></div></dialog>
+<script>
+const MONS=[["f_beast", "Fire", "Beast", "Common", "striker", "front", ["Emberpup", "Cinderhound", "Infernal Hound"]], ["f_avian", "Fire", "Avian", "Common", "shooter", "back", ["Ashwing", "Blazefinch", "Pyre Falcon"]], ["f_rept", "Fire", "Reptilian", "Common", "tank", "front", ["Magma Newt", "Lava Salamander", "Molten Basilisk"]], ["f_drac", "Fire", "Draconic", "Rare", "caster", "back", ["Fire Wyrmling", "Fire Dragon"]], ["f_aqua", "Fire", "Aquatic", "Mythical", "bruiser", "front", ["Magma Leviathan"]], ["f_drac_c", "Fire", "Draconic", "Common", "bruiser", "front", ["Smolder Drakelet", "Coal Drake", "Furnace Drake"]], ["f_aqua_c", "Fire", "Aquatic", "Common", "tank", "front", ["Puffling", "Scorch Puffer", "Blast Puffer"]], ["w_aqua", "Water", "Aquatic", "Common", "support", "back", ["Bubblefin", "Reefstrider", "Tidal Serpent"]], ["w_rept", "Water", "Reptilian", "Common", "tank", "front", ["Shellet", "Riverback", "Bastion Turtle"]], ["w_beast", "Water", "Beast", "Common", "shooter", "back", ["Otterkit", "Torrent Otter", "Riptide Otter"]], ["w_avian", "Water", "Avian", "Rare", "support", "back", ["Rain Heron", "Monsoon Heron"]], ["w_drac", "Water", "Draconic", "Mythical", "caster", "back", ["Abyss Wyrm"]], ["w_avian_c", "Water", "Avian", "Common", "striker", "front", ["Splash Penguin", "Surf Penguin", "Torrent Emperor"]], ["w_drac_c", "Water", "Draconic", "Common", "bruiser", "front", ["Brook Drakelet", "River Drake", "Cascade Dragon"]], ["wi_avian", "Wind", "Avian", "Common", "shooter", "back", ["Breezling", "Gale Swift", "Tempest Falcon"]], ["wi_beast", "Wind", "Beast", "Common", "striker", "front", ["Breeze Kit", "Gale Fox", "Cyclone Kitsune"]], ["wi_drac", "Wind", "Draconic", "Common", "shooter", "back", ["Breeze Wyvernling", "Gale Wyvern", "Tempest Wyvern"]], ["wi_aqua", "Wind", "Aquatic", "Rare", "shooter", "back", ["Wind Ray", "Sky Manta"]], ["wi_rept", "Wind", "Reptilian", "Mythical", "bruiser", "front", ["Sky Serpent"]], ["wi_aqua_c", "Wind", "Aquatic", "Common", "striker", "front", ["Glidefin", "Skipper Fish", "Gale Flyingfish"]], ["wi_rept_c", "Wind", "Reptilian", "Common", "support", "back", ["Glider Gecko", "Draco Lizard", "Zephyr Glider"]], ["e_rept", "Earth", "Reptilian", "Common", "tank", "front", ["Stone Skink", "Granite Monitor", "Mountain Basilisk"]], ["e_aqua", "Earth", "Aquatic", "Common", "tank", "front", ["Mud Crab", "Rock Crab", "Boulder Crab"]], ["e_drac", "Earth", "Draconic", "Common", "bruiser", "front", ["Clay Drakeling", "Terra Drake", "Quake Dragon"]], ["e_beast", "Earth", "Beast", "Rare", "bruiser", "front", ["Burrow Badger", "Quake Bear"]], ["e_avian", "Earth", "Avian", "Mythical", "shooter", "back", ["Canyon Roc"]], ["e_beast_c", "Earth", "Beast", "Common", "striker", "front", ["Pebble Armadillo", "Rolling Armadillo", "Boulder Armadillo"]], ["e_avian_c", "Earth", "Avian", "Common", "caster", "back", ["Pebble Owl", "Burrow Owl", "Granite Owl"]], ["t_avian", "Thunder", "Avian", "Common", "shooter", "back", ["Zapwing", "Storm Crow", "Thunderbird"]], ["t_aqua", "Thunder", "Aquatic", "Common", "caster", "back", ["Eelet", "Volt Eel", "Storm Eel"]], ["t_drac", "Thunder", "Draconic", "Common", "caster", "back", ["Spark Wyrmling", "Volt Drake", "Storm Drake"]], ["t_rept", "Thunder", "Reptilian", "Rare", "bruiser", "front", ["Charge Lizard", "Dynamo Iguana"]], ["t_beast", "Thunder", "Beast", "Mythical", "striker", "front", ["Thunder Fenrir"]], ["t_beast_c", "Thunder", "Beast", "Common", "striker", "front", ["Static Ferret", "Shock Weasel", "Volt Stoat"]], ["t_rept_c", "Thunder", "Reptilian", "Common", "shooter", "back", ["Static Chameleon", "Volt Chameleon", "Storm Chameleon"]], ["f_beast_c2", "Fire", "Beast", "Common", "bruiser", "front", ["Cinder Piglet", "Ember Boar", "Inferno Tusk"]], ["w_aqua_c2", "Water", "Aquatic", "Common", "caster", "back", ["Jellet", "Bloom Jelly", "Lantern Jelly"]], ["wi_avian_c2", "Wind", "Avian", "Common", "support", "back", ["Breeze Cygnet", "Gale Swan", "Cloud Swan"]], ["e_rept_c2", "Earth", "Reptilian", "Common", "shooter", "back", ["Sand Snakelet", "Dune Python", "Dune Viper"]], ["t_drac_c2", "Thunder", "Draconic", "Common", "tank", "front", ["Ironscale Drakelet", "Conductor Drake", "Lightning Rod Dragon"]], ["f_rept_r", "Fire", "Reptilian", "Rare", "bruiser", "front", ["Cinder Monitor", "Hellfire Komodo"]], ["f_avian_r", "Fire", "Avian", "Rare", "support", "back", ["Phoenix Chick", "Phoenix"]], ["w_beast_r", "Water", "Beast", "Rare", "tank", "front", ["Tusk Pup", "Walrus Warden"]], ["w_aqua_r", "Water", "Aquatic", "Rare", "striker", "front", ["Needlefin", "Swordfish"]], ["wi_drac_r", "Wind", "Draconic", "Rare", "caster", "back", ["Cloud Wyrmling", "Sky Lung Dragon"]], ["wi_beast_r", "Wind", "Beast", "Rare", "bruiser", "front", ["Breeze Lamb", "Tempest Ram"]], ["e_rept_r", "Earth", "Reptilian", "Rare", "tank", "front", ["Clubtail", "Ankylosaur"]], ["e_drac_r", "Earth", "Draconic", "Rare", "caster", "back", ["Crystal Wyrmling", "Crystal Dragon"]], ["t_avian_r", "Thunder", "Avian", "Rare", "shooter", "back", ["Volt Hummer", "Tempest Hummingbird"]], ["t_aqua_r", "Thunder", "Aquatic", "Rare", "caster", "back", ["Glow Angler", "Dynamo Angler"]]];const GEAR=[["Fang Blade", 2, ["Claw", "Claw"], "Large Attack bonus: an extra +15% Attack."], ["Spiked Scales", 2, ["Claw", "Hide"], "Reflects 20% of melee damage taken back to the attacker."], ["Stone Shell", 2, ["Hide", "Heart"], "Starts each wave with a shield of 20% max HP."], ["Life Totem", 2, ["Heart", "Crystal"], "Heals 15% max HP each time its skill is cast."], ["Charge Horn", 2, ["Claw", "Talon"], "In frontline: its first melee hit each wave stuns the target for 1 s."], ["Gale Plume", 2, ["Feather", "Talon"], "An extra +10 px/s Speed and +10% attack speed."], ["Bloodfang", 2, ["Claw", "Heart"], "Heals for 15% of the damage it deals."], ["Twin Claws", 2, ["Claw", "Feather"], "Every 3rd attack hits twice."], ["Predator Lens", 2, ["Claw", "Lens"], "Attacks on enemies below 30% HP deal +25% damage."], ["Spellfang", 2, ["Claw", "Crystal"], "Skill damage +20%."], ["Iron Carapace", 2, ["Hide", "Hide"], "Blocks the first hit it takes each wave, and an extra +8% Defense."], ["Thorn Mantle", 2, ["Hide", "Feather"], "Melee attackers are slowed by 20% for 2 s."], ["Bulwark Greaves", 2, ["Hide", "Talon"], "In frontline: allies next to it gain +5% Defense."], ["Warding Lens", 2, ["Hide", "Lens"], "Takes 20% less damage from ranged attacks."], ["Mirror Scale", 2, ["Hide", "Crystal"], "Gains a shield of 15% max HP each time its skill is cast."], ["Vital Plume", 2, ["Heart", "Feather"], "Each attack heals it for 2% max HP."], ["Second Wind", 2, ["Heart", "Talon"], "Once per wave, heals 25% max HP when it drops below 40% HP."], ["Swift Charm", 2, ["Feather", "Feather"], "An extra +15% attack speed."], ["Mana Plume", 2, ["Feather", "Crystal"], "Each attack fills its skill bar an extra 3%."], ["Wind Runners", 2, ["Talon", "Talon"], "An extra +15 px/s Speed, and it dodges the first attack aimed at it each wave."], ["Surge Anklet", 2, ["Talon", "Crystal"], "After casting its skill: +20% Speed and attack speed for 3 s."], ["Eagle Eye", 2, ["Lens", "Lens"], "An extra +30 px Range; ranged hits on enemies near max range deal +15% damage."], ["Arcane Core", 2, ["Crystal", "Crystal"], "Skill bar fills an extra 15% faster and skill damage +10%."], ["Dragon Core", 3, ["Claw", "Heart", "Crystal"], "+15% all stats."], ["Element Emblem", 3, ["any", "any", "any"], "Monster gains a second element for synergy counting. The element is chosen when crafting."], ["Class Emblem", 3, ["Hide", "Heart", "Talon"], "Monster gains a second class for synergy counting. The class is chosen when crafting."], ["Storm Quiver", 3, ["Lens", "Lens", "Feather"], "Ranged attacks also hit a second target."], ["Thorn Fortress", 3, ["Hide", "Hide", "Claw"], "Reflects 35% of all damage taken back to the attacker."], ["Berserker Fang", 3, ["Claw", "Claw", "Feather"], "Each attack gives +5% attack speed for the rest of the wave, up to +50%."], ["Juggernaut Plate", 3, ["Hide", "Heart", "Claw"], "Attacks deal extra damage equal to 4% of its max HP."], ["Phoenix Plume", 3, ["Heart", "Heart", "Feather"], "Once per wave, the first time it would die it revives with 25% HP."], ["Twin Soul Gem", 3, ["Crystal", "Crystal", "Heart"], "Every 2nd skill cast repeats at 50% power."], ["Archmage Crystal", 3, ["Crystal", "Crystal", "Lens"], "Skill hits chain to 2 extra enemies for 50% damage."], ["Warlord Banner", 3, ["Hide", "Talon", "Crystal"], "When it casts its skill, allies within range gain +15% Attack for 4 s."], ["Wyvern Wings", 3, ["Talon", "Talon", "Feather"], "At the start of each wave, leaps to the enemy backline."], ["Sniper Scope", 3, ["Lens", "Lens", "Claw"], "Its first ranged attack each wave deals 300% damage."], ["Stampede Hooves", 3, ["Talon", "Talon", "Claw"], "In frontline: every melee hit knocks the target back."], ["Tempest Bow", 3, ["Feather", "Feather", "Lens"], "Every 4th ranged attack fires 3 arrows in a spread."]];
+const EC={Fire:'#e5533d',Water:'#3b82d6',Wind:'#2bb38a',Earth:'#a87a45',Thunder:'#e6c229'};
+const EI={Fire:'🔥',Water:'💧',Wind:'🌪️',Earth:'🪨',Thunder:'⚡'};
+const CI={Beast:'🐾',Avian:'🪶',Aquatic:'🐟',Draconic:'🐉',Reptilian:'🦎'};
+const ELS=Object.keys(EC),CLS=Object.keys(CI);
+const A=(x,y,w,h,cls,inner,st)=>`<div class="a ${cls||''}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;${st||''}">${inner||''}</div>`;
+const T=(x,y,inner,st)=>`<div class="a" style="left:${x}px;top:${y}px;${st||''}">${inner}</div>`;
+function mon(x,y,s,el,cl,o={}){let h=`<div class="mon" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px;${o.op?'opacity:'+o.op:''}"><div class="sh ${cl}" style="background:${EC[el]}${o.enemy?';filter:saturate(.7) brightness(.85)':''}"></div>`;
+ if(o.leader)h+='<span class="crown">👑</span>';
+ if(o.lv)h+=`<span class="lv" style="right:-4px;bottom:-4px">${o.lv}</span>`;
+ h+='</div>';
+ if(o.hp!=null){h+=`<div class="hp" style="left:${x-4}px;top:${y-14}px;width:${s+8}px"><i style="width:${o.hp}%;background:${o.enemy?'#e04a3a':'#45c46b'}"></i></div><div class="sk" style="left:${x-4}px;top:${y-7}px;width:${s+8}px"><i style="width:${o.sk||30}%"></i></div>`}
+ return h}
+const tag=(t,c)=>`<span class="tag" style="background:${c}">${t}</span>`;
+const elTag=e=>tag(EI[e]+' '+e,EC[e]),clTag=c=>tag(CI[c]+' '+c,'#4a5175');
+const BGS={field:'background:radial-gradient(ellipse at 50% 45%,#4a2e25 0%,#2a1c1a 55%,#16110f 100%)',
+ night:'background:radial-gradient(ellipse at 50% 60%,#3a2a1a 0%,#151822 60%,#0b0d14 100%)',
+ hub:'background:linear-gradient(#24324a,#1b2a2a 40%,#2c3a25 41%,#233019)',
+ menu:'background:linear-gradient(120deg,#151a2e,#2a1d3a 60%,#3a1f24)',map:'background:linear-gradient(#2a1d17,#3a2419)'};
+const bg=k=>A(0,0,1280,720,'','',BGS[k]);
+// ---------- shared team ----------
+const TEAM=[ // name, el, cl, rar, line(0 back/1 front), row, lv(form)
+ ['Ignis Cub','Fire','Beast','L',1,2,'2',1],['Cinderhound','Fire','Beast','C',1,1,'F2'],['Magma Newt','Fire','Reptilian','C',1,3,''],['Shellet','Water','Reptilian','C',1,4,''],
+ ['Ashwing','Fire','Avian','C',0,1,''],['Breezling','Wind','Avian','C',0,2,''],['Pebble Owl','Earth','Avian','C',0,3,'']];
+const BENCH=[['Otterkit','Water','Beast'],['Static Ferret','Thunder','Beast'],['Emberpup','Fire','Beast']];
+const SYN=[['Fire',4,1],['Avian',3,1],['Beast',2,0],['Reptilian',2,0],['Water',1,0],['Wind',1,0],['Earth',1,0]];
+function synPanel(x,y,h,hl){let s=`<div class="b sm" style="margin:2px 4px 8px">Synergies</div>`;
+ SYN.forEach(([n,c,on])=>{const isEl=EC[n];const nx=c<3?3:c<6?6:c<9?9:12;const tier=c>=12?4:c>=9?3:c>=6?2:c>=3?1:0;
+  s+=`<div class="syn ${on?'':'off'} ${hl===n?'hl':''}"><span class="ic" style="background:${isEl?EC[n]:'#4a5175'}">${isEl?EI[n]:CI[n]}</span><div style="flex:1"><div class="b sm">${n}${hl===n?' <span style="color:var(--gold)">→ '+(c+1)+'</span>':''}</div><div class="pips">${[1,2,3,4].map(i=>`<i class="${i<=tier?'on':''}"></i>`).join('')}</div></div><span class="b">${c}<span class="mut sm">/${nx}</span></span></div>`});
+ return A(x,y,220,h,'pn',`<div style="padding:8px">${s}</div>`)}
+function topPill(extra){return A(400,10,480,40,'pn',`<div style="display:flex;height:100%;align-items:center;justify-content:center;gap:14px" class="b"><span style="color:#ff6b7a">♥ ♥ ♥</span><span class="mut">·</span><span>Act 1 › Row 3 · Battle</span><span class="mut">·</span><span>Wave 1/3</span>${extra||''}</div>`)}
+function topRight(){return A(980,10,110,40,'gb','📜 Recipes')+A(1100,10,80,40,'gb','1× / 2×')+A(1190,10,80,40,'gb','⏸')}
+// board: player back col x 280, front col x 430; enemy front x 690, back 840
+function board(mode){let h=A(250,62,380,410,'','', 'border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)');
+ h+=T(282,66,'<span class="xs mut">BACKLINE</span>')+T(432,66,'<span class="xs mut">FRONTLINE</span>');
+ for(let i=0;i<6;i++){h+=A(268,84+i*64,130,58,'slot')+A(418,84+i*64,130,58,'slot')}
+ TEAM.forEach(t=>{const x=t[4]?463:313,y=88+t[5]*64,bat=mode==='battle';h+=mon(bat&&t[4]?x+70:x,y,46,t[1],t[2],{leader:t[7],lv:t[6],hp:bat?[100,72,48,90,100,64,85][TEAM.indexOf(t)]:null,sk:[90,40,70,20,55,80,30][TEAM.indexOf(t)]})});
+ if(mode==='battle'){h+=A(640,62,380,410,'','','border-radius:14px;background:rgba(255,80,60,.05);border:1px solid rgba(255,120,100,.12)');
+  const en=[['Fire','Draconic',1,1,40],['Earth','Beast',1,3,15],['Fire','Reptilian',1,4,70],['Wind','Avian',0,1,90],['Fire','Avian',0,2,55],['Earth','Reptilian',1,2,0]];
+  en.forEach(([e,c,f,r,hp])=>{if(hp)h+=mon(f?690:880,88+r*64,46,e,c,{enemy:1,hp,sk:hp/2})});
+  h+=`<div class="dmg" style="left:700px;top:130px;color:#fff;font-size:22px">-128</div><div class="dmg" style="left:600px;top:215px;color:#ffd84a;font-size:28px">-412!</div><div class="dmg" style="left:470px;top:280px;color:#5fe08a;font-size:18px">+64</div><div class="dmg" style="left:700px;top:330px;color:#ff8a3c;font-size:16px">-22 🔥</div>`;
+ } else {h+=A(650,62,370,410,'','',"border-radius:14px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 12px,rgba(255,255,255,.04) 12px 24px);border:1px dashed rgba(255,255,255,.12)")+T(720,250,'<div class="mut b" style="text-align:center">Enemy side<br><span class="sm">use 👁 View enemy</span></div>')}
+ return h}
+function bench(){let h=A(250,482,640,62,'pn','')+T(258,486,'<span class="xs mut">BENCH 3/8</span>');for(let i=0;i<8;i++)h+=A(262+i*78,500,70,40,'slot','','border-radius:8px');
+ BENCH.forEach((b,i)=>h+=mon(282+i*78,503,34,b[1],b[2]));return h}
+function gateCard(x,y,m,o={}){const [id,el,cl,rar,,,forms]=m;const R=rar[0];const lift=o.hover?-10:0;
+ return `<div class="card ${R==='C'?'':R}" style="left:${x}px;top:${y+lift}px;width:128px;height:136px;${o.hover?'border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.4)':''}${o.dim?';opacity:.35':''}">
+ <div style="position:absolute;left:0;right:0;top:0;height:76px;background:radial-gradient(circle at 50% 60%,${EC[el]}33,transparent 70%)"></div>${mon(41,16,46,el,cl)}
+ <div style="position:absolute;left:7px;top:78px;right:6px" class="b sm">${forms[0]}</div><div style="position:absolute;left:7px;top:98px" class="xs">${EI[el]} ${el} · ${CI[cl]} ${cl}</div><span class="cost">${R==='M'?6:R==='R'?2:1}💰</span>
+ <span class="xs" style="position:absolute;left:7px;top:4px;color:${R==='M'?'#d79bff':R==='R'?'#8db4ff':'#aab'}">${rar}</span></div>`}
+const M=n=>MONS.find(m=>m[6][0]===n);
+const OFF=['Emberpup','Breeze Kit','Rain Heron','Stone Skink','Zapwing','Ashwing'].map(M);
+function gateBar(mode){let h=A(10,556,1260,156,'pn','');
+ // leader block
+ const ready=mode==='battle';
+ h+=A(20,566,96,136,'tile','', `background:radial-gradient(circle at 50% 45%,#e5533d55,#252a3b 70%);${ready?'border:2px solid var(--gold);box-shadow:0 0 16px rgba(242,193,78,.7)':''}`)+mon(44,590,48,'Fire','Beast',{leader:1})+T(26,650,`<div class="b sm">Ignis Cub</div><div class="xs mut">Leader · Lv 4</div>`);
+ h+=T(126,570,`<div class="xs mut">Next level</div><div class="b sm">12 💰</div>`);
+ h+=T(126,608,`<div class="xs mut">Evolution · defeat enemies</div><div class="bar" style="width:180px;margin-top:3px"><i style="width:41%;background:${EC.Fire}"></i></div><div class="xs">62 / 150 (Form 3)</div>`);
+ h+=T(126,652,`<div class="xs mut">Ultimate</div><div class="bar" style="width:180px;margin-top:3px"><i style="width:${ready?100:35}%;background:var(--gold)"></i></div><div class="xs" style="color:${ready?'var(--gold)':'var(--mut)'}">${ready?'READY · tap the leader':'charging'}</div>`);
+ h+=A(206,566,110,38,'gb gold','⬆ Upgrade');
+ OFF.forEach((m,i)=>h+=gateCard(340+i*136,566,m,{hover:mode==='prep'&&i===0,dim:mode==='battle'}));
+ if(mode==='battle')h+=T(520,620,'<div class="b" style="background:rgba(0,0,0,.6);padding:6px 14px;border-radius:8px">Summoning Gate opens in Preparation</div>');
+ h+=A(1164,566,96,40,'','<div class="b" style="font-size:20px;color:var(--gold);text-align:center">💰 34</div>');
+ h+=A(1164,610,96,42,'gb','↻ Refresh<br><span class="xs">2 💰</span>')+A(1164,658,96,42,'gb','🔒 Lock');
+ return h}
+function inspect(){const g=['Fang Blade','Claw'];return A(1040,62,230,480,'pn',`<div style="padding:12px">
+ <div style="display:flex;gap:10px;align-items:center"><div style="position:relative;width:54px;height:54px">${mon(4,4,46,'Fire','Beast',{lv:'F2'})}</div><div><div class="b">Cinderhound</div><div class="xs mut">Common · Form 2 · Striker</div></div></div>
+ <div style="margin:8px 0">${elTag('Fire')}${clTag('Beast')}</div>
+ <div class="statg"><span>HP<b>936</b></span><span>Attack<b>72</b></span><span>Defense<b>12%</b></span><span>Atk speed<b>0.9/s</b></span><span>Range<b>Melee</b></span><span>Skill bar<b>6 s</b></span></div>
+ <div class="b sm" style="margin-top:10px">Skill · Flame Pounce</div><div class="xs mut">Leaps at the lowest-HP enemy in range and deals 190% Attack.</div>
+ <div class="b sm" style="margin-top:8px">Passive · Hot Blood</div><div class="xs mut">+12% Attack. In frontline: melee hits burn for 8% Attack per second for 3 s.</div>
+ <div class="b sm" style="margin-top:10px">Gear (2/3)</div><div style="display:flex;gap:6px;margin-top:4px">${g.map(n=>`<div class="tile xs" style="padding:4px 6px">⚔ ${n}</div>`).join('')}<div class="tile xs mut" style="padding:4px 8px">empty</div></div>
+ <div class="xs mut" style="margin-top:6px">Drag gear off to unequip.</div></div>`)}
+function prep(o={}){let h=bg('field')+topPill()+topRight()+synPanel(10,62,420,o.noHl?null:'Fire')+board('prep')+bench();
+ if(!o.noInspect)h+=inspect();
+ h+=A(906,492,150,48,'gb','👁 View enemy')+A(1066,492,204,48,'gb green','⚔ Begin battle');
+ h+=gateBar('prep');return h}
+function battle(){return bg('field')+topPill('<span class="mut">·</span><span style="color:var(--gold)">⏱ 0:52</span>')+A(1100,10,80,40,'gb','2×')+A(1190,10,80,40,'gb','⏸')+synPanel(10,62,420)+board('battle')+gateBar('battle')}
+const dim=()=>A(0,0,1280,720,'','','background:rgba(5,6,10,.72)');
+// ---------- screens ----------
+function evo(){let h=prep({noInspect:1})+dim();
+ const card=(x,name,form,st,hl)=>A(x,90,330,460,'pn',`<div style="padding:16px"><div class="xs mut">${form}</div><div class="b" style="font-size:20px">${name}</div>
+  <div style="position:relative;height:120px">${mon(115,20,hl?90:70,'Fire','Beast')}</div>
+  <div class="statg" style="font-size:13px">${st.map(([k,a,b])=>`<span>${k}<b style="${hl&&a!==b?'color:#6ee39a':''}">${hl?b:a}${hl&&a!==b?'':''}</b></span>`).join('')}</div>
+  <div class="b sm" style="margin-top:12px">Skill · Flame Pounce</div><div class="xs ${hl?'':'mut'}" style="${hl?'color:#6ee39a':''}">Deals ${hl?'190':'150'}% Attack to the lowest-HP enemy in range.</div>
+  <div class="b sm" style="margin-top:8px">Passive · Hot Blood</div><div class="xs" style="${hl?'color:#6ee39a':'color:var(--mut)'}">+${hl?12:8}% Attack. Frontline: burn ${hl?8:5}%/s for 3 s.</div></div>`);
+ const st=[['HP',520,936],['Attack',40,72],['Defense','8%','12%'],['Atk speed','0.9/s','0.9/s']];
+ h+=T(470,40,'<div class="b" style="font-size:22px">Evolve Emberpup?</div>');
+ h+=card(250,'Emberpup','Now · Form 1',st,0)+T(612,290,'<div style="font-size:40px">➜</div>')+card(700,'Cinderhound','After · Form 2',st,1);
+ h+=T(1040,130,'<div class="xs mut" style="width:200px">Green = goes up.</div>');
+ h+=A(420,580,200,52,'gb','Cancel')+A(660,580,200,52,'gb green','✦ Evolve');return h}
+function reward(){let h=prep({noInspect:1})+dim();h+=T(470,60,'<div class="b" style="font-size:24px;text-align:center;width:340px">Wave 1 cleared<div class="sm mut" style="font-weight:400">Pick 1 reward</div></div>');
+ h+=A(1090,60,170,44,'gb','👁 Hide (see board)');
+ const rc=(x,inner,chip)=>A(x,150,260,340,'pn',inner)+A(x,500,260,40,'tile',`<div class="sm b" style="text-align:center;padding-top:9px">${chip}</div>`);
+ const mm=(m,f)=>{const [,el,cl,rar,,,forms]=m;return `<div style="padding:14px"><div class="xs mut">${rar} · Form ${f}</div><div class="b" style="font-size:18px">${forms[f-1]}</div><div style="position:relative;height:150px">${mon(85,30,80,el,cl,{lv:f>1?'F'+f:''})}</div>${elTag(el)}${clTag(cl)}</div>`};
+ h+=rc(220,mm(M('Breeze Kit'),2),'🌪️ Wind 1 → 2 · 🐾 Beast 2 → 3 ✦');
+ h+=rc(510,`<div style="padding:14px"><div class="xs mut">Gear · Component</div><div class="b" style="font-size:18px">Claw</div><div style="height:150px;display:flex;align-items:center;justify-content:center;font-size:70px">🗡️</div><div class="sm">+10% Attack</div></div>`,'Makes Fang Blade with your Claw');
+ h+=rc(800,mm(M('Ashwing'),1),'🔥 Fire 4 → 5 · 🪶 Avian 3 → 4');
+ h+=A(560,600,160,44,'gb','↻ Reroll · 2 💰');return h}
+function meter(){let h=battle()+A(0,0,860,720,'','','background:rgba(5,6,10,.55)');
+ h+=A(870,62,400,620,'pn','');h+=T(890,74,'<div class="b" style="font-size:17px">Wave 1 · damage meter</div>');
+ h+=A(890,110,118,36,'gb gold','Dealt')+A(1014,110,118,36,'gb','Taken')+A(1138,110,118,36,'gb','Healed');
+ const rows=[['Ignis Cub','Fire','Beast',4210],['Cinderhound','Fire','Beast',3180],['Ashwing','Fire','Avian',2650],['Breezling','Wind','Avian',2240],['Magma Newt','Fire','Reptilian',1320],['Pebble Owl','Earth','Avian',980],['Shellet','Water','Reptilian',410]];
+ rows.forEach(([n,e,c,v],i)=>{const y=160+i*60;h+=mon(892,y+6,34,e,c,{leader:i===0})+T(936,y+2,`<div class="b sm">${n}</div>`)+A(936,y+26,250,12,'bar',`<i style="width:${v/42.1}%;background:${EC[e]}"></i>`)+T(1196,y+18,`<span class="b sm">${v.toLocaleString()}</span>`)});
+ h+=A(1060,620,190,46,'gb green','Continue ➜');return h}
+function mapS(){let h=bg('map')+A(10,10,1260,42,'pn',`<div style="display:flex;gap:22px;align-items:center;height:100%;padding:0 16px" class="b"><span>Act 1 · Fire map</span><span style="color:#ff6b7a">♥ ♥ ♥</span><span style="color:var(--gold)">💰 34</span><span>👑 Ignis Cub · Lv 4</span><span style="margin-left:auto" class="gb" >⏸</span></div>`);
+ h+=A(10,60,780,650,'pn','');
+ const NT={B:['#D64545','⚔️','Battle'],E:['#8B4FD1','💀','Elite'],Q:['#3B82D6','❓','Event'],S:['#E0A526','💰','Shop'],T:['#F08C2E','📦','Treasure'],R:['#3DAA5C','🔥','Rest'],X:['#8B1E2D','👑','Boss']};
+ const rows=['BBB','QBS','BEQ','TBB','EQS','BBE','RSR'];let svg='',nodes='';const pos=[];
+ rows.forEach((r,ri)=>{[...r].forEach((t,ci)=>{const x=200+ci*190+(ri%2?40:0),y=650-ri*78;pos.push([x,y,t,ri,ci])})});
+ const P=(ri,ci)=>pos.find(p=>p[3]===ri&&p[4]===ci);
+ for(let ri=0;ri<6;ri++)for(let ci=0;ci<3;ci++){[ci-1,ci,ci+1].forEach(cj=>{if(cj<0||cj>2||Math.abs(cj-ci)+((ri+ci)%2)>1)return;const a=P(ri,ci),b=P(ri+1,cj);svg+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${ri<2&&ci===0&&cj<=1&&(ri===0?cj===0:cj===1)?'#ddd':'rgba(255,255,255,.18)'}" stroke-width="${ri<2&&ci===0&&(ri===0?cj===0:cj===1)?3:2}" stroke-dasharray="${ri<2&&ci===0&&(ri===0?cj===0:cj===1)?'':'5 5'}"/>`})}
+ pos.filter(p=>p[3]===6).forEach(p=>svg+=`<line x1="${p[0]}" y1="${p[1]}" x2="420" y2="100" stroke="rgba(255,255,255,.18)" stroke-width="2" stroke-dasharray="5 5"/>`);
+ h+=`<svg class="a" style="left:0;top:0" width="800" height="720">${svg}</svg>`;
+ pos.forEach(([x,y,t,ri,ci])=>{const [c,ic]=NT[t];const visited=(ri===0&&ci===0)||(ri===1&&ci===1);const reach=ri===2&&ci<=2&&ci>=1;const hov=ri===2&&ci===1;
+  h+=`<div class="node" style="left:${x-17}px;top:${y-17}px;background:${visited?'#555':c};${!visited&&!reach&&ri>1?'opacity:.45;':''}${reach?`box-shadow:0 0 0 4px ${c}55,0 0 18px ${c}`:''};${hov?'transform:scale(1.25);border-color:#fff':''}">${visited?'✔':ic}</div>`});
+ h+=`<div class="node" style="left:392px;top:72px;width:56px;height:56px;font-size:26px;background:#8B1E2D;opacity:.6">👑</div>`;
+ h+=A(800,60,470,650,'pn',`<div style="padding:18px"><div class="xs mut">NODE INFO (hovered)</div><div style="display:flex;gap:12px;align-items:center;margin:8px 0 12px"><div class="node" style="position:static;background:#8B4FD1;width:48px;height:48px;font-size:22px">💀</div><div><div class="b" style="font-size:20px">Elite battle</div><div class="sm mut">Row 3 · reachable</div></div></div>
+ <div class="pn2" style="padding:10px 12px;margin-bottom:8px"><div class="b sm">Waves</div><div class="sm">Wave 1 · Wave 2 · Wave 3 · <span style="color:#c79bff">Elite wave</span></div></div>
+ <div class="pn2" style="padding:10px 12px;margin-bottom:8px"><div class="b sm">Rewards</div><div class="sm">Pick 1 of 3 monsters after each wave, Gold per kill, extra rewards for the elite wave.</div></div>
+ <div class="gb green" style="height:46px;margin:14px 0 22px">Go to this node ➜</div>
+ <div class="xs mut" style="margin-bottom:6px">LEGEND</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${Object.values(NT).map(([c,ic,n])=>`<div class="sm" style="display:flex;gap:8px;align-items:center"><span class="node" style="position:static;width:24px;height:24px;font-size:12px;background:${c}">${ic}</span>${n}</div>`).join('')}</div>
+ <div class="xs mut" style="margin-top:12px">Glow = reachable · gray ✔ = visited · faded = out of reach</div></div>`);return h}
+function shop(){let h=bg('night')+A(10,10,1260,42,'pn',`<div style="display:flex;gap:18px;align-items:center;height:100%;padding:0 16px" class="b"><span style="font-size:17px">💰 Shop</span><span style="color:var(--gold)">💰 34</span><span class="mut sm" style="font-weight:400">Drag an offer onto a monster on the right</span><span style="margin-left:auto;color:#ff6b7a">♥ ♥ ♥</span></div>`);
+ h+=A(10,60,760,650,'pn','')+T(28,72,'<div class="b">Monsters</div>');
+ ['Emberpup','Breeze Kit','Rain Heron','Clubtail'].forEach((n,i)=>h+=gateCard(28+i*140,98,M(n)));
+ h+=A(28,244,540,30,'','<div class="xs" style="color:var(--gold);padding-top:6px">✦ Drag Emberpup onto your Emberpup to evolve it (2× price)</div>');
+ h+=T(28,282,'<div class="b">Gear</div>');
+ [['Claw','🗡️','+10% Attack',3],['Fang Blade','⚔️','+15% extra Attack',7],['Dragon Core','🐉','Tier 3',12]].forEach(([n,ic,d,p],i)=>h+=A(28+i*180,308,170,110,'tile',`<div style="padding:10px"><div style="font-size:30px">${ic}</div><div class="b sm">${n}</div><div class="xs mut">${d}</div></div><span class="cost">${p}💰</span>`));
+ h+=T(28,432,'<div class="b">Training</div>');
+ [['+5% stats','1st time',10],['+5% stats','2nd time',15],['+5% stats','3rd time (max)',20]].forEach(([n,d,p],i)=>h+=A(28+i*180,458,170,80,'tile',`<div style="padding:10px"><div class="b sm">🏋️ ${n}</div><div class="xs mut">${d} on a monster</div></div><span class="cost">${p}💰</span>`));
+ h+=A(560,650,200,46,'gb','Leave shop ➜');
+ h+=A(780,60,490,650,'pn','')+T(798,72,'<div class="b">Your team</div><div class="xs mut">Drop gear, Training or a matching monster here</div>');
+ const all=TEAM.map(t=>[t[0],t[1],t[2],t[7]]).concat(BENCH.map(b=>[b[0],b[1],b[2]]));
+ all.forEach(([n,e,c,l],i)=>{const x=798+(i%3)*156,y=118+Math.floor(i/3)*130,hl=n==='Emberpup';h+=A(x,y,146,120,'tile','',hl?'border:2px dashed var(--gold);background:#3a3320':'')+mon(x+50,y+14,46,e,c,{leader:l})+T(x+8,y+70,`<div class="b sm">${n}</div><div class="xs mut">${i<7?'Field':'Bench'} · gear ${i%3}/3</div>`)});
+ h+=`<svg class="a" style="left:0;top:0" width="1280" height="720"><path d="M78 236 C 180 650, 620 690, 860 585" stroke="#f2c14e" stroke-width="3" fill="none" stroke-dasharray="8 6"/><polygon points="866,580 848,580 858,596" fill="#f2c14e"/></svg>`;return h}
+function rest(){let h=bg('night');h+=`<div class="a" style="left:540px;top:180px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,#ffb34788,#ff6a0022 60%,transparent 70%)"></div>`+T(600,220,'<div style="font-size:80px">🔥</div>');
+ TEAM.forEach((t,i)=>{const a=Math.PI*(0.15+i*0.7/ (TEAM.length-1))+Math.PI*0.0;const x=640+Math.cos(a*2.2+2.6)*250-23,y=280+Math.sin(a*2.2+2.6)*110;h+=mon(x,y,46,t[1],t[2],{leader:t[7]})});
+ h+=T(470,40,'<div style="text-align:center;width:340px"><div class="b" style="font-size:26px">Rest site</div><div class="mut">The act boss is next. Choose one.</div></div>');
+ h+=A(250,470,370,170,'pn',`<div style="padding:18px;text-align:center"><div style="font-size:36px">♥</div><div class="b" style="font-size:18px">Rest by the fire</div><div class="mut">Restore 1 life (♥ 2 → 3)</div></div>`,'border-color:#ff6b7a');
+ h+=A(660,470,370,170,'pn',`<div style="padding:18px;text-align:center"><div style="font-size:36px">⚙</div><div class="b" style="font-size:18px">Search the camp</div><div class="mut">Pick 1 of 3 free gear pieces</div></div>`,'border-color:var(--gold)');return h}
+function event(){let h=bg('night')+A(30,40,560,640,'pn','',"background:radial-gradient(circle at 50% 55%,#ff8a3c55,#2a1d17 60%,#161924);")+T(220,250,'<div style="font-size:150px">⚒️</div>')+T(50,640,'<span class="xs mut">Event art</span>');
+ h+=A(620,40,630,250,'pn',`<div style="padding:22px"><div class="xs mut">EVENT</div><div class="b" style="font-size:28px">Forge</div><p style="font-size:15px;line-height:1.6">An old smith tends a roaring forge at the side of the road. "Bring me what you've got," she says, "and I'll make something better of it."</p></div>`);
+ [['Trade 2 components for a random tier 2 piece','Choose 2 components'],['Reroll one gear piece into another of the same tier','Choose 1 piece'],['Leave','']].forEach(([t,s],i)=>h+=A(620,310+i*96,630,82,'gb','',' justify-content:flex-start;padding:0 20px;text-align:left')+T(640,326+i*96,`<div class="b" style="font-size:16px">${t}</div><div class="sm mut" style="font-weight:400">${s}</div>`));return h}
+function recipe(){let h=prep({noInspect:1})+dim()+A(140,50,1000,620,'pn','');
+ h+=T(164,64,'<div class="b" style="font-size:20px">📜 Recipes</div>')+A(1090,62,36,36,'gb','✕');
+ h+=A(164,104,110,36,'gb gold','Tier 2')+A(282,104,110,36,'gb','Tier 3')+A(404,104,300,36,'tile','<div class="sm mut" style="padding:8px 12px">🔍 Search gear or component…</div>');
+ const t2=GEAR.filter(g=>g[1]===2).slice(0,9);t2.forEach((g,i)=>{const y=152+i*54;h+=A(164,y,560,48,'tile','',i===0?'border-color:var(--gold)':'')+T(176,y+6,`<div class="sm"><b>${g[2][0]}</b> + <b>${g[2][1]}</b> = <b style="color:var(--gold)">${g[0]}</b></div><div class="xs mut" style="width:530px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${g[3].replace(/\\'/g,"'")}</div>`)});
+ const claw=GEAR.filter(g=>g[2].includes('Claw'));
+ h+=A(740,104,380,550,'pn2',`<div style="padding:14px"><div class="xs mut">HOVERED PIECE</div><div class="b" style="font-size:18px">🗡️ Claw</div><div class="sm mut">+10% Attack · tier 1 component</div><div class="b sm" style="margin:12px 0 6px">Claw can make</div>${claw.slice(0,9).map(g=>`<div class="sm" style="padding:5px 0;border-bottom:1px solid var(--line)">+ ${g[2].filter(x=>x!=='Claw')[0]||'Claw'} → <b>${g[0]}</b></div>`).join('')}</div>`);return h}
+function filterBar(x,y,extra){return A(x,y,900,76,'pn',`<div style="padding:8px 12px"><div>${['All',...ELS].map((e,i)=>`<span class="chipg ${i===0?'on':''}">${EI[e]||''} ${e}</span>`).join('')}</div><div>${['All',...CLS].map((c,i)=>`<span class="chipg ${i===0?'on':''}">${CI[c]||''} ${c}</span>`).join('')}${extra||''}</div></div>`)}
+function research(){let h=bg('menu')+A(10,10,1260,42,'pn',`<div style="display:flex;gap:18px;align-items:center;height:100%;padding:0 16px"><span class="b" style="font-size:17px">🔬 Research Center</span><span class="sm mut">Base forms only · choose monsters to bring into your next run</span><span style="margin-left:auto" class="b">Capacity <span style="color:var(--gold)">2 / 3</span> <span class="xs mut" style="font-weight:400">(Common 1 · Rare 2 · Mythical 3)</span></span><span class="gb" style="width:34px;height:30px">✕</span></div>`);
+ h+=filterBar(10,60);let y=146;
+ ELS.forEach(e=>{const ms=MONS.filter(m=>m[1]===e);h+=T(18,y,`<span class="b sm" style="color:${EC[e]}">${EI[e]} ${e}</span>`);
+  ms.forEach((m,i)=>{const x=18+i*89,sel=m[6][0]==='Fire Wyrmling',ch=m[6][0]==='Emberpup';h+=A(x,y+20,84,88,'tile','',sel?'border:2px solid var(--gold)':ch?'border:2px solid #45c46b':m[3]==='Mythical'?'border-color:#c46bff':m[3]==='Rare'?'border-color:#4f8dff':'')+mon(x+24,y+26,34,m[1],m[2])+T(x+4,y+64,`<div class="xs b" style="width:76px;text-align:center;line-height:1.1">${m[6][0]}</div>`)+(ch?T(x+62,y+22,'<span class="xs">✅</span>'):'')});y+=114});
+ h+=A(920,60,350,650,'pn',`<div style="padding:14px"><div style="display:flex;gap:12px;align-items:center"><div style="position:relative;width:64px;height:64px">${mon(6,6,52,'Fire','Draconic')}</div><div><div class="b" style="font-size:18px">Fire Wyrmling</div><div class="xs" style="color:#8db4ff">Rare · Caster · Backline</div></div></div>
+ <div style="margin:8px 0">${elTag('Fire')}${clTag('Draconic')}</div>
+ <div class="b sm">Evolution line</div><div class="sm" style="margin:4px 0 10px">Fire Wyrmling ➜ Fire Dragon</div>
+ <div class="statg"><span>HP<b>480</b></span><span>Attack<b>44</b></span><span>Defense<b>6%</b></span><span>Atk speed<b>0.8/s</b></span><span>Range<b>160</b></span><span>Skill bar<b>7 s</b></span></div>
+ <div class="b sm" style="margin-top:10px">Skill · Fireball</div><div class="xs mut">200% Attack in a small area and burns all hit for 3 s.</div>
+ <div class="b sm" style="margin-top:8px">Passive · Dragonfire</div><div class="xs mut">+5% all stats. Backline: ranged attacks explode for 25% of the damage to enemies next to the target.</div>
+ <div class="b sm" style="margin-top:8px">Attacks</div><div class="xs mut">Melee: Claw · Ranged: Fireball</div>
+ <div class="b sm" style="margin-top:12px">Chosen for next run</div><div style="display:flex;gap:6px;margin-top:4px"><div class="tile xs" style="padding:4px 8px">Emberpup (1)</div><div class="tile xs" style="padding:4px 8px">Shellet (1)</div><div class="tile xs mut" style="padding:4px 8px">1 left</div></div>
+ </div>`)+A(940,640,310,50,'gb','Needs 2 capacity (1 left)','opacity:.6');return h}
+function blacksmith(){let h=bg('menu')+A(10,10,1260,42,'pn',`<div style="display:flex;gap:18px;align-items:center;height:100%;padding:0 16px"><span class="b" style="font-size:17px">⚒️ Blacksmith</span><span class="sm mut">Choose gear to start your next run with</span><span style="margin-left:auto" class="b">Capacity <span style="color:var(--gold)">1 / 3</span> <span class="xs mut" style="font-weight:400">(cost = tier)</span></span><span class="gb" style="width:34px;height:30px">✕</span></div>`);
+ h+=A(10,60,900,50,'pn',`<div style="padding:10px 12px">${['All','Tier 1','Tier 2','Tier 3'].map((t,i)=>`<span class="chipg ${i===0?'on':''}">${t}</span>`).join('')}</div>`);
+ const comps=['Claw','Hide','Heart','Feather','Talon','Lens','Crystal'];let y=122;
+ [[1,comps.map(c=>[c])],[2,GEAR.filter(g=>g[1]===2).slice(0,20)],[3,GEAR.filter(g=>g[1]===3).slice(0,10)]].forEach(([t,list])=>{h+=T(18,y,`<span class="b sm">Tier ${t}</span>`);list.forEach((g,i)=>{const x=18+(i%10)*89,yy=y+20+Math.floor(i/10)*62,sel=g[0]==='Stone Shell';h+=A(x,yy,84,56,'tile',`<div class="xs b" style="padding:6px;text-align:center;line-height:1.15">${['⚔','🛡','✦'][t-1]}<br>${g[0]}</div>`,sel?'border:2px solid var(--gold)':'')});y+=20+Math.ceil(list.length/10)*62+12});
+ h+=A(920,60,350,650,'pn',`<div style="padding:14px"><div class="xs mut">TIER 2</div><div class="b" style="font-size:20px">🛡 Stone Shell</div><div class="sm" style="margin:8px 0">Starts each wave with a shield of 20% max HP.</div><div class="b sm">Recipe</div><div class="sm">Hide + Heart</div><div class="b sm" style="margin-top:8px">Stats</div><div class="sm">+8% Defense, +150 HP</div><div class="b sm" style="margin-top:12px">Taking</div><div class="tile xs" style="padding:4px 8px;display:inline-block">Claw (1)</div></div>`)+A(940,640,310,50,'gb green','Take · uses 2 capacity');return h}
+function codex(){let h=bg('menu')+A(10,10,1260,42,'pn',`<div style="display:flex;gap:18px;align-items:center;height:100%;padding:0 16px"><span class="b" style="font-size:17px">📖 Codex</span><span class="sm mut">Monsters you have seen</span><span class="gb" style="margin-left:auto;width:34px;height:30px">✕</span></div>`);
+ h+=A(10,60,1260,90,'pn','')+T(30,70,'<span class="b sm">Milestones · 18 seen</span>')+A(40,104,1200,10,'bar','<i style="width:36%;background:var(--gold)"></i>');
+ [[10,'+5 ✦',1],[25,'+10 ✦',0],[50,'+20 ✦',0]].forEach(([n,r,d])=>{const x=40+n/50*1200-20;h+=A(x,96,26,26,'','',`border-radius:50%;background:${d?'var(--gold)':'#2b3048'};border:2px solid var(--gold)`)+T(x-14,124,`<span class="xs b">${n} seen · ${r}${d?' ✔':''}</span>`)});
+ let y=164;ELS.forEach((e,ei)=>{const ms=MONS.filter(m=>m[1]===e);h+=T(18,y,`<span class="b sm" style="color:${EC[e]}">${EI[e]} ${e}</span> <span class="xs mut">all forms → +1 Research capacity</span>`);
+  ms.forEach((m,i)=>{const x=18+i*125,seen=(i*7+ei*3)%5<2;h+=A(x,y+20,118,80,'tile','')+(seen?mon(x+40,y+26,36,m[1],m[2]):`<div class="mon" style="left:${x+40}px;top:${y+26}px;width:36px;height:36px"><div class="sh ${m[2]}" style="background:#0c0d12"></div></div>`)+T(x+4,y+68,`<div class="xs ${seen?'b':'mut'}" style="width:110px;text-align:center">${seen?m[6][0]:'???'}</div>`)});y+=108});return h}
+function hub(){let h=bg('hub');
+ const bld=(x,y,w,n,ic,c)=>A(x,y,w,120,'','',`background:${c};border-radius:12px 12px 4px 4px;border:2px solid rgba(0,0,0,.4)`)+T(x,y+40,`<div style="width:${w}px;text-align:center;font-size:34px">${ic}</div>`)+T(x,y+126,`<div style="width:${w}px;text-align:center" class="b sm">${n}</div>`);
+ h+=bld(520,110,240,'Summoner Altar','🔮','#4b3a6a')+bld(120,260,200,'Blacksmith','⚒️','#5a3a2a')+bld(960,260,200,'Research Center','🔬','#2a4a5a')+bld(300,470,200,'Library','📚','#3a4a2a')+bld(800,470,200,'Codex','📖','#3a3a55');
+ h+=A(620,300,40,56,'','',`background:#c9c2ff;border-radius:20px 20px 8px 8px;border:2px solid #000`)+T(588,268,'<div class="pn b sm" style="padding:4px 10px">[F] Use altar</div>');
+ h+=A(10,10,180,44,'pn','<div class="b" style="padding:10px 14px;color:#9fd4ff">✦ Essence 48</div>')+A(490,10,300,44,'pn','<div class="b" style="text-align:center;padding-top:10px">Summoner Altar</div>');
+ h+=A(1090,10,180,140,'pn',`<div style="position:relative;height:100%"><span class="a xs mut" style="left:8px;top:4px">MAP [M]</span>${[[80,30],[30,70],[140,70],[55,110],[115,110]].map(([x,y],i)=>`<i class="a" style="left:${x}px;top:${y}px;width:${i?12:16}px;height:${i?12:16}px;border-radius:3px;background:${i?'#667':'#c9c2ff'}"></i>`).join('')}<i class="a" style="left:88px;top:52px;width:8px;height:8px;border-radius:50%;background:#ffd84a"></i></div>`);
+ h+=A(40,560,130,130,'','<div style="margin:35px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.25)"></div>','border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);opacity:.7')+T(48,694,'<span class="xs mut">mobile only</span>');
+ h+=A(1140,590,100,100,'','<div class="b" style="text-align:center;padding-top:38px">Use</div>','border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);opacity:.7');return h}
+function leader(){let h=bg('menu')+T(30,24,'<div class="b" style="font-size:24px">🔮 Summoner Altar</div><div class="mut">Choose your leader</div>');
+ const L=[['Ignis','Fire','Beast'],['Aero','Wind','Avian'],['Terra','Earth','Reptilian'],['Marina','Water','Aquatic'],['Raiden','Thunder','Draconic']];
+ L.forEach(([n,e,c],i)=>{const x=30+i*246,s=i===0;h+=A(x,90,232,230,'pn','',s?`border:2px solid var(--gold);box-shadow:0 0 18px rgba(242,193,78,.4);background:radial-gradient(circle at 50% 40%,${EC[e]}55,#1b1e2b 70%)`:`background:radial-gradient(circle at 50% 40%,${EC[e]}33,#1b1e2b 70%)`)+mon(x+76,130,80,e,c,{leader:1})+T(x,240,`<div style="width:232px;text-align:center"><div class="b" style="font-size:18px">${n}</div><div class="sm">${EI[e]} ${e} · ${CI[c]} ${c}</div></div>`)});
+ h+=A(30,336,960,370,'pn',`<div style="padding:18px"><div class="b" style="font-size:20px">Ignis <span class="sm mut" style="font-weight:400">· Fire Beast · starts each run at Lv 2</span></div>
+ <div class="b sm" style="margin-top:12px">Evolution line</div><div class="sm">Ignis Cub ➜ Ignis Lion (melee) / Ignis Lynx (ranged) ➜ Warbeast · Pride Alpha / Flamecaller · Hearth Spirit</div>
+ <div class="b sm" style="margin-top:12px">Evolution condition</div><div class="sm">Defeat 15 enemies → Form 2 · Defeat 150 enemies → Form 3</div>
+ <div class="b sm" style="margin-top:12px">Team passive (Form 1)</div><div class="sm">+5% Attack.</div>
+ <div class="b sm" style="margin-top:12px">Skill</div><div class="sm">Fire Roar: deals 150% Attack to the nearest enemy and burns it.</div>
+ <div class="b sm" style="margin-top:12px">Ultimate (Form 3)</div><div class="sm">Depends on the final form, e.g. Wildfire, Pride Charge, Meteor, Rekindle.</div></div>`);
+ h+=A(1010,336,240,150,'pn',`<div style="padding:14px"><div class="b sm">Ascension</div><div style="display:flex;align-items:center;gap:10px;margin-top:10px"><span class="gb" style="width:40px;height:40px">◀</span><span class="b" style="font-size:28px">0</span><span class="gb" style="width:40px;height:40px">▶</span></div><div class="xs mut" style="margin-top:8px">Higher = harder runs</div></div>`);
+ h+=A(1010,500,240,70,'gb green','<span style="font-size:20px">Start run ➜</span>')+A(1010,586,240,50,'gb','Back');return h}
+function mainmenu(){let h=bg('menu');for(let i=0;i<9;i++)h+=mon(560+(i%3)*190+(i>2?60:0),180+Math.floor(i/3)*150,60+(i%2)*20,ELS[i%5],CLS[(i*2)%5],{op:.35});
+ h+=T(60,90,'<div class="b" style="font-size:46px;line-height:1.05">Roguelike<br>Autobattler</div><div class="mut">working title</div>');
+ [['Continue','Act 2 · Row 4 · Ignis','green'],['Play',''],['Settings',''],['Quit','']].forEach(([t,s,c],i)=>h+=A(60,290+i*80,320,64,'gb '+(c||''),`<div><div style="font-size:19px">${t}</div>${s?`<div class="xs" style="font-weight:400">${s}</div>`:''}</div>`,'align-items:flex-start;padding-left:22px;text-align:left'));
+ h+=T(60,690,'<span class="xs mut">v0.1</span>');return h}
+function pause(){let h=battle()+A(0,0,1280,720,'','','background:rgba(5,6,10,.6)')+A(880,0,400,720,'','','background:#1b1e2b;border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.5)');
+ h+=T(904,22,'<div class="b" style="font-size:24px">Paused</div>')+A(904,70,352,50,'gb green','▶ Resume');
+ h+=A(904,136,112,36,'gb gold','Audio')+A(1024,136,112,36,'gb','Gameplay')+A(1144,136,112,36,'gb','Controls');
+ const sl=(y,n,v)=>T(904,y,`<div class="sm b">${n}</div>`)+A(904,y+24,300,8,'bar',`<i style="width:${v}%;background:var(--acc)"></i>`)+T(1214,y+16,`<span class="sm">${v}</span>`);
+ h+=sl(190,'Master',80)+sl(246,'Music',60)+sl(302,'Effects',90);
+ h+=T(904,370,'<div class="xs mut">GAMEPLAY (other tab)</div><div class="sm">Default battle speed: 1× / 2×</div><div class="xs mut" style="margin-top:10px">CONTROLS (other tab)</div><div class="sm">Interact: F · Map: M · rebindable</div>');
+ h+=A(904,600,352,48,'gb','💾 Save & quit to menu');return h}
+function summary(){let h=bg('menu')+A(340,24,600,90,'','<div class="b" style="font-size:48px;text-align:center;color:var(--gold);letter-spacing:.08em">VICTORY</div><div class="mut" style="text-align:center">Final boss defeated · Ascension 0</div>');
+ h+=A(40,140,560,470,'pn',`<div style="padding:18px"><div class="b" style="font-size:17px">Run stats</div>${[['Leader','👑 Ignis Warbeast (Form 3)'],['Nodes cleared','24'],['Waves won','71'],['Lives left','♥ ♥'],['Gold earned','412 💰'],['Monsters summoned','38'],['Evolutions','9']].map(([k,v])=>`<div style="display:flex;padding:8px 0;border-bottom:1px solid var(--line)"><span class="mut">${k}</span><b style="margin-left:auto">${v}</b></div>`).join('')}
+ <div class="b" style="margin-top:14px">MVP</div><div class="sm">Fire Dragon · 48,210 damage</div></div>`);
+ h+=A(620,140,620,470,'pn','')+T(640,152,'<div class="b" style="font-size:17px">Final team</div>');
+ const ft=[['Fire','Beast',1],['Fire','Draconic'],['Fire','Avian'],['Earth','Reptilian'],['Water','Reptilian'],['Fire','Beast'],['Wind','Avian'],['Fire','Aquatic'],['Earth','Avian']];
+ ft.forEach(([e,c,l],i)=>h+=A(640+(i%3)*196,190+Math.floor(i/3)*136,186,126,'tile','')+mon(640+(i%3)*196+66,206+Math.floor(i/3)*136,54,e,c,{leader:l,lv:'F'+(i%3+1)}));
+ h+=A(390,630,500,62,'gb green','<span style="font-size:18px">✦ +34 Essence · Back to hub</span>');return h}
+// ===== round 2 =====
+let OR='tb';let UI={lf:'base',rf:0};
+const BAG=[['Claw','🗡️'],['Hide','🛡️'],['Heart','❤️'],['Lens','🔍'],['Fang Blade','⚔️']];
+function synPanel(x,y,h,hl){let s=`<div class="b sm" style="margin:0 4px 6px">Synergies</div>`;
+ SYN.forEach(([n,c,on])=>{const isEl=EC[n];const nx=c<3?3:c<6?6:c<9?9:12;const tier=c>=12?4:c>=9?3:c>=6?2:c>=3?1:0;
+  s+=`<div class="syn ${on?'':'off'} ${hl===n?'hl':''}" style="padding:3px 8px;margin-bottom:3px"><span class="ic" style="width:22px;height:22px;font-size:13px;background:${isEl?EC[n]:'#4a5175'}">${isEl?EI[n]:CI[n]}</span><div style="flex:1"><div class="b xs">${n}${hl===n?' <span style="color:var(--gold)">→ '+(c+1)+'</span>':''}</div><div class="pips">${[1,2,3,4].map(i=>`<i class="${i<=tier?'on':''}"></i>`).join('')}</div></div><span class="b sm">${c}<span class="mut xs">/${nx}</span></span></div>`});
+ return A(x,y,230,h,'pn',`<div style="padding:8px">${s}</div>`)}
+function bagPanel(x,y){let g=BAG.map(([n,ic])=>`<div class="tile" title="${n}" style="height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px">${ic}<span style="font-size:9px" class="mut">${n}</span></div>`).join('')+'<div class="tile" style="height:44px;opacity:.4;border-style:dashed"></div>'.repeat(3);
+ return A(x,y,230,168,'pn',`<div style="padding:8px"><div style="display:flex;align-items:center;margin-bottom:6px"><span class="b sm">🎒 Gear backpack 5/8</span><span class="gb" style="margin-left:auto;padding:3px 8px;font-size:12px">📜 Recipes</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px">${g}</div><div class="xs mut" style="margin-top:5px">Drag gear onto a monster to equip</div></div>`)}
+function topRight(){return A(1100,10,80,40,'gb','1× / 2×')+A(1190,10,80,40,'gb','⏸')}
+const ENEMY=[['Fire','Draconic',1,1,40],['Earth','Beast',1,3,15],['Fire','Reptilian',1,4,70],['Wind','Avian',0,1,90],['Fire','Avian',0,2,55],['Earth','Reptilian',1,2,0],['Wind','Beast',0,4,80]];
+const HPS=[100,72,48,90,100,64,85],SKS=[90,40,70,20,55,80,30];
+function gearDots(x,y,n){let h='';for(let i=0;i<n;i++)h+=A(x+i*12,y,10,10,'','','background:var(--gold);border-radius:2px;border:1px solid #000');return h}
+function board(mode){const bat=mode==='battle';let h='';const X0=250,X1=1030;
+ h+=A(X0,62,X1-X0,410,'','', 'border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)');
+ if(OR==='lr'){
+  // player: backline col, frontline col (left half); enemy: front, back (right half)
+  const PB=275,PF=420,EF=X1-280,EB=X1-140;
+  h+=T(PB+8,66,'<span class="xs mut">BACKLINE</span>')+T(PF+8,66,'<span class="xs mut">FRONTLINE</span>');
+  for(let i=0;i<6;i++){h+=A(PB,84+i*64,124,58,'slot')+A(PF,84+i*64,124,58,'slot')}
+  if(bat){h+=T(EF+8,66,'<span class="xs" style="color:#ff9b8f">ENEMY FRONT</span>')+T(EB+8,66,'<span class="xs" style="color:#ff9b8f">ENEMY BACK</span>');for(let i=0;i<6;i++){h+=A(EF,84+i*64,124,58,'slot','','border-color:rgba(255,120,100,.18)')+A(EB,84+i*64,124,58,'slot','','border-color:rgba(255,120,100,.18)')}}
+  else h+=A(EF,84,264,378,'','<div class="mut b sm" style="text-align:center;padding-top:160px">Enemy side<br><span class="xs">👁 View enemy</span></div>','border-radius:12px;border:1px dashed rgba(255,255,255,.14);background:repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 12px,rgba(255,255,255,.04) 12px 24px)');
+  h+=`<div class="a" style="left:${(PF+124+EF)/2-1}px;top:80px;width:2px;height:380px;background:rgba(255,255,255,.1)"></div>`;
+  TEAM.forEach((t,k)=>{const x=(t[4]?PF:PB)+(bat&&t[4]?70:39),y=90+t[5]*64;h+=mon(x,y,44,t[1],t[2],{leader:t[7],lv:t[6],hp:bat?HPS[k]:null,sk:SKS[k]});if(!bat&&k<3)h+=gearDots(x-30,y+34,[2,1,2][k])});
+  if(bat){ENEMY.forEach(([e,c,f,r,hp])=>{if(hp)h+=mon((f?EF-50:EB)+39,90+r*64,44,e,c,{enemy:1,hp,sk:hp/2})});
+   h+=`<div class="dmg" style="left:${EF-60}px;top:120px;color:#fff;font-size:22px">-128</div><div class="dmg" style="left:${EF-130}px;top:205px;color:#ffd84a;font-size:28px">-412!</div><div class="dmg" style="left:${PF+10}px;top:280px;color:#5fe08a;font-size:18px">+64</div><div class="dmg" style="left:${EF-40}px;top:330px;color:#ff8a3c;font-size:16px">-22 🔥</div>`}
+ } else {
+  // rows: enemy on top (battle), player rows bottom
+  const sx=X0+(X1-X0-6*120)/2;const rows=bat?[[70,'ENEMY BACK',1],[140,'ENEMY FRONT',1],[262,'FRONTLINE',0],[332,'BACKLINE',0]]:[[110,'FRONTLINE',0],[250,'BACKLINE',0]];
+  if(!bat)h+=A(sx,66,720,34,'','<div class="xs mut" style="text-align:center;padding-top:8px">▲ enemy side above · 👁 View enemy</div>','border-radius:8px;border:1px dashed rgba(255,255,255,.14)');
+  rows.forEach(([y,l,en])=>{const hh=bat?62:120;h+=T(sx-2,y-2,`<span class="xs" style="color:${en?'#ff9b8f':'var(--mut)'}">${l}</span>`);for(let i=0;i<6;i++)h+=A(sx+i*120+4,y+12,112,hh-16,'slot','',en?'border-color:rgba(255,120,100,.18)':'')});
+  if(bat)h+=`<div class="a" style="left:${sx}px;top:218px;width:720px;height:2px;background:rgba(255,255,255,.1)"></div>`;
+  TEAM.forEach((t,k)=>{const y=t[4]?(bat?274:150):(bat?344:290);const x=sx+(t[5])*120+34+(t[4]?0:0);h+=mon(x,y+(bat&&t[4]?-26:0),bat?40:48,t[1],t[2],{leader:t[7],lv:t[6],hp:bat?HPS[k]:null,sk:SKS[k]});if(!bat&&k<3)h+=gearDots(x,y+54,[2,1,2][k])});
+  if(bat){ENEMY.forEach(([e,c,f,r,hp])=>{if(hp)h+=mon(sx+r*120+38,f?182:82,40,e,c,{enemy:1,hp,sk:hp/2})});
+   h+=`<div class="dmg" style="left:${sx+170}px;top:150px;color:#fff;font-size:22px">-128</div><div class="dmg" style="left:${sx+300}px;top:200px;color:#ffd84a;font-size:28px">-412!</div><div class="dmg" style="left:${sx+420}px;top:300px;color:#5fe08a;font-size:18px">+64</div>`}
+ }
+ return h}
+function prep(o={}){let h=bg('field')+topPill()+topRight()+synPanel(10,62,306,o.noHl?null:'Fire')+bagPanel(10,376)+board('prep')+bench();
+ if(!o.noInspect)h+=inspect();
+ h+=A(906,492,150,48,'gb','👁 View enemy')+A(1066,492,204,48,'gb green','⚔ Begin battle');
+ h+=gateBar('prep');return h}
+function liveMeter(){let h=A(1040,62,230,480,'pn','')+T(1052,70,'<div class="b sm">Live damage · Wave 1</div>')+A(1052,94,68,26,'gb gold','<span class="xs">Dealt</span>')+A(1124,94,68,26,'gb','<span class="xs">Taken</span>')+A(1196,94,64,26,'gb','<span class="xs">Healed</span>');
+ const rows=[['Ignis Cub','Fire','Beast',4210],['Cinderhound','Fire','Beast',3180],['Ashwing','Fire','Avian',2650],['Breezling','Wind','Avian',2240],['Magma Newt','Fire','Reptilian',1320],['Pebble Owl','Earth','Avian',980],['Shellet','Water','Reptilian',410]];
+ rows.forEach(([n,e,c,v],i)=>{const y=130+i*56;h+=mon(1052,y+6,28,e,c,{leader:i===0})+T(1088,y,`<div class="b xs">${n}</div>`)+A(1088,y+20,120,9,'bar',`<i style="width:${v/42.1}%;background:${EC[e]}"></i>`)+T(1212,y+14,`<span class="b xs">${v.toLocaleString()}</span>`)});
+ return h+T(1052,522,'<span class="xs mut">Updates live · stays open after the wave</span>')}
+function battle(){return bg('field')+topPill('<span class="mut">·</span><span style="color:var(--gold)">⏱ 0:52</span>')+topRight()+synPanel(10,62,306)+bagPanel(10,376)+board('battle')+liveMeter()+gateBar('battle')}
+function slotBar(used,cap,prev,prevCol){let s='';for(let i=0;i<cap;i++){const u=used.find(x=>x[1]>i&&x[0]<=i);let st='background:#2b3048;border:1px dashed #59628f';let lab='';
+ const k=used.findIndex(x=>i>=x[0]&&i<x[0]+x[1]);if(k>=0){st='background:linear-gradient(#5b4bdb,#3f33a8);border:1px solid #9d92ff';lab=used[k][2]}
+ else if(prev&&i<used.reduce((a,x)=>a+x[1],0)+prev)st=`background:${prevCol}33;border:1px dashed ${prevCol}`;
+ s+=`<div style="flex:1;height:26px;border-radius:5px;${st};font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700;white-space:nowrap;overflow:hidden">${lab}</div>`}
+ const over=prev&&used.reduce((a,x)=>a+x[1],0)+prev>cap;return `<div style="display:flex;gap:4px;width:100%">${s}${over?`<div style="height:26px;width:40px;border-radius:5px;background:#e04a3a33;border:1px dashed #e04a3a;font-size:10px;display:flex;align-items:center;justify-content:center;color:#ff9b8f;font-weight:700">+${used.reduce((a,x)=>a+x[1],0)+prev-cap}</div>`:''}</div>`}
+const IGN={base:['Ignis Cub',1,'+5% Attack.','Fire Roar: deals 150% Attack to the nearest enemy and burns it.',''],
+ melee:['Ignis Lion',2,'Melee attacks burn for 5% Attack per second.','Blazing Claw: 220% Attack and burns for 3 s.',''],ranged:['Ignis Lynx',2,'+10% ranged damage.','Flame Spit: 3 fireballs, 90% Attack each.',''],
+ mf:['Ignis Warbeast',3,'Beast summons inherit burn on hit.','Inferno Pounce: 300% Attack to the target.','Wildfire: the leader and all Beasts gain +40% Attack and burn on every hit for 6 s.'],
+ ms:['Ignis Pride Alpha',3,'+15% Attack for frontline allies.','War Cry: frontline allies +20% attack speed for 4 s.','Pride Charge: all frontline allies dash forward and deal 200% Attack.'],
+ rf:['Ignis Flamecaller',3,'Burns last 2 s longer.','Firestorm: 160% Attack in an area.','Meteor: a meteor lands on the largest enemy group for 450% Attack.'],
+ rs:['Ignis Hearth Spirit',3,'Allies heal 2% max HP per burn tick they deal.','Warm Glow: heals all allies 10% max HP.','Rekindle: revives the first ally to die this wave at 50% HP.']};
+function fnode(x,y,key,sel,el,cl,sz,name,act){return `<div class="a" data-act="${act}" data-k="${key}" style="left:${x}px;top:${y}px;width:118px;height:92px;cursor:pointer;border-radius:10px;border:2px solid ${sel?'var(--gold)':'var(--line)'};background:${sel?'#3a3320':'var(--ui2)'};${sel?'box-shadow:0 0 12px rgba(242,193,78,.45)':''}">${mon(59-sz/2,8+(46-sz)/2,sz,el,cl)}<div class="xs b" style="position:absolute;left:4px;right:4px;top:60px;text-align:center;line-height:1.1">${name}</div></div>`}
+function leader(){let h=bg('menu')+T(30,24,'<div class="b" style="font-size:24px">🔮 Summoner Altar</div><div class="mut">Choose your leader</div>');
+ const L=[['Ignis','Fire','Beast'],['Aero','Wind','Avian'],['Terra','Earth','Reptilian'],['Marina','Water','Aquatic'],['Raiden','Thunder','Draconic']];
+ L.forEach(([n,e,c],i)=>{const x=30+i*246,s=i===0;h+=A(x,86,232,150,'pn','',s?`border:2px solid var(--gold);background:radial-gradient(circle at 50% 40%,${EC[e]}55,#1b1e2b 70%)`:`background:radial-gradient(circle at 50% 40%,${EC[e]}33,#1b1e2b 70%)`)+mon(x+88,104,56,e,c,{leader:1})+T(x,176,`<div style="width:232px;text-align:center"><div class="b" style="font-size:17px">${n}</div><div class="xs">${EI[e]} ${e} · ${CI[c]} ${c}</div></div>`)});
+ h+=A(30,250,960,456,'pn','')+T(48,260,'<div class="b" style="font-size:18px">Ignis <span class="sm mut" style="font-weight:400">· evolution tree · click a form to see it · starts each run at Lv 2</span></div>');
+ const sz={1:32,2:40,3:48};const P={base:[60,500],melee:[220,407],ranged:[220,597],mf:[400,357],ms:[400,457],rf:[400,557],rs:[400,657]};
+ let svg='';[['base','melee'],['base','ranged'],['melee','mf'],['melee','ms'],['ranged','rf'],['ranged','rs']].forEach(([a,b])=>{const A1=P[a],B1=P[b];svg+=`<path d="M${A1[0]+118} ${A1[1]-0} C ${A1[0]+150} ${A1[1]}, ${B1[0]-40} ${B1[1]}, ${B1[0]} ${B1[1]}" stroke="${UI.lf===b||UI.lf===a?'#f2c14e':'#59628f'}" stroke-width="2" fill="none"/>`});
+ h+=`<svg class="a" style="left:0;top:0" width="1000" height="720">${svg}</svg>`;
+ h+=T(70,290,'<span class="xs mut">FORM 1</span>')+T(230,290,'<span class="xs mut">FORM 2</span>')+T(410,290,'<span class="xs mut">FORM 3</span>');
+ Object.entries(P).forEach(([k,[x,y]])=>h+=fnode(x,y-46,k,UI.lf===k,'Fire','Beast',sz[IGN[k][1]],IGN[k][0],'lf'));
+ const f=IGN[UI.lf];h+=A(560,290,410,400,'pn2',`<div style="padding:14px"><div class="xs mut">FORM ${f[1]}</div><div class="b" style="font-size:20px">${f[0]}</div>
+  <div class="b sm" style="margin-top:10px">Evolution condition</div><div class="sm">${f[1]===1?'Starts here':f[1]===2?'Defeat 15 enemies':'Defeat 150 enemies'}</div>
+  <div class="b sm" style="margin-top:10px">Team passive</div><div class="sm">${f[2]}</div><div class="b sm" style="margin-top:10px">Skill</div><div class="sm">${f[3]}</div>
+  ${f[4]?`<div class="b sm" style="margin-top:10px;color:var(--gold)">Ultimate</div><div class="sm">${f[4]}</div>`:'<div class="xs mut" style="margin-top:10px">Ultimate unlocks at Form 3.</div>'}</div>`);
+ h+=A(1010,250,240,150,'pn',`<div style="padding:14px"><div class="b sm">Ascension</div><div style="display:flex;align-items:center;gap:10px;margin-top:10px"><span class="gb" style="width:40px;height:40px">◀</span><span class="b" style="font-size:28px">0</span><span class="gb" style="width:40px;height:40px">▶</span></div><div class="xs mut" style="margin-top:8px">Higher = harder runs</div></div>`);
+ h+=A(1010,420,240,70,'gb green','<span style="font-size:20px">Start run ➜</span>')+A(1010,506,240,50,'gb','Back');return h}
+const FW=[['Fire Wyrmling',1,480,44,'6%',5,25,200],['Fire Dragon',2,864,79,'9%',8,40,280]];
+function research(){const sel=FW[UI.rf];let h=bg('menu')+A(10,10,1260,42,'pn',`<div style="display:flex;gap:18px;align-items:center;height:100%;padding:0 16px"><span class="b" style="font-size:17px">🔬 Research Center</span><span class="sm mut">Base forms only</span><span class="gb" style="margin-left:auto;width:34px;height:30px">✕</span></div>`);
+ h+=filterBar(10,60);let y=146;
+ ELS.forEach(e=>{const ms=MONS.filter(m=>m[1]===e);h+=T(18,y,`<span class="b sm" style="color:${EC[e]}">${EI[e]} ${e}</span>`);
+  ms.forEach((m,i)=>{const x=18+i*89,s=m[6][0]==='Fire Wyrmling',ch=['Emberpup','Shellet'].includes(m[6][0]);h+=A(x,y+20,84,88,'tile','',s?'border:2px solid var(--gold)':ch?'border:2px solid #45c46b':m[3]==='Mythical'?'border-color:#c46bff':m[3]==='Rare'?'border-color:#4f8dff':'')+mon(x+24,y+26,34,m[1],m[2])+T(x+4,y+64,`<div class="xs b" style="width:76px;text-align:center;line-height:1.1">${m[6][0]}</div>`)+(ch?T(x+62,y+22,'<span class="xs">✅</span>'):'')});y+=114});
+ h+=A(920,60,350,650,'pn',`<div style="padding:14px">
+ <div class="b sm" style="margin-bottom:6px">Capacity <span class="mut xs" style="font-weight:400">(Common 1 · Rare 2 · Mythical 3)</span></div>${slotBar([[0,1,'Emberpup'],[1,1,'Shellet']],3,2,'#e04a3a')}
+ <div class="xs" style="color:#ff9b8f;margin-top:4px">Fire Wyrmling needs 2 slots · 1 free</div>
+ <div style="margin:14px 0 6px" class="b">Fire Wyrmling <span class="xs" style="color:#8db4ff;font-weight:400">Rare · Caster · Backline</span></div><div>${elTag('Fire')}${clTag('Draconic')}</div>
+ <div class="b sm" style="margin-top:10px">Evolution line <span class="xs mut" style="font-weight:400">click a form</span></div></div>`);
+ FW.forEach((f,i)=>h+=fnode(940+i*160,300,i,UI.rf===i,'Fire','Draconic',i?44:34,f[0]+` <span class="mut">F${f[1]}</span>`,'rf'));
+ h+=T(1066,330,'<span style="font-size:22px">➜</span>');
+ h+=A(934,404,322,236,'pn2',`<div style="padding:10px 12px"><div class="xs mut">FORM ${sel[1]}</div><div class="b">${sel[0]}</div>
+ <div class="statg" style="margin-top:6px"><span>HP<b>${sel[2]}</b></span><span>Attack<b>${sel[3]}</b></span><span>Defense<b>${sel[4]}</b></span><span>Atk speed<b>0.8/s</b></span><span>Range<b>160</b></span><span>Skill bar<b>7 s</b></span></div>
+ <div class="b xs" style="margin-top:8px">Skill · Fireball</div><div class="xs mut">${sel[7]}% Attack in a small area, burns all hit for 3 s.</div>
+ <div class="b xs" style="margin-top:6px">Passive · Dragonfire</div><div class="xs mut">+${sel[5]}% all stats. Backline: ranged attacks explode for ${sel[6]}% of the damage to nearby enemies.</div>
+ <div class="b xs" style="margin-top:6px">Attacks</div><div class="xs mut">Melee: Claw · Ranged: Fireball</div></div>`);
+ h+=A(940,650,310,46,'gb','Choose · needs 2 slots','opacity:.55');return h}
+function blacksmith(){let h=bg('menu')+A(10,10,1260,42,'pn',`<div style="display:flex;gap:18px;align-items:center;height:100%;padding:0 16px"><span class="b" style="font-size:17px">⚒️ Blacksmith</span><span class="sm mut">Choose gear to start your next run with</span><span class="gb" style="margin-left:auto;width:34px;height:30px">✕</span></div>`);
+ h+=A(10,60,900,50,'pn',`<div style="padding:10px 12px">${['All','Tier 1','Tier 2','Tier 3'].map((t,i)=>`<span class="chipg ${i===0?'on':''}">${t}</span>`).join('')}</div>`);
+ const comps=['Claw','Hide','Heart','Feather','Talon','Lens','Crystal'];let y=122;
+ [[1,comps.map(c=>[c])],[2,GEAR.filter(g=>g[1]===2).slice(0,20)],[3,GEAR.filter(g=>g[1]===3).slice(0,10)]].forEach(([t,list])=>{h+=T(18,y,`<span class="b sm">Tier ${t}</span>`);list.forEach((g,i)=>{const x=18+(i%10)*89,yy=y+20+Math.floor(i/10)*62,sel=g[0]==='Stone Shell';h+=A(x,yy,84,56,'tile',`<div class="xs b" style="padding:6px;text-align:center;line-height:1.15">${['⚔','🛡','✦'][t-1]}<br>${g[0]}</div>`,sel?'border:2px solid var(--gold)':g[0]==='Claw'?'border:2px solid #45c46b':'')});y+=20+Math.ceil(list.length/10)*62+12});
+ h+=A(920,60,350,650,'pn',`<div style="padding:14px"><div class="b sm" style="margin-bottom:6px">Capacity <span class="mut xs" style="font-weight:400">(cost = tier)</span></div>${slotBar([[0,1,'Claw']],3,2,'#f2c14e')}<div class="xs" style="color:var(--gold);margin-top:4px">Stone Shell would fill 2 more slots</div>
+ <div class="xs mut" style="margin-top:16px">TIER 2</div><div class="b" style="font-size:20px">🛡 Stone Shell</div><div class="sm" style="margin:8px 0">Starts each wave with a shield of 20% max HP.</div><div class="b sm">Recipe</div><div class="sm">Hide + Heart</div><div class="b sm" style="margin-top:8px">Stats</div><div class="sm">+8% Defense, +150 HP</div></div>`)+A(940,640,310,50,'gb green','Take · fills 2 slots');return h}
+function hubZoom(){let h=bg('hub');
+ h+=A(-60,-40,560,330,'','','background:#4b3a6a;border-radius:24px;border:3px solid rgba(0,0,0,.4)')+T(170,90,'<div style="font-size:90px">🔮</div>')+T(150,300,'<div class="b" style="font-size:18px">Summoner Altar</div>');
+ h+=A(900,330,460,330,'','','background:#5a3a2a;border-radius:24px;border:3px solid rgba(0,0,0,.4)')+T(1040,420,'<div style="font-size:90px">⚒️</div>')+T(1040,300,'<div class="b" style="font-size:18px">Blacksmith</div>');
+ h+=A(600,300,90,130,'','','background:#c9c2ff;border-radius:44px 44px 14px 14px;border:3px solid #000')+A(600,428,90,16,'','','background:rgba(0,0,0,.35);border-radius:50%');
+ h+=T(520,250,'<div class="pn b" style="padding:6px 14px">[F] Use Summoner Altar</div>');
+ h+=A(10,10,180,44,'pn','<div class="b" style="padding:10px 14px;color:#9fd4ff">✦ Essence 48</div>')+A(490,10,300,44,'pn','<div class="b" style="text-align:center;padding-top:10px">Summoner Altar</div>');
+ h+=T(1040,20,'<div class="xs mut" style="width:220px;text-align:right">Camera follows the summoner, close up.<br>Minimap left out until the hub map is designed.</div>');
+ h+=A(40,560,130,130,'','<div style="margin:35px;width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.25)"></div>','border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);opacity:.7')+T(48,694,'<span class="xs mut">mobile only</span>');
+ h+=A(1140,590,100,100,'','<div class="b" style="text-align:center;padding-top:38px">Use</div>','border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);opacity:.7');return h}
+const NT={B:['#D64545','⚔️','Battle'],E:['#8B4FD1','💀','Elite'],Q:['#3B82D6','❓','Event'],S:['#E0A526','💰','Shop'],T:['#F08C2E','📦','Treasure'],R:['#3DAA5C','🔥','Rest'],X:['#8B1E2D','👑','Boss']};
+const NINFO={B:['Battle','Wave 1 · Wave 2 · Wave 3','Pick 1 of 3 monsters after each wave, Gold per kill.'],E:['Elite battle','Wave 1 · Wave 2 · Wave 3 · <span style="color:#c79bff">Elite wave</span>','Normal rewards plus extra rewards for the elite wave.'],Q:['Event','—','Depends on the event.'],S:['Shop','—','Buy monsters, gear and Training; evolve a monster.'],T:['Treasure','—','Obtain gear or items.'],R:['Rest','—','Restore 1 life, or pick 1 of 3 free gear.'],X:['Act boss','W1 · W2 · W3 Boss','Act cleared.']};
+function mapS(){let h=bg('map')+A(10,10,1260,42,'pn',`<div style="display:flex;gap:22px;align-items:center;height:100%;padding:0 16px" class="b"><span>Act 1 · Fire map</span><span style="color:#ff6b7a">♥ ♥ ♥</span><span style="color:var(--gold)">💰 34</span><span>👑 Ignis Cub · Lv 4</span><span class="gb" style="padding:2px 10px">👥 Team & backpack</span><span class="mut sm" style="font-weight:400;margin-left:auto">Click a node</span><span class="gb" style="width:34px;height:28px">⏸</span></div>`);
+ const rows=['BBB','QBS','BEQ','TBB','EQS','BBE','RSR'];let svg='';const pos=[];
+ rows.forEach((r,ri)=>{[...r].forEach((t,ci)=>{pos.push([640+(ci-1)*260+(ri%2?60:0),670-ri*80,t,ri,ci])})});
+ const P=(ri,ci)=>pos.find(p=>p[3]===ri&&p[4]===ci);
+ for(let ri=0;ri<6;ri++)for(let ci=0;ci<3;ci++){[ci-1,ci,ci+1].forEach(cj=>{if(cj<0||cj>2||Math.abs(cj-ci)+((ri+ci)%2)>1)return;const a=P(ri,ci),b=P(ri+1,cj);const done=(ri===0&&ci===0&&cj===0)||(ri===1&&ci===0&&cj===1);svg+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${done?'#ddd':'rgba(255,255,255,.18)'}" stroke-width="${done?3:2}" stroke-dasharray="${done?'':'5 5'}"/>`})}
+ pos.filter(p=>p[3]===6).forEach(p=>svg+=`<line x1="${p[0]}" y1="${p[1]}" x2="670" y2="100" stroke="rgba(255,255,255,.18)" stroke-width="2" stroke-dasharray="5 5"/>`);
+ h+=`<svg class="a" style="left:0;top:0" width="1280" height="720">${svg}</svg>`;
+ pos.forEach(([x,y,t,ri,ci])=>{const [c,ic]=NT[t];const visited=(ri===0&&ci===0)||(ri===1&&ci===1);const reach=ri===2;
+  h+=`<div class="node" data-act="node" data-k="${t}" style="cursor:pointer;left:${x-19}px;top:${y-19}px;width:38px;height:38px;background:${visited?'#555':c};${!visited&&!reach&&ri>1?'opacity:.45;':''}${reach?`box-shadow:0 0 0 4px ${c}55,0 0 18px ${c}`:''}">${visited?'✔':ic}</div>`});
+ h+=`<div class="node" data-act="node" data-k="X" style="cursor:pointer;left:642px;top:68px;width:58px;height:58px;font-size:26px;background:#8B1E2D;opacity:.7">👑</div>`;
+ h+=`<div class="a pn" id="nodePanel" style="left:820px;top:60px;width:450px;height:650px;transform:translateX(480px);transition:transform .3s ease"></div>`;return h}
+function nodePanel(t){const [c,ic]=NT[t],[n,w,r]=NINFO[t];return `<div style="padding:18px"><span class="gb" data-act="closeNode" style="position:absolute;right:14px;top:14px;width:32px;height:32px">✕</span><div class="xs mut">NODE INFO</div><div style="display:flex;gap:12px;align-items:center;margin:8px 0 12px"><div class="node" style="position:static;background:${c};width:48px;height:48px;font-size:22px">${ic}</div><div><div class="b" style="font-size:20px">${n}</div><div class="sm mut">Row 3 · reachable</div></div></div>
+ <div class="pn2" style="padding:10px 12px;margin-bottom:8px"><div class="b sm">Waves</div><div class="sm">${w}</div></div><div class="pn2" style="padding:10px 12px;margin-bottom:8px"><div class="b sm">Rewards</div><div class="sm">${r}</div></div>
+ <div class="gb green" style="height:46px;margin:14px 0 22px">Go to this node ➜</div><div class="xs mut" style="margin-bottom:6px">LEGEND</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${Object.values(NT).map(([c,ic,n])=>`<div class="sm" style="display:flex;gap:8px;align-items:center"><span class="node" style="position:static;width:24px;height:24px;font-size:12px;background:${c}">${ic}</span>${n}</div>`).join('')}</div></div>`}
+function teamBtn(x=1050,y=14){return `<div class="a gb" data-act="go" data-k="team" style="left:${x}px;top:${y}px;width:210px;height:44px;cursor:pointer">👥 Team & backpack</div>`}
+const _rest=rest,_event=event;
+function restS(){return _rest()+teamBtn()}
+function eventS(){return _event()+teamBtn(1040,620)}
+function miniBoard(x,y,w,showGear){let h=A(x,y,w,400,'','','border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)');const cw=(w-40-5*8)/6;
+ const G=[['⚔️','🗡️'],['🛡️'],['❤️','🔍'],[],['🗡️'],[],['🛡️']];
+ h+=T(x+20,y+8,'<span class="xs mut">▲ ENEMY SIDE</span>')+T(x+20,y+34,'<span class="xs mut">FRONTLINE</span>')+T(x+20,y+214,'<span class="xs mut">BACKLINE</span>');
+ for(let i=0;i<6;i++){h+=A(x+20+i*(cw+8),y+52,cw,150,'slot')+A(x+20+i*(cw+8),y+232,cw,150,'slot')}
+ TEAM.forEach((t,k)=>{const sx=x+20+t[5]*(cw+8),sy=t[4]?y+52:y+232;h+=mon(sx+cw/2-20,sy+16,40,t[1],t[2],{leader:t[7],lv:t[6]})+T(sx+4,sy+72,`<div class="xs b" style="width:${cw-8}px;text-align:center">${t[0]}</div>${showGear?`<div class="sm" style="width:${cw-8}px;text-align:center">${(G[k]||[]).join(' ')||'<span class="xs mut">no gear</span>'}</div>`:''}`)});return h}
+function team(){let h=_rest()+A(0,0,1280,720,'','','background:rgba(5,6,10,.75)')+A(60,40,1160,640,'pn','');
+ h+=T(84,56,'<div class="b" style="font-size:20px">👥 Team & backpack</div><div class="sm mut">Opened from the map, Rest and Event screens. Look only; changes happen in Preparation.</div>')+`<div class="a gb" data-act="back" style="left:1160px;top:56px;width:40px;height:36px;cursor:pointer">✕</div>`;
+ h+=miniBoard(84,120,560,1);
+ h+=A(664,120,530,170,'pn2',`<div style="padding:12px"><div class="b sm">Bench 3/8</div></div>`);BENCH.forEach((b,i)=>h+=mon(684+i*80,160,40,b[1],b[2])+T(676+i*80,206,`<div class="xs" style="width:60px;text-align:center">${b[0]}</div>`));
+ h+=A(664,300,530,170,'pn2',`<div style="padding:12px"><div class="b sm">🎒 Gear backpack 5/8</div><div style="display:flex;gap:8px;margin-top:10px">${BAG.map(([n,ic])=>`<div class="tile" style="width:88px;height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px">${ic}<span class="xs">${n}</span></div>`).join('')}</div></div>`);
+ h+=A(664,480,530,120,'pn2',`<div style="padding:12px"><div class="b sm">Run status</div><div class="sm" style="margin-top:6px">♥ ♥ ♥ · 💰 34 · Ignis Cub Lv 4 · Evolution 62/150</div><div class="sm mut" style="margin-top:4px">Active: 🔥 Fire 4/6 · 🪶 Avian 3/6</div></div>`);return h}
+function summary(){let h=bg('menu')+A(340,18,600,90,'','<div class="b" style="font-size:46px;text-align:center;color:var(--gold);letter-spacing:.08em">VICTORY</div><div class="mut" style="text-align:center">Final boss defeated · Ascension 0</div>');
+ h+=A(30,120,460,500,'pn',`<div style="padding:18px"><div class="b" style="font-size:17px">Run stats</div>${[['Leader','👑 Ignis Warbeast (Form 3)'],['Nodes cleared','24'],['Waves won','71'],['Lives left','♥ ♥'],['Gold earned','412 💰'],['Monsters summoned','38'],['Evolutions','9']].map(([k,v])=>`<div style="display:flex;padding:8px 0;border-bottom:1px solid var(--line)"><span class="mut">${k}</span><b style="margin-left:auto">${v}</b></div>`).join('')}<div class="b" style="margin-top:14px">MVP</div><div class="sm">Cinderhound · 48,210 damage</div></div>`);
+ h+=A(510,120,740,500,'pn','')+T(530,130,'<div class="b" style="font-size:17px">Final team placement</div>')+miniBoard(530,160,700,1);
+ h+=A(390,636,500,60,'gb green','<span style="font-size:18px">✦ +34 Essence · Back to hub</span>');return h}
+
+let SHOPM='evolve';
+function shop(){let h=bg('night')+A(10,10,1260,42,'pn',`<div style="display:flex;gap:18px;align-items:center;height:100%;padding:0 16px" class="b"><span style="font-size:17px">💰 Shop</span><span style="color:var(--gold)">💰 34</span><span class="mut sm" style="font-weight:400">Drag an offer onto a monster, or drag a monster into Training / Evolve</span><span class="gb" data-act="go" data-k="team" style="margin-left:auto;padding:2px 10px;cursor:pointer">👥 Team & backpack</span><span style="color:#ff6b7a">♥ ♥ ♥</span></div>`);
+ h+=A(10,60,470,650,'pn','')+T(26,70,'<div class="b">Monsters</div>');
+ ['Emberpup','Breeze Kit','Rain Heron'].forEach((n,i)=>h+=gateCard(26+i*148,96,M(n)));
+ h+=T(26,250,'<div class="b">Gear</div>');
+ [['Claw','🗡️','+10% Attack',3],['Fang Blade','⚔️','+15% extra Attack',7],['Dragon Core','🐉','Tier 3',12]].forEach(([n,ic,d,p],i)=>h+=A(26+i*148,276,140,110,'tile',`<div style="padding:10px"><div style="font-size:28px">${ic}</div><div class="b sm">${n}</div><div class="xs mut">${d}</div></div><span class="cost">${p}💰</span>`));
+ h+=A(270,650,200,46,'gb','Leave shop ➜');
+ // stations
+ const st=(x,key,ic,name,sub)=>`<div class="a" data-act="shopm" data-k="${key}" style="cursor:pointer;left:${x}px;top:60px;width:186px;height:120px;border-radius:12px;border:2px dashed ${SHOPM===key?'var(--gold)':'#59628f'};background:${SHOPM===key?'#3a3320':'rgba(255,255,255,.03)'}"><div style="text-align:center;padding-top:14px"><div style="font-size:30px">${ic}</div><div class="b">${name}</div><div class="xs mut">${sub}</div></div></div>`;
+ h+=st(490,'train','🏋️','Training','+5% stats · max 3')+st(684,'evolve','✦','Evolve','2× summon price');
+ // comparison panel
+ const ev=SHOPM==='evolve';
+ const rows=ev?[['HP',520,936],['Attack',40,72],['Defense','8%','12%'],['Atk speed','0.9/s','0.9/s']]:[['HP',936,983],['Attack',72,76],['Defense','12%','12.6%'],['Atk speed','0.9/s','0.95/s']];
+ const nm=ev?['Emberpup','Cinderhound']:['Cinderhound','Cinderhound'];const sub=ev?['Form 1','Form 2']:['Training 0/3','Training 1/3'];const sz=ev?[40,52]:[48,48];
+ h+=A(490,192,380,518,'pn',`<div style="padding:14px"><div class="xs mut">${ev?'EVOLVE':'TRAINING'} · dropped in</div><div class="b" style="font-size:18px">${ev?'Evolve Emberpup?':'Train Cinderhound?'}</div></div>`);
+ [0,1].forEach(i=>{const x=506+i*178;h+=A(x,262,168,300,'tile',`<div style="padding:10px"><div class="xs mut">${i?'After':'Now'} · ${sub[i]}</div><div class="b sm">${nm[i]}</div></div>`)+mon(x+84-sz[i]/2,312,sz[i],'Fire','Beast',{lv:ev&&i?'F2':''})+T(x+10,380,`<div style="width:148px">${rows.map(r=>`<div class="xs" style="display:flex;padding:2px 0"><span class="mut">${r[0]}</span><b style="margin-left:auto;${i&&r[1]!==r[2]?'color:#6ee39a':''}">${i?r[2]:r[1]}</b></div>`).join('')}${ev?`<div class="xs" style="margin-top:6px;${i?'color:#6ee39a':'color:var(--mut)'}">Skill ${i?190:150}% · Passive +${i?12:8}% Attack</div>`:''}</div>`)});
+ h+=T(666,400,'<span style="font-size:22px">➜</span>');
+ h+=A(506,572,346,40,'tile',`<div style="display:flex;align-items:center;height:100%;padding:0 12px" class="b"><span>Price</span><span style="margin-left:auto;color:var(--gold)">${ev?'2':'10'} 💰</span><span class="xs mut" style="margin-left:8px;font-weight:400">you have 34</span></div>`);
+ h+=A(506,624,165,48,'gb','Cancel')+A(687,624,165,48,'gb green','✓ Confirm');
+ // team
+ h+=A(880,60,390,650,'pn','')+T(896,70,'<div class="b">Your team</div><div class="xs mut">Drag a monster into a station on the left</div>');
+ const all=TEAM.map(t=>[t[0],t[1],t[2],t[7]]).concat(BENCH.map(b=>[b[0],b[1],b[2]]));
+ all.forEach(([n,e,c,l],i)=>{const x=896+(i%3)*124,y=116+Math.floor(i/3)*124,hl=ev?n==='Emberpup':n==='Cinderhound';h+=A(x,y,116,114,'tile','',hl?'border:2px dashed var(--gold);opacity:.45':'')+mon(x+36,y+12,44,e,c,{leader:l})+T(x+6,y+66,`<div class="b xs">${n}</div><div class="xs mut">${i<7?'Field':'Bench'}${hl?' · in station':''}</div>`)});
+ return h}
+
+function recipe(){let h=prep({noInspect:1})+dim()+A(140,50,1000,620,'pn','');
+ h+=T(164,64,'<div class="b" style="font-size:20px">📜 Recipes</div><div class="sm mut">Pick a component to see everything it can make</div>')+A(1090,62,36,36,'gb','✕');
+ const comps=[['Claw','🗡️','+10% Attack'],['Hide','🛡️','+8% Defense'],['Heart','❤️','+150 HP'],['Feather','🪶','+10% atk speed'],['Talon','🦶','+10 px/s'],['Lens','🔍','+20 px range'],['Crystal','💎','Skill bar 15% faster']];
+ comps.forEach(([n,ic,d],i)=>h+=A(164,118+i*76,230,68,'tile',`<div style="display:flex;gap:10px;align-items:center;padding:10px"><span style="font-size:26px">${ic}</span><div><div class="b">${n}</div><div class="xs mut">${d}</div></div></div>`,i===0?'border:2px solid var(--gold);background:#3a3320':''));
+ const out=GEAR.filter(g=>g[1]===2&&g[2].includes('Claw'));
+ h+=T(414,116,'<div class="b">🗡️ Claw makes</div>');
+ out.slice(0,8).forEach((g,i)=>{const x=414+(i%2)*356,y=146+Math.floor(i/2)*92;const other=g[2][0]==='Claw'?g[2][1]:g[2][0];h+=A(x,y,346,84,'tile',`<div style="padding:8px 10px"><div class="sm">Claw + <b>${other}</b> → <b style="color:var(--gold)">${g[0]}</b></div><div class="xs mut" style="margin-top:3px">${g[3].replace(/\\'/g,"'")}</div></div>`)});
+ h+=T(414,520,'<div class="b sm">Tier 3 that uses these</div><div class="xs mut">Listed under the tier 2 results, with the tier 2 pieces each one needs</div>');
+ return h}
+const S=[
+ {id:'main',g:'Hub & meta',t:'Main menu',o:'A · Left column',f:mainmenu,d:'Logo and buttons on the left over hub art. Continue shows the saved run.'},
+ {id:'hub',g:'Hub & meta',t:'Hub HUD',o:'A · Full HUD (zoom reverted)',f:hub,d:'Back to the first version. The buildings are placeholders until you design the village map.',ch:1},
+ {id:'leader',g:'Hub & meta',t:'Leader select (Summoner Altar)',o:'A · Row of five + evolution tree',f:leader,d:'The evolution line is now a branch tree of the forms. Click any form to see its condition, passive, skill and ultimate.',ch:1},
+ {id:'research',g:'Hub & meta',t:'Research Center',o:'A · Grid + side detail',p:1,f:research,d:'Capacity is a slot bar that fills as you choose monsters (a red ghost shows when a pick won\'t fit). The evolution line shows the forms; click one to see its info.',ch:1},
+ {id:'black',g:'Hub & meta',t:'Blacksmith',o:'A · Same as Research',f:blacksmith,d:'Capacity is now a slot bar that fills as you take gear; the gold ghost shows what the selected piece would use.',ch:1},
+ {id:'codex',g:'Hub & meta',t:'Codex',o:'A · Grid + milestone track',f:codex,d:'Milestone track on top; unseen monsters are dark silhouettes.'},
+ {id:'map',g:'Run',t:'Campaign map',o:'B · Full map, node info slides out',f:mapS,d:'The map uses the whole screen. Click a node and the info panel slides in from the right; click anywhere on the map (or ✕) and it slides away.',ch:1},
+ {id:'prep',g:'Run',t:'Preparation screen',o:'Classic layout · gear backpack + Recipes button',f:prep,or:1,d:'New: Gear backpack panel under the synergies with the 📜 Recipes button; gold squares under a monster = gear it wears. Board is top vs bottom: your frontline row faces the enemy above, backline row behind it.',ch:1},
+ {id:'battle',g:'Run',t:'Battle (live damage meter)',o:'Bars A · live meter on the right',f:battle,or:1,d:'The damage meter now lives on the right during battle and updates live (tabs Dealt / Taken / Healed). It replaces the separate after-wave screen. Enemy rows on top, your rows at the bottom.',ch:1},
+ {id:'evo',g:'Run',t:'Evolution comparison',o:'A · Side by side',f:evo,d:'Current and evolved form side by side, changes in green.'},
+ {id:'reward',g:'Run',t:'Wave reward pick',o:'A · Center cards + Hide button',f:reward,d:'Three cards in the middle with synergy hints. The Hide button hides the overlay so you can look at the board.'},
+ {id:'shop',g:'Run',t:'Shop node',o:'C · Offers + Training / Evolve stations + team',f:shop,ch:1,d:'Training and Evolve are now stations: drag a monster in and it shows before vs after with the price, then Confirm or Cancel. Click the two stations to switch the example.'},
+ {id:'rest',g:'Run',t:'Rest node',o:'B · Campfire scene + Team & backpack',f:restS,d:'Added the Team & backpack button (top-right, clickable).',ch:1},
+ {id:'event',g:'Run',t:'Event screen',o:'A · Picture + choices + Team & backpack',f:eventS,d:'Added the Team & backpack button (top-right, clickable) so you can plan before choosing.',ch:1},
+ {id:'team',g:'Run',t:'Team & backpack view',o:'New · opened from map, Rest, Event',f:team,d:'Shows team placement with each monster\'s gear, the bench, the gear backpack and run status. View only.',ch:1},
+ {id:'recipe',g:'Menus',t:'Recipe menu',o:'C · Start from a component',f:recipe,ch:1,d:'Opened from the 📜 Recipes button on the gear backpack. Pick one of the 7 components on the left to see everything it can make.'},
+ {id:'pause',g:'Menus',t:'Pause and Settings',o:'B · Side panel',f:pause,d:'Panel slides in from the right with Settings tabs inside it.'},
+ {id:'summary',g:'Menus',t:'Run end summary',o:'A · Result card + final placement',f:summary,d:'The final team is shown in its board placement (backline / frontline) with the gear each monster wore.',ch:1}];
+
+const KEY='ui-draft-feedback-v1';let FB={};try{FB=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(FB))}catch(e){}};
+let cur='prep';try{cur=location.hash.slice(1)||'prep'}catch(e){}
+function nav(){let h='',g='';S.forEach(s=>{if(s.g!==g){g=s.g;h+=`<div class="g">${g}</div>`}const f=FB[s.id]||{};h+=`<button data-s="${s.id}" class="${s.id===cur?'on':''}">${f.ok?'✓ ':f.n?'✎ ':''}${s.t}${s.p?'<span class="p">pending</span>':''}${s.ch?'<span class="p" style="color:#7fe0aa">updated</span>':''}</button>`});document.getElementById('nav').innerHTML=h}
+function show(id){cur=id;const s=S.find(x=>x.id===id)||S[7];cur=s.id;try{history.replaceState(null,'','#'+s.id)}catch(e){}
+ tt.textContent=s.t;bd.innerHTML=`<span class="badge ${s.p?'p':''}">${s.p?'Pending · showing recommended ':''}${s.o}</span>`;ds.innerHTML=s.d;stage.innerHTML=s.f();
+ const f=FB[s.id]||{};note.value=f.n||'';okb.classList.toggle('sel',!!f.ok);okb.textContent=f.ok?'✓ Looks good':'Looks good';nav();fit()}
+function fit(){stage.style.transform=`scale(${frame.clientWidth/1280})`}
+addEventListener('resize',fit);
+let prevScreen='rest';
+ds.onclick=e=>{const b=e.target.closest('[data-or]');if(b){OR=b.dataset.or;show(cur)}};
+stage.onclick=e=>{const t=e.target.closest('[data-act]');if(!t){const np=document.getElementById('nodePanel');if(np&&!e.target.closest('#nodePanel'))np.style.transform='translateX(480px)';return}const a=t.dataset.act,k=t.dataset.k;
+ if(a==='lf'){UI.lf=k;show(cur)}else if(a==='shopm'){SHOPM=k;show(cur)}else if(a==='rf'){UI.rf=+k;show(cur)}
+ else if(a==='node'){const p=document.getElementById('nodePanel');p.innerHTML=nodePanel(k);p.style.transform='translateX(0)'}
+ else if(a==='closeNode'){document.getElementById('nodePanel').style.transform='translateX(480px)'}
+ else if(a==='go'){prevScreen=cur;show(k)}else if(a==='back'){show(prevScreen)}};
+document.getElementById('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.s)};
+okb.onclick=()=>{FB[cur]=FB[cur]||{};FB[cur].ok=!FB[cur].ok;save();show(cur)};
+note.oninput=()=>{FB[cur]=FB[cur]||{};FB[cur].n=note.value;save();nav()};
+copy.onclick=()=>{const ok=S.filter(s=>(FB[s.id]||{}).ok),ch=S.filter(s=>(FB[s.id]||{}).n&&FB[s.id].n.trim());
+ out.value='UI draft feedback\n\nLooks good ('+ok.length+'/'+S.length+'):\n'+ok.map(s=>'- '+s.t).join('\n')+'\n\nChanges:\n'+(ch.map(s=>'- '+s.t+': '+FB[s.id].n.trim()).join('\n')||'(none)')+'\n\nNot reviewed:\n'+S.filter(s=>!(FB[s.id]||{}).ok&&!((FB[s.id]||{}).n||'').trim()).map(s=>'- '+s.t).join('\n');dlg.showModal()};
+cpy.onclick=()=>{out.select();(navigator.clipboard?navigator.clipboard.writeText(out.value):Promise.reject()).catch(()=>document.execCommand('copy'));cpy.textContent='Copied'};
+cls.onclick=()=>dlg.close();
+show(cur);
+
+</script></body></html>

@@ -1,13 +1,13 @@
 extends Control
 ## Event node. Picks one of the MVP event types (names are GDD placeholders):
 ## Treasure, Evolution, Recruit, Ambush, Special shop, Forge, Trade-off altar,
-## Salvage camp, Blessing and Wandering tamer. Also shows the Rest node (before a boss) and the Treasure node.
+## Salvage camp, Blessing and Wandering tamer. Also shows the Treasure node.
+## GDD layout: event art on the left; title, text and choice buttons on the
+## right, with the Team & backpack button under the choices.
 
 enum EventType { TREASURE, EVOLUTION, RECRUIT, AMBUSH, SPECIAL_SHOP, FORGE, TRADE_OFF_ALTAR, SALVAGE_CAMP, BLESSING, WANDERING_TAMER }
 
 const TREASURE_PIECES := 2
-## GDD Rest node: pick 1 free gear piece out of this many.
-const REST_GEAR_CHOICES := 3
 const RECRUIT_CHOICES := 3
 ## GDD Blessing: pick 1 of this many.
 const BLESSING_CHOICES := 3
@@ -20,20 +20,23 @@ var _event: EventType
 @onready var _description: Label = %Description
 @onready var _options: VBoxContainer = %Options
 @onready var _reward_dialog: RewardDialog = %RewardDialog
+@onready var _choice_dialog: ChoiceDialog = %ChoiceDialog
+@onready var _team_view: TeamView = %TeamView
+@onready var _art: MapNodeView = %Art
 
 
 func _ready() -> void:
 	if not RunState.active:
 		RunState.start_run(GameData.leaders[0])
 		RunState.current_node = RunState.act_map.rows[0][0]
-	if RunState.current_node and RunState.current_node.type == MapNode.Type.REST:
-		_rest()
-		return
+	%TeamButton.pressed.connect(_team_view.open)
 	# A Treasure map node always opens the Treasure event.
 	if RunState.current_node and RunState.current_node.type == MapNode.Type.TREASURE:
 		_event = EventType.TREASURE
 	else:
 		_event = (RunState.rng.randi() % EventType.size()) as EventType
+	# Placeholder art: the map icon of the node type.
+	_art.setup(MapNode.Type.TREASURE if _event == EventType.TREASURE else MapNode.Type.EVENT, MapNodeView.State.LEGEND, "")
 	match _event:
 		EventType.TREASURE:
 			_treasure()
@@ -59,14 +62,19 @@ func _ready() -> void:
 
 func _treasure() -> void:
 	_title.text = "Treasure"
-	var found: PackedStringArray = []
+	var found: Array[GearData] = []
+	var names: PackedStringArray = []
 	var components := GameData.gear_of_tier(1)
 	for i in TREASURE_PIECES:
 		var piece := components[RunState.rng.randi() % components.size()]
-		RunState.gear_inventory.append(piece)
-		found.append(piece.display_name)
-	_description.text = "You find a hidden cache: %s." % ", ".join(found)
-	_add_option("Take it and move on", RunState.complete_node)
+		found.append(piece)
+		names.append(piece.display_name)
+	_description.text = "You find a hidden cache: %s." % ", ".join(names)
+	_add_option("Take it and move on", func() -> void:
+		_clear_options()
+		for piece in found:
+			await GearIntake.receive(piece, _choice_dialog)
+		RunState.complete_node())
 
 
 func _evolution() -> void:
@@ -92,7 +100,7 @@ func _recruit() -> void:
 	var options: Array[MonsterData] = []
 	for i in RECRUIT_CHOICES:
 		options.append(GameData.roll_monster(RunState.rng, RunState.rarity_bonus(minf(RunState.depth() * 0.015, 0.25)), true))
-	_reward_dialog.open("Recruit: pick 1 monster", options, -1, RunState.gold, RunState.roster.free_bench_index() == -1)
+	_reward_dialog.open("Recruit: pick 1 monster", options, -1, RunState.gold, RunState.roster.free_bench_index() == -1, RewardHints.for_options(options))
 	var picked: Resource = await _reward_dialog.picked
 	if picked is MonsterData:
 		RunState.add_reward_monster(picked)
@@ -115,28 +123,14 @@ func _special_shop() -> void:
 	_add_option("Leave", RunState.complete_node)
 
 
-## GDD Rest node: restore 1 life, or pick 1 free gear piece out of 3.
-func _rest() -> void:
-	_title.text = "Rest"
-	_description.text = "Recover before the boss. Choose one."
-	var life := _add_option("Restore 1 life (%d / %d)" % [RunState.lives, RunState.max_lives], func() -> void:
-		RunState.restore_life()
-		RunState.complete_node())
-	life.disabled = RunState.lives >= RunState.max_lives
-	_add_option("Pick 1 free gear piece", _rest_gear)
-
-
-func _rest_gear() -> void:
-	_offer_gear_pick("Pick 1 gear piece.", GameData.gear_choices(RunState.rng, 1, REST_GEAR_CHOICES))
-
-
 ## Replaces the options with one button per piece; picking one ends the node.
 func _offer_gear_pick(text: String, choices: Array[GearData]) -> void:
 	_clear_options()
 	_description.text = text
 	for piece in choices:
 		var button := _add_option("%s - %s" % [piece.display_name, MonsterInfo.stats_text(piece)], func() -> void:
-			RunState.gear_inventory.append(piece)
+			_clear_options()
+			await GearIntake.receive(piece, _choice_dialog)
 			RunState.complete_node())
 		button.tooltip_text = MonsterInfo.describe_gear(piece)
 

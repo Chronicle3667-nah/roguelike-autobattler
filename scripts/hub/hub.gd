@@ -1,7 +1,13 @@
 extends Node2D
-## Hub village: the summoner walks between areas (WASD), interacts with
-## them (F) and can teleport with the map menu (M). Areas open their menus
-## in the shared AreaPanel.
+## Hub lakeside village (GDD Hub page): the summoner walks between areas
+## (WASD or joystick), interacts with them (F or Enter) and can teleport
+## with the map menu (M or tap the minimap). Areas open their menus in the
+## shared AreaPanel. HUD: Essence top-left, area name top-center, minimap
+## top-right and the interact prompt above the nearby building.
+
+const VILLAGE_NAME := "Lakeside Village"
+## Gap between a building's top edge and the interact prompt.
+const PROMPT_GAP := 34.0
 
 ## Area id -> menu builder (see scripts/hub/menus).
 var _menus := {
@@ -24,7 +30,11 @@ var _touch: TouchControls
 @onready var _map_menu: PanelContainer = %MapMenu
 @onready var _map_buttons: VBoxContainer = %MapButtons
 @onready var _minimap: Minimap = %Minimap
+@onready var _village_map: VillageMap = %VillageMap
 @onready var _essence_label: Label = %EssenceLabel
+@onready var _area_label: Label = %AreaLabel
+@onready var _prompt: PanelContainer = %Prompt
+@onready var _prompt_label: Label = %PromptLabel
 @onready var _hint_label: Label = %HintLabel
 @onready var _guide_label: Label = %GuideLabel
 @onready var _choice_dialog: ChoiceDialog = %ChoiceDialog
@@ -36,7 +46,13 @@ func _ready() -> void:
 			_areas.append(child)
 			child.body_entered.connect(_on_area_entered.bind(child))
 			child.body_exited.connect(_on_area_exited.bind(child))
-	_minimap.setup(_areas, _summoner, _summoner.bounds)
+	var area_positions: Array[Vector2] = []
+	for area in _areas:
+		if area.area_id != MetaProgress.AREA_SUMMONER_ALTAR:
+			area_positions.append(area.position)
+	_village_map.connect_areas(area_positions)
+	_summoner.walkable = VillageMap.is_walkable
+	_minimap.setup(_areas, _summoner, VillageMap.BOUNDS)
 	_minimap.tapped.connect(_on_minimap_tapped)
 	_map_menu.hide()
 	if TouchSupport.is_touch():
@@ -52,12 +68,15 @@ func _ready() -> void:
 	MetaProgress.changed.connect(_update_labels)
 	_update_labels()
 	_update_hint()
-	if MetaProgress.last_run_summary != "":
-		var summary := MetaProgress.last_run_summary
-		MetaProgress.last_run_summary = ""
-		_summoner.can_move = false
-		await _choice_dialog.ask("Back in the village", summary, PackedStringArray(["OK"]))
-		_summoner.can_move = true
+
+
+## Keeps the interact prompt above the nearby building on screen.
+func _process(_delta: float) -> void:
+	if not _prompt.visible or _nearby == null:
+		return
+	var top := _nearby.position - Vector2(0, _nearby.size.y / 2.0 + PROMPT_GAP)
+	var screen := get_viewport().get_canvas_transform() * top
+	_prompt.position = screen - Vector2(_prompt.size.x / 2.0, _prompt.size.y)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -99,12 +118,14 @@ func _open_area(area: HubArea) -> void:
 		return
 	_map_menu.hide()
 	_summoner.can_move = false
+	_prompt.hide()
 	_area_panel.open(area.display_name, _menus[area.area_id])
 
 
 func _on_panel_closed() -> void:
 	_summoner.can_move = true
 	_update_labels()
+	_update_hint()
 
 
 func _toggle_map_menu() -> void:
@@ -140,18 +161,19 @@ func _on_area_exited(body: Node2D, area: HubArea) -> void:
 
 
 func _update_hint() -> void:
-	var key := "Tap Enter" if _touch else "F"
-	_hint_label.text = "%s: enter %s" % [key, _nearby.display_name] if _nearby else ""
+	_hint_label.text = ""
+	_area_label.text = _nearby.display_name if _nearby else VILLAGE_NAME
+	_prompt.visible = _nearby != null and not (_area_panel.visible or _choice_dialog.visible)
+	if _nearby:
+		_prompt_label.text = "%s Use %s" % ["[Enter]" if _touch else "[F]", _nearby.display_name]
+		_prompt.reset_size()
 
 
 func _update_labels() -> void:
-	_essence_label.text = "Summoner Essence: %d" % MetaProgress.essence
+	_essence_label.text = "✦ Essence %d" % MetaProgress.essence
+	# GDD: at the very start the player is guided to pick a leader first.
+	_guide_label.visible = not MetaProgress.has_starting_leader()
 	if _touch:
-		if not MetaProgress.has_starting_leader():
-			_guide_label.text = "Walk to the Summoner Altar with the joystick and tap Enter to choose your first leader."
-		else:
-			_guide_label.text = "Joystick: move   Enter: go inside   Tap minimap: travel   Hold anything for info"
-	elif not MetaProgress.has_starting_leader():
-		_guide_label.text = "Walk to the Summoner Altar (WASD) and press F to choose your first leader."
+		_guide_label.text = "Walk to the Summoner Altar on the island with the joystick and tap Enter to choose your first leader."
 	else:
-		_guide_label.text = "WASD: move   F: interact   M or click minimap: map"
+		_guide_label.text = "Walk to the Summoner Altar on the island (WASD) and press F to choose your first leader."

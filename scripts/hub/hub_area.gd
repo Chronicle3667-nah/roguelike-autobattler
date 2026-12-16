@@ -3,6 +3,9 @@ extends Area2D
 ## A building in the hub village. The summoner walks into it and presses
 ## the interact key to open its menu. Drawn as a placeholder building.
 
+## Room for the name above the building (wider than small buildings).
+const LABEL_WIDTH := 260.0
+
 @export var area_id: StringName
 @export var display_name: String = ""
 @export var size := Vector2(180, 120)
@@ -29,4 +32,4 @@ func _draw() -> void:
 	draw_rect(rect, Color(0, 0, 0, 0.6), false, 3.0)
 	var font := ThemeDB.fallback_font
 	var label := display_name if unlocked else "%s (locked)" % display_name
-	draw_string(font, Vector2(-size.x / 2.0, -size.y / 2.0 - 8), label, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Color.WHITE)
+	draw_string(font, Vector2(-LABEL_WIDTH / 2.0, -size.y / 2.0 - 8), label, HORIZONTAL_ALIGNMENT_CENTER, LABEL_WIDTH, 16, Color.WHITE)

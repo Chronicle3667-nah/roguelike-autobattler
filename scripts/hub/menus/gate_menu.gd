@@ -22,16 +22,11 @@ static func build(panel: AreaPanel) -> void:
 			gear.append(piece.display_name)
 	panel.add_label("Gear: %s" % (", ".join(gear) if not gear.is_empty() else "none"))
 	panel.add_label("Lives: %d" % MetaProgress.max_lives())
-	# GDD Ascension: unlocked after the first win; picked before a run.
+	# GDD Ascension: picked at the Summoner Altar (leader select).
 	if MetaProgress.ascension_unlocked():
 		var level := MetaProgress.ascension_level
 		panel.add_label("Ascension %d: %s" % [level, Ascension.describe(level) if level > 0 else "off"])
-		panel.add_button("Ascension -1", func() -> void:
-			MetaProgress.set_ascension(level - 1)
-			panel.refresh(), level <= 0)
-		panel.add_button("Ascension +1", func() -> void:
-			MetaProgress.set_ascension(level + 1)
-			panel.refresh(), level >= Ascension.max_level())
-	panel.add_button("Start run", func() -> void:
+	var start := panel.add_button("Start run", func() -> void:
 		RunState.start_run(leader)
 		panel.get_tree().change_scene_to_file(RunState.CAMPAIGN_SCENE))
+	start.theme_type_variation = &"GreenButton"

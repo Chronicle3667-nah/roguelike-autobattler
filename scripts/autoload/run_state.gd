@@ -11,6 +11,8 @@ const CAMPAIGN_SCENE := "res://scenes/campaign/campaign_map.tscn"
 const BATTLE_SCENE := "res://scenes/battle/battle_screen.tscn"
 const SHOP_SCENE := "res://scenes/campaign/shop_screen.tscn"
 const EVENT_SCENE := "res://scenes/campaign/event_screen.tscn"
+const REST_SCENE := "res://scenes/campaign/rest_screen.tscn"
+const RUN_END_SCENE := "res://scenes/campaign/run_end_screen.tscn"
 
 var active := false
 var rng := RandomNumberGenerator.new()
@@ -54,6 +56,13 @@ var ascension_level := 0
 ## Gate lock: the next Preparation phase keeps these offers.
 var gate_locked := false
 var locked_gate_offer: Array[MonsterData] = []
+## Run end summary stats (GDD run end screen).
+var waves_won := 0
+var monsters_summoned := 0
+## Damage dealt this run per monster (MonsterInstance -> amount), for the MVP.
+var run_damage := {}
+## Set when the run ends: won, essence earned and the codex notes.
+var last_result := {}
 
 
 func start_run(leader_data: LeaderData) -> void:
@@ -82,6 +91,10 @@ func start_run(leader_data: LeaderData) -> void:
 	top_synergies_rewarded.clear()
 	evolutions_made = 0
 	lives_lost = 0
+	waves_won = 0
+	monsters_summoned = 0
+	run_damage.clear()
+	last_result.clear()
 	progress.clear()
 	gate_unlocked_forms.clear()
 	for condition in LeaderData.Condition.values():
@@ -321,7 +334,8 @@ func sacrifice(unit: MonsterInstance) -> void:
 
 
 ## GDD synergy milestone: the first time a synergy reaches its top tier in a
-## run, the player gets that trait's Emblem. Returns the Emblems given now.
+## run, the player gets that trait's Emblem. Returns the Emblems earned now
+## (the caller puts them in the backpack).
 func reward_top_synergies(team: Array[MonsterInstance]) -> Array[GearData]:
 	var given: Array[GearData] = []
 	for entry in SynergyRules.evaluate(team):
@@ -331,7 +345,6 @@ func reward_top_synergies(team: Array[MonsterInstance]) -> Array[GearData]:
 		top_synergies_rewarded[synergy] = true
 		var emblem := GameData.element_emblem(synergy.archetype as GameEnums.Element) if synergy.kind == SynergyData.Kind.ELEMENT else GameData.class_emblem(synergy.archetype as GameEnums.MonsterClass)
 		if emblem:
-			gear_inventory.append(emblem)
 			given.append(emblem)
 	return given
 
@@ -450,8 +463,10 @@ func enter_node(node: MapNode) -> void:
 		MapNode.Type.SHOP:
 			special_shop = false
 			get_tree().change_scene_to_file(SHOP_SCENE)
-		MapNode.Type.EVENT, MapNode.Type.TREASURE, MapNode.Type.REST:
+		MapNode.Type.EVENT, MapNode.Type.TREASURE:
 			get_tree().change_scene_to_file(EVENT_SCENE)
+		MapNode.Type.REST:
+			get_tree().change_scene_to_file(REST_SCENE)
 
 
 func start_battle(encounter: WaveFactory.Encounter) -> void:
@@ -486,11 +501,23 @@ func end_run(won: bool) -> void:
 	earned = roundi(earned * Ascension.essence_multiplier(ascension_level))
 	if won:
 		MetaProgress.record_win()
-	MetaProgress.last_run_summary = "%s  Nodes cleared: %d, acts cleared: %d. +%d Summoner Essence." % [
-		"Run complete! You defeated the final boss." if won else "Run failed.", nodes_cleared, acts_cleared, earned]
-	if not MetaProgress.codex_notes.is_empty():
-		MetaProgress.last_run_summary += "\n" + "\n".join(MetaProgress.codex_notes)
-		MetaProgress.codex_notes.clear()
+	last_result = {"won": won, "essence": earned, "notes": MetaProgress.codex_notes.duplicate()}
+	MetaProgress.codex_notes.clear()
 	MetaProgress.add_essence(earned)
 	active = false
-	get_tree().change_scene_to_file(HUB_SCENE)
+	get_tree().change_scene_to_file(RUN_END_SCENE)
+
+
+## Adds a wave's damage meter to the run totals (MVP on the run end screen).
+func record_damage(meter: Dictionary) -> void:
+	for unit: MonsterInstance in meter:
+		run_damage[unit] = run_damage.get(unit, 0.0) + meter[unit].dealt
+
+
+## The roster monster that dealt the most damage this run, or null.
+func mvp() -> MonsterInstance:
+	var best: MonsterInstance = null
+	for unit: MonsterInstance in run_damage:
+		if roster.units.has(unit) and (best == null or run_damage[unit] > run_damage[best]):
+			best = unit
+	return best

@@ -3,53 +3,47 @@
 [ext_resource type="Script" path="res://scripts/ui/gear_panel.gd" id="1_gear"]
 
 [node name="GearPanel" type="PanelContainer"]
-custom_minimum_size = Vector2(190, 0)
+custom_minimum_size = Vector2(220, 0)
 script = ExtResource("1_gear")
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 6
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 6
-theme_override_constants/margin_bottom = 6
+theme_override_constants/separation = 6
 
-[node name="VBox" type="VBoxContainer" parent="Margin"]
+[node name="Header" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Margin/VBox"]
-layout_mode = 2
-text = "Gear"
-horizontal_alignment = 1
-
-[node name="GearList" type="VBoxContainer" parent="Margin/VBox"]
+[node name="Title" type="Label" parent="VBox/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeaderLabel"
+text = "GEAR BACKPACK 0/8"
 
-[node name="CombineButton" type="Button" parent="Margin/VBox"]
+[node name="RecipesButton" type="Button" parent="VBox/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Combine"
-tooltip_text = "Craft the ticked pieces into stronger gear."
-
-[node name="RecipesButton" type="Button" parent="Margin/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "Recipes"
-tooltip_text = "Every gear recipe."
 
-[node name="RecipeDialog" type="AcceptDialog" parent="."]
+[node name="Slots" type="GridContainer" parent="VBox"]
 unique_name_in_owner = true
-title = "Gear recipes"
-size = Vector2i(760, 520)
-
-[node name="Scroll" type="ScrollContainer" parent="RecipeDialog"]
-offset_left = 8.0
-offset_top = 8.0
-offset_right = 752.0
-offset_bottom = 471.0
-
-[node name="RecipeText" type="Label" parent="RecipeDialog/Scroll"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(720, 0)
 layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 4
+
+[node name="CombineButton" type="Button" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"GoldButton"
+theme_override_font_sizes/font_size = 13
+text = "Combine"
+
+[node name="Hint" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 11
+text = "Drag gear onto a monster to equip."
 autowrap_mode = 3

@@ -39,8 +39,6 @@ var seen_monsters: Array[StringName] = []
 var codex_picks: Array[StringName] = []
 ## Gear ids picked at the Blacksmith for the next run.
 var blacksmith_picks: Array[StringName] = []
-## Text summary of the last finished run, shown once back in the hub.
-var last_run_summary := ""
 ## Runs won so far; the first win unlocks Ascension.
 var runs_won := 0
 ## Ascension level picked for the next run (0 = off).

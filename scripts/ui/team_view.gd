@@ -1,0 +1,64 @@
+class_name TeamView
+extends Control
+## GDD Team & backpack view, opened from the map, Rest and Event screens.
+## View only: the team in board placement with each monster's gear, the
+## bench, the gear backpack and the run status (lives, Gold, leader level,
+## evolution progress, active synergies).
+
+@onready var _board: TeamBoard = %Board
+@onready var _status: RichTextLabel = %Status
+@onready var _backpack_title: Label = %BackpackTitle
+@onready var _backpack: HFlowContainer = %Backpack
+@onready var _close_button: Button = %CloseButton
+@onready var _dim: Control = %Dim
+
+
+func _ready() -> void:
+	hide()
+	_close_button.pressed.connect(hide)
+	_dim.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed:
+			hide())
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed(&"ui_cancel"):
+		hide()
+		get_viewport().set_input_as_handled()
+
+
+func open() -> void:
+	_board.show_roster(RunState.roster)
+	_status.text = _status_text()
+	_backpack_title.text = "GEAR BACKPACK %d/%d" % [RunState.gear_inventory.size(), GameData.balance.backpack_size]
+	for child in _backpack.get_children():
+		child.queue_free()
+	for piece in RunState.gear_inventory:
+		var chip := Label.new()
+		chip.text = piece.display_name
+		chip.tooltip_text = MonsterInfo.describe_gear(piece)
+		chip.mouse_filter = Control.MOUSE_FILTER_STOP
+		chip.add_theme_color_override(&"font_color", GearPanel.TIER_COLORS[piece.tier - 1])
+		chip.add_theme_font_size_override(&"font_size", 13)
+		_backpack.add_child(chip)
+	show()
+
+
+static func _status_text() -> String:
+	var leader := RunState.leader
+	var lines: PackedStringArray = []
+	lines.append("[b]♥ %d / %d lives   ·   [color=#f2c14e]%d Gold[/color][/b]" % [RunState.lives, RunState.max_lives, RunState.gold])
+	lines.append("Leader: %s · Lv %d" % [leader.current_form().monster.display_name, leader.level])
+	if leader.stage() < 3:
+		lines.append("[color=#9aa1b9]Evolution: %s %d / %d[/color]" % [leader.data.condition_text(), RunState.leader_progress(), leader.next_goal()])
+	lines.append("")
+	lines.append("[b]Active synergies[/b]")
+	var any := false
+	for entry in SynergyRules.evaluate(RunState.roster.fielded()):
+		if entry.tier < 0:
+			continue
+		any = true
+		lines.append("%s  %d  (tier %d)" % [entry.synergy.display_name, entry.count, entry.tier + 1])
+	if not any:
+		lines.append("[color=#9aa1b9]None[/color]")
+	return "\n".join(lines)

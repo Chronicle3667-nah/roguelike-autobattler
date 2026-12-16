@@ -1,65 +1,94 @@
 class_name GearPanel
 extends PanelContainer
-## Unequipped gear. Press and drag a piece onto a monster to equip it.
-## Tick pieces and press Combine to craft them into stronger gear.
-## Recipes opens the list of every recipe; hovering a piece shows what it makes.
+## GDD gear backpack: unequipped gear in 8 slots (n / 8), with the Recipes
+## button in its header. Press and drag a piece onto a monster to equip it.
+## Tap pieces to select them, then Combine crafts them into stronger gear.
+## Equipped gear dragged here (from the inspect panel) is unequipped.
 
 signal gear_drag_started(gear: GearData)
 signal combine_requested(indices: Array[int])
+signal recipes_pressed
+signal gear_hovered(gear: GearData)
+signal unequip_requested(unit: MonsterInstance, piece: GearData)
 
-@onready var _list: VBoxContainer = %GearList
+const SLOT_SIZE := Vector2(48, 44)
+const TIER_COLORS: Array[Color] = [Color("#9aa1b9"), Color("#5b9bff"), Color("#f2c14e")]
+
+## Inventory indices picked for combining.
+var _selected: Array[int] = []
+var _inventory: Array[GearData] = []
+
+@onready var _title: Label = %Title
+@onready var _slots: GridContainer = %Slots
 @onready var _combine_button: Button = %CombineButton
 @onready var _recipes_button: Button = %RecipesButton
-@onready var _recipe_dialog: AcceptDialog = %RecipeDialog
-@onready var _recipe_text: Label = %RecipeText
-
-var _checks: Array[CheckBox] = []
+@onready var _hint: Label = %Hint
 
 
 func _ready() -> void:
-	_combine_button.pressed.connect(_on_combine_pressed)
-	_recipes_button.pressed.connect(_on_recipes_pressed)
-
-
-func show_gear(inventory: Array[GearData]) -> void:
-	for child in _list.get_children():
-		child.queue_free()
-	_checks.clear()
-	for i in inventory.size():
-		var piece := inventory[i]
-		var row := HBoxContainer.new()
-		var check := CheckBox.new()
-		check.tooltip_text = "Select for combining"
-		check.toggled.connect(func(_on: bool) -> void: _update_combine())
-		row.add_child(check)
-		_checks.append(check)
-		var button := Button.new()
-		button.text = piece.display_name
-		button.tooltip_text = MonsterInfo.describe_gear(piece) + "\nDrag onto a monster to equip."
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.button_down.connect(gear_drag_started.emit.bind(piece))
-		row.add_child(button)
-		_list.add_child(row)
+	_combine_button.pressed.connect(func() -> void: combine_requested.emit(_selected.duplicate()))
+	_recipes_button.pressed.connect(recipes_pressed.emit)
 	_update_combine()
 
 
-func _selected() -> Array[int]:
-	var indices: Array[int] = []
-	for i in _checks.size():
-		if _checks[i].button_pressed:
-			indices.append(i)
-	return indices
+func show_gear(inventory: Array[GearData]) -> void:
+	_inventory = inventory
+	_selected = _selected.filter(func(i: int) -> bool: return i < inventory.size())
+	for child in _slots.get_children():
+		child.queue_free()
+	var capacity := GameData.balance.backpack_size
+	_title.text = "GEAR BACKPACK %d/%d" % [inventory.size(), capacity]
+	_title.modulate = Color(1, 0.5, 0.45) if inventory.size() > capacity else Color.WHITE
+	for i in maxi(capacity, inventory.size()):
+		if i < inventory.size():
+			_slots.add_child(_gear_slot(i, inventory[i]))
+		else:
+			var empty := PanelContainer.new()
+			empty.theme_type_variation = &"SlotPanel"
+			empty.custom_minimum_size = SLOT_SIZE
+			empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_slots.add_child(empty)
+	_update_combine()
+
+
+func clear_selection() -> void:
+	_selected.clear()
+	show_gear(_inventory)
+
+
+func _gear_slot(index: int, piece: GearData) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = SLOT_SIZE
+	button.text = piece.display_name
+	button.theme_type_variation = &"SlotButton"
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD
+	button.clip_text = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.toggle_mode = true
+	button.button_pressed = _selected.has(index)
+	button.add_theme_font_size_override(&"font_size", 10)
+	button.add_theme_color_override(&"font_color", TIER_COLORS[piece.tier - 1])
+	button.button_down.connect(gear_drag_started.emit.bind(piece))
+	button.toggled.connect(func(on: bool) -> void:
+		if on and not _selected.has(index):
+			_selected.append(index)
+		elif not on:
+			_selected.erase(index)
+		_update_combine())
+	button.mouse_entered.connect(gear_hovered.emit.bind(piece))
+	return button
 
 
 func _update_combine() -> void:
-	var count := _selected().size()
-	_combine_button.disabled = count < 2 or count > 3
+	var count := _selected.size()
+	_combine_button.visible = count >= 2
+	_combine_button.disabled = count > 3
+	_combine_button.text = "Combine %d pieces" % count
 
 
-func _on_combine_pressed() -> void:
-	combine_requested.emit(_selected())
+func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+	return data is Dictionary and data.get("type") == "equipped_gear"
 
 
-func _on_recipes_pressed() -> void:
-	_recipe_text.text = MonsterInfo.all_recipes_text()
-	_recipe_dialog.popup_centered()
+func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	unequip_requested.emit(data.unit, data.piece)

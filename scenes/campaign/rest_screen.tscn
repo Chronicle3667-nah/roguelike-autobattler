@@ -1,0 +1,94 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/campaign/rest_screen.gd" id="1_rest"]
+[ext_resource type="Script" path="res://scripts/campaign/campfire_view.gd" id="2_fire"]
+[ext_resource type="PackedScene" path="res://scenes/ui/team_view.tscn" id="3_team"]
+[ext_resource type="PackedScene" path="res://scenes/ui/choice_dialog.tscn" id="4_choice"]
+
+[node name="RestScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_rest")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.06, 0.1, 1)
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 20.0
+offset_right = -40.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TitleLabel"
+text = "Rest"
+
+[node name="TeamButton" type="Button" parent="Layout/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Team & backpack"
+
+[node name="Campfire" type="Control" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("2_fire")
+
+[node name="Subtitle" type="Label" parent="Layout"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Recover before the boss. Choose one."
+horizontal_alignment = 1
+
+[node name="Choices" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="RestButton" type="Button" parent="Layout/Choices"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 110)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+
+[node name="SearchButton" type="Button" parent="Layout/Choices"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 110)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 18
+text = "Search the camp
+Pick 1 of 3 free gear pieces"
+
+[node name="TeamView" parent="." instance=ExtResource("3_team")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="ChoiceDialog" parent="." instance=ExtResource("4_choice")]
+unique_name_in_owner = true
+layout_mode = 1

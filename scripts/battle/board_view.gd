@@ -146,12 +146,13 @@ func _input(event: InputEvent) -> void:
 	# Releases are caught in _input so a drag ending over the HUD still resolves.
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 		if _drag_gear:
+			# Not consumed: a release back on the backpack slot also counts
+			# as a click there (selects the piece for combining).
 			var target := unit_at(get_global_mouse_position())
 			var gear := _drag_gear
 			_cancel_drag()
 			if target:
 				gear_dropped.emit(gear, target)
-			get_viewport().set_input_as_handled()
 		elif _pressed_unit:
 			_release_unit(event.position)
 			get_viewport().set_input_as_handled()
@@ -251,10 +252,15 @@ func _draw() -> void:
 	if roster.special_slot_unlocked:
 		_draw_slot(BoardLayout.slot_position(GameEnums.Zone.LEADER_SLOT_A, 0), radius, Color(1, 0.85, 0.3, 0.8))
 		_draw_slot(BoardLayout.slot_position(GameEnums.Zone.LEADER_SLOT_B, 0), radius, Color(1, 0.85, 0.3, 0.8))
-	var label_x := BoardLayout.FIELD_RECT.position.x - 80
-	draw_string(font, Vector2(label_x, BoardLayout.FRONT_Y + 5), "Frontline", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.9, 0.6, 0.4))
-	draw_string(font, Vector2(label_x, BoardLayout.BACK_Y + 5), "Backline", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.5, 0.75, 1.0))
-	draw_string(font, Vector2(label_x, BoardLayout.BENCH_Y + 5), "Bench", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.8, 0.8, 0.8))
+	# Row labels sit just above each row, inside the field.
+	var label_x := BoardLayout.FIELD_RECT.position.x + 8
+	var label_dy := -radius - 6
+	draw_string(font, Vector2(label_x, BoardLayout.FRONT_Y + label_dy), "FRONTLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.9, 0.6, 0.4))
+	draw_string(font, Vector2(label_x, BoardLayout.BACK_Y + label_dy), "BACKLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.5, 0.75, 1.0))
+	var bench_x := BoardLayout.slot_position(GameEnums.Zone.BENCH, 0).x - radius
+	var benched := roster.units.filter(func(u: MonsterInstance) -> bool: return u.zone == GameEnums.Zone.BENCH).size()
+	draw_string(font, Vector2(bench_x, BoardLayout.BENCH_Y + label_dy), "BENCH %d/%d" % [benched, roster.bench_size], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.8, 0.8, 0.8))
+	draw_string(font, Vector2(field.position.x, 12), "Enemy side above", HORIZONTAL_ALIGNMENT_CENTER, field.size.x, 10, Color(1, 1, 1, 0.35))
 
 
 func _draw_slot(center: Vector2, radius: float, color: Color) -> void:

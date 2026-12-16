@@ -8,6 +8,7 @@ signal closed
 @onready var _title: Label = %Title
 @onready var _content: VBoxContainer = %Content
 @onready var _close_button: Button = %CloseButton
+@onready var _corner_label: Label = %CornerLabel
 
 var _builder: Callable
 
@@ -33,7 +34,13 @@ func open(title: String, builder: Callable) -> void:
 func refresh() -> void:
 	for child in _content.get_children():
 		child.queue_free()
+	_corner_label.text = ""
 	_builder.call(self)
+
+
+## Small text at the right end of the title line (e.g. the Essence count).
+func set_corner_text(text: String) -> void:
+	_corner_label.text = text
 
 
 func close() -> void:
@@ -59,6 +66,28 @@ func add_button(text: String, action: Callable, disabled := false, tooltip := ""
 	button.pressed.connect(action)
 	_content.add_child(button)
 	return button
+
+
+func add_control(control: Control) -> Control:
+	_content.add_child(control)
+	return control
+
+
+## Two columns: a wide left one and a detail column of `right_width` on the
+## right (GDD Research Center / Blacksmith / leader select layout).
+func add_split(right_width: float) -> Array[VBoxContainer]:
+	var split := HBoxContainer.new()
+	split.add_theme_constant_override(&"separation", 16)
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_content.add_child(split)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(left)
+	var right := VBoxContainer.new()
+	right.custom_minimum_size.x = right_width
+	right.add_theme_constant_override(&"separation", 8)
+	split.add_child(right)
+	return [left, right]
 
 
 func add_row() -> HFlowContainer:

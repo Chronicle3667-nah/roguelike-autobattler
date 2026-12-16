@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/hub/hub.gd" id="1_hub"]
 [ext_resource type="Script" path="res://scripts/hub/hub_area.gd" id="2_area"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/hub/minimap.gd" id="4_minimap"]
 [ext_resource type="PackedScene" path="res://scenes/hub/area_panel.tscn" id="5_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/choice_dialog.tscn" id="6_choice"]
+[ext_resource type="Script" path="res://scripts/hub/village_map.gd" id="7_village"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_summoner"]
 radius = 12.0
@@ -17,63 +18,68 @@ script = ExtResource("1_hub")
 offset_left = -200.0
 offset_top = -200.0
 offset_right = 1800.0
-offset_bottom = 1200.0
+offset_bottom = 1350.0
 mouse_filter = 2
 color = Color(0.22, 0.35, 0.2, 1)
 
 [node name="Village" type="ColorRect" parent="."]
 offset_right = 1600.0
-offset_bottom = 1000.0
+offset_bottom = 1150.0
 mouse_filter = 2
 color = Color(0.3, 0.45, 0.25, 1)
+
+[node name="VillageMap" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("7_village")
 
 [node name="Areas" type="Node2D" parent="."]
 unique_name_in_owner = true
 
 [node name="Gate" type="Area2D" parent="Areas"]
-position = Vector2(800, 120)
+position = Vector2(800, 100)
 script = ExtResource("2_area")
 area_id = &"gate"
 display_name = "Gate"
 color = Color(0.45, 0.5, 0.6, 1)
 
 [node name="SummonerAltar" type="Area2D" parent="Areas"]
-position = Vector2(800, 470)
+position = Vector2(800, 560)
 script = ExtResource("2_area")
 area_id = &"summoner_altar"
+size = Vector2(110, 80)
 display_name = "Summoner Altar"
 color = Color(0.5, 0.35, 0.65, 1)
 
 [node name="Library" type="Area2D" parent="Areas"]
-position = Vector2(300, 300)
+position = Vector2(330, 260)
 script = ExtResource("2_area")
 area_id = &"library"
 display_name = "Library"
 color = Color(0.3, 0.4, 0.65, 1)
 
 [node name="BuilderHouse" type="Area2D" parent="Areas"]
-position = Vector2(300, 720)
+position = Vector2(330, 930)
 script = ExtResource("2_area")
 area_id = &"builder_house"
 display_name = "Builder House"
 color = Color(0.55, 0.4, 0.25, 1)
 
 [node name="ResearchCenter" type="Area2D" parent="Areas"]
-position = Vector2(1300, 300)
+position = Vector2(1270, 260)
 script = ExtResource("2_area")
 area_id = &"research_center"
 display_name = "Monster Research Center"
 color = Color(0.3, 0.55, 0.4, 1)
 
 [node name="Blacksmith" type="Area2D" parent="Areas"]
-position = Vector2(1300, 720)
+position = Vector2(210, 600)
 script = ExtResource("2_area")
 area_id = &"blacksmith"
 display_name = "Blacksmith"
 color = Color(0.6, 0.3, 0.25, 1)
 
 [node name="Shop" type="Area2D" parent="Areas"]
-position = Vector2(800, 880)
+position = Vector2(1390, 600)
 script = ExtResource("2_area")
 area_id = &"shop"
 display_name = "Shop"
@@ -81,7 +87,7 @@ color = Color(0.65, 0.55, 0.25, 1)
 
 [node name="Summoner" type="CharacterBody2D" parent="."]
 unique_name_in_owner = true
-position = Vector2(800, 640)
+position = Vector2(800, 1010)
 motion_mode = 1
 script = ExtResource("3_summoner")
 
@@ -92,7 +98,7 @@ shape = SubResource("CircleShape2D_summoner")
 limit_left = -200
 limit_top = -200
 limit_right = 1800
-limit_bottom = 1200
+limit_bottom = 1350
 position_smoothing_enabled = true
 
 [node name="UI" type="CanvasLayer" parent="."]
@@ -103,35 +109,74 @@ layout_mode = 3
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -212.0
-offset_top = 12.0
-offset_right = -12.0
-offset_bottom = 137.0
+offset_left = -202.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = 148.0
 grow_horizontal = 0
 mouse_filter = 2
 script = ExtResource("4_minimap")
 
-[node name="EssenceLabel" type="Label" parent="UI"]
+[node name="EssencePill" type="PanelContainer" parent="UI"]
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 190.0
+offset_bottom = 54.0
+theme_type_variation = &"PillPanel"
+
+[node name="EssenceLabel" type="Label" parent="UI/EssencePill"]
 unique_name_in_owner = true
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -260.0
-offset_top = 142.0
-offset_right = -12.0
-offset_bottom = 168.0
-grow_horizontal = 0
-theme_override_colors/font_color = Color(0.7, 0.85, 1, 1)
-horizontal_alignment = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.83, 1, 1)
+vertical_alignment = 1
+
+[node name="AreaPill" type="PanelContainer" parent="UI"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 10.0
+offset_right = 150.0
+offset_bottom = 54.0
+grow_horizontal = 2
+theme_type_variation = &"PillPanel"
+
+[node name="AreaLabel" type="Label" parent="UI/AreaPill"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Prompt" type="PanelContainer" parent="UI"]
+unique_name_in_owner = true
+visible = false
+offset_right = 40.0
+offset_bottom = 30.0
+mouse_filter = 2
+theme_type_variation = &"PillPanel"
+
+[node name="PromptLabel" type="Label" parent="UI/Prompt"]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="GuideLabel" type="Label" parent="UI"]
 unique_name_in_owner = true
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 700.0
-offset_bottom = 38.0
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -380.0
+offset_top = -96.0
+offset_right = 380.0
+offset_bottom = -66.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="HintLabel" type="Label" parent="UI"]
 unique_name_in_owner = true
@@ -148,7 +193,7 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 
 [node name="MapMenu" type="PanelContainer" parent="UI"]

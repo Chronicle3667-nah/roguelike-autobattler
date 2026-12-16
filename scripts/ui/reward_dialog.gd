@@ -2,53 +2,80 @@ class_name RewardDialog
 extends Control
 ## "Pick 1 of N" dialog with a Gold reroll. Used for wave rewards (monsters,
 ## and sometimes gear components), elite rewards and the Recruit event.
+## GDD: board dimmed, reward cards in the center, each with a hint line under
+## it (synergy change, or who can use the gear), Reroll below, and a Hide
+## button that hides the overlay for a look at the board.
 
 ## `choice` is a MonsterData, a GearData, or null when skipped.
 signal picked(choice: Resource)
 signal reroll_requested
 
 const MONSTER_CARD_SCENE := preload("res://scenes/ui/monster_card.tscn")
+const CARD_SIZE := Vector2(150, 150)
 
+@onready var _overlay: Control = %Overlay
 @onready var _title: Label = %Title
 @onready var _cards: HBoxContainer = %Cards
 @onready var _reroll_button: Button = %RerollButton
+@onready var _hide_button: Button = %HideButton
 @onready var _skip_button: Button = %SkipButton
+@onready var _show_button: Button = %ShowButton
 
 
 func _ready() -> void:
 	hide()
 	_reroll_button.pressed.connect(reroll_requested.emit)
 	_skip_button.pressed.connect(_on_pick.bind(null))
+	_hide_button.pressed.connect(_set_hidden.bind(true))
+	_show_button.pressed.connect(_set_hidden.bind(false))
 
 
-## `options` holds MonsterData and GearData. `reroll_cost` < 0 hides the
-## reroll button. Skip is shown only when the bench is full, so a pick is
-## never lost by accident (gear cards can still be taken).
-func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full: bool) -> void:
+## `options` holds MonsterData and GearData; `hints` one line per option.
+## `reroll_cost` < 0 hides the reroll button. Skip is shown only when the
+## bench is full, so a pick is never lost by accident (gear can still be taken).
+func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full: bool, hints: PackedStringArray = PackedStringArray()) -> void:
 	_title.text = title
 	for child in _cards.get_children():
 		child.queue_free()
-	for option in options:
+	for i in options.size():
+		var option: Resource = options[i]
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override(&"separation", 6)
+		_cards.add_child(column)
 		if option is GearData:
 			var button := Button.new()
-			button.custom_minimum_size = Vector2(150, 150)
-			button.text = "%s\n(gear, tier %d)\n%s" % [option.display_name, option.tier, MonsterInfo.stats_text(option)]
+			button.custom_minimum_size = CARD_SIZE
+			button.text = "%s\nGear · tier %d\n\n%s" % [option.display_name, option.tier, MonsterInfo.stats_text(option)]
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.tooltip_text = MonsterInfo.describe_gear(option)
 			button.pressed.connect(_on_pick.bind(option))
-			_cards.add_child(button)
-			continue
-		var card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
-		_cards.add_child(card)
-		card.set_monster(option)
-		card.disabled = bench_full
-		card.pressed.connect(_on_pick.bind(option))
+			column.add_child(button)
+		else:
+			var card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
+			card.custom_minimum_size = CARD_SIZE
+			column.add_child(card)
+			card.set_monster(option)
+			card.disabled = bench_full
+			card.pressed.connect(_on_pick.bind(option))
+		var hint := Label.new()
+		hint.text = hints[i] if i < hints.size() else ""
+		hint.theme_type_variation = &"MutedLabel"
+		hint.custom_minimum_size.x = CARD_SIZE.x
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(hint)
 	_reroll_button.visible = reroll_cost >= 0
 	_reroll_button.text = "Reroll (Free)" if reroll_cost == 0 else "Reroll (%d Gold)" % reroll_cost
 	_reroll_button.disabled = gold < reroll_cost
 	_skip_button.visible = bench_full
 	_skip_button.text = "Bench full - skip"
+	_set_hidden(false)
 	show()
+
+
+func _set_hidden(hidden: bool) -> void:
+	_overlay.visible = not hidden
+	_show_button.visible = hidden
 
 
 func _on_pick(choice: Resource) -> void:

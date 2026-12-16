@@ -1,6 +1,9 @@
 extends Control
-## Shop node (and the Special shop event): buy monsters and gear with Gold,
-## or evolve a monster for twice the copy's price (GDD Balance page).
+## Shop node (and the Special shop event), GDD layout: monster and gear offers
+## on the left, the Training and Evolve stations in the middle, the team on
+## the right. Drag gear onto a monster to buy and equip it. Drag a monster
+## into Training or Evolve to see before vs after with the price, then
+## Confirm or Cancel. Evolve costs 2x the summon price; Training 10/15/20 Gold.
 
 const MONSTER_CARD_SCENE := preload("res://scenes/ui/monster_card.tscn")
 const MONSTER_OFFERS := 5
@@ -13,9 +16,12 @@ var _gear: Array[GearData] = []
 
 @onready var _title: Label = %Title
 @onready var _gold_label: Label = %GoldLabel
-@onready var _monster_row: HBoxContainer = %MonsterRow
+@onready var _monster_grid: GridContainer = %MonsterGrid
 @onready var _gear_row: HBoxContainer = %GearRow
-@onready var _evolve_list: VBoxContainer = %EvolveList
+@onready var _training: ShopStation = %TrainingStation
+@onready var _evolve: ShopStation = %EvolveStation
+@onready var _team_board: TeamBoard = %TeamBoard
+@onready var _backpack_label: Label = %BackpackLabel
 @onready var _leave_button: Button = %LeaveButton
 @onready var _message: Label = %Message
 
@@ -38,6 +44,17 @@ func _ready() -> void:
 		if RunState.special_shop:
 			pool = tier_3 if rng.randf() < SPECIAL_TIER_3_CHANCE else GameData.gear_of_tier(2)
 		_gear.append(pool[rng.randi() % pool.size()])
+	_training.setup("TRAINING · +%d%% all stats, up to %d times" % [roundi(GameData.balance.training_percent), GameData.balance.training_costs.size()], "Drag a monster here to train it.")
+	_training.validate = _training_problem
+	_training.describe = _training_info
+	_training.confirmed.connect(_on_train)
+	_evolve.setup("EVOLVE · %d× the summon price" % GameData.balance.shop_evolve_price_multiplier, "Drag a monster here to evolve it.")
+	_evolve.validate = _evolve_problem
+	_evolve.describe = _evolve_info
+	_evolve.confirmed.connect(_on_evolve)
+	_team_board.draggable = true
+	_team_board.accept_drop = _can_equip_offer
+	_team_board.on_drop = _buy_and_equip
 	_leave_button.pressed.connect(_on_leave)
 	_refresh()
 
@@ -52,12 +69,12 @@ func _price(base: int) -> int:
 
 
 func _refresh() -> void:
-	_gold_label.text = "Gold: %d" % RunState.gold
-	for child in _monster_row.get_children():
+	_gold_label.text = "%d Gold" % RunState.gold
+	for child in _monster_grid.get_children():
 		child.queue_free()
 	for i in _monsters.size():
 		var card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
-		_monster_row.add_child(card)
+		_monster_grid.add_child(card)
 		if _monsters[i] == null:
 			card.clear()
 			continue
@@ -68,44 +85,37 @@ func _refresh() -> void:
 	for child in _gear_row.get_children():
 		child.queue_free()
 	for i in _gear.size():
-		var button := Button.new()
-		button.custom_minimum_size = Vector2(150, 60)
-		if _gear[i] == null:
-			button.text = "Sold"
-			button.disabled = true
-		else:
-			var price := _price(_gear_price(_gear[i]))
-			button.text = "%s\n%d Gold" % [_gear[i].display_name, price]
-			button.tooltip_text = MonsterInfo.describe_gear(_gear[i])
-			button.disabled = RunState.gold < price
-			button.pressed.connect(_buy_gear.bind(i))
-		_gear_row.add_child(button)
-	for child in _evolve_list.get_children():
-		child.queue_free()
-	for unit in RunState.roster.units:
-		if unit.is_leader or unit.data.next_form == null:
-			continue
-		var cost := _price(unit.data.summon_price * GameData.balance.shop_evolve_price_multiplier)
-		var button := Button.new()
-		button.text = "Evolve %s -> %s  (%d Gold)" % [unit.data.display_name, unit.data.next_form.display_name, cost]
-		button.tooltip_text = "Current:\n%s\n\nEvolved:\n%s" % [MonsterInfo.describe(unit.data), MonsterInfo.describe(unit.data.next_form)]
-		button.disabled = RunState.gold < cost
-		button.pressed.connect(_evolve.bind(unit, cost))
-		_evolve_list.add_child(button)
-	# GDD Training: +5% all stats for the run, up to 3 times per monster.
-	for unit in RunState.roster.units:
-		var cost := RunState.training_cost(unit)
-		if cost < 0:
-			continue
-		var button := Button.new()
-		button.text = "Train %s +%d%% all stats (%d / %d, %d Gold)" % [unit.data.display_name, roundi(GameData.balance.training_percent), unit.training, GameData.balance.training_costs.size(), cost]
-		button.tooltip_text = MonsterInfo.describe(unit.data, unit)
-		button.disabled = RunState.gold < cost
-		button.pressed.connect(func() -> void:
-			if RunState.train(unit):
-				_message.text = "%s trained!" % unit.data.display_name
-				_refresh())
-		_evolve_list.add_child(button)
+		_gear_row.add_child(_gear_button(i))
+	_team_board.show_roster(RunState.roster)
+	_backpack_label.text = "Backpack %d / %d" % [RunState.gear_inventory.size(), GameData.balance.backpack_size]
+	_training.refresh()
+	_evolve.refresh()
+
+
+func _gear_button(index: int) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(128, 70)
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.focus_mode = Control.FOCUS_NONE
+	var piece := _gear[index]
+	if piece == null:
+		button.text = "Sold"
+		button.disabled = true
+		return button
+	var price := _price(_gear_price(piece))
+	button.text = "%s\n%d Gold" % [piece.display_name, price]
+	button.tooltip_text = MonsterInfo.describe_gear(piece)
+	button.disabled = RunState.gold < price
+	button.pressed.connect(_buy_gear.bind(index))
+	# Drag onto a team monster to buy and equip in one go.
+	button.set_drag_forwarding(func(_at: Vector2) -> Variant:
+		if _gear[index] == null or RunState.gold < price:
+			return null
+		var preview := Label.new()
+		preview.text = piece.display_name
+		button.set_drag_preview(preview)
+		return {"type": "shop_gear", "index": index}, Callable(), Callable())
+	return button
 
 
 func _buy_monster(index: int) -> void:
@@ -120,9 +130,27 @@ func _buy_monster(index: int) -> void:
 
 
 func _buy_gear(index: int) -> void:
+	if not GearIntake.has_room():
+		_message.text = "The backpack is full: drag the piece onto a monster to equip it instead."
+		return
 	if RunState.spend_gold(_price(_gear_price(_gear[index]))):
 		RunState.gear_inventory.append(_gear[index])
 		_gear[index] = null
+		_refresh()
+
+
+func _can_equip_offer(data: Variant, unit: MonsterInstance) -> bool:
+	return data is Dictionary and data.get("type") == "shop_gear" and _gear[data.index] != null \
+		and unit.gear.size() < GameData.balance.gear_slots
+
+
+func _buy_and_equip(data: Variant, unit: MonsterInstance) -> void:
+	var piece := _gear[data.index]
+	if RunState.spend_gold(_price(_gear_price(piece))):
+		unit.gear.append(piece)
+		RunState.roster.changed.emit()
+		_gear[data.index] = null
+		_message.text = "%s equipped on %s." % [piece.display_name, unit.data.display_name]
 		_refresh()
 
 
@@ -131,10 +159,42 @@ func _gear_price(piece: GearData) -> int:
 	return GameData.balance.shop_gear_prices[piece.tier - 1]
 
 
-func _evolve(unit: MonsterInstance, cost: int) -> void:
-	if RunState.spend_gold(cost):
+# --- Stations ---
+
+func _training_problem(unit: MonsterInstance) -> String:
+	return "" if RunState.training_cost(unit) >= 0 else "Fully trained"
+
+
+func _training_info(unit: MonsterInstance) -> Dictionary:
+	var percent := GameData.balance.training_percent
+	return {
+		"columns": MonsterInfo.compare_bbcode(unit.data, unit.data, (unit.training + 1) * percent, unit.training * percent),
+		"price": RunState.training_cost(unit),
+	}
+
+
+func _on_train(unit: MonsterInstance, _price_paid: int) -> void:
+	if RunState.train(unit):
+		_message.text = "%s trained (%d / %d)." % [unit.data.display_name, unit.training, GameData.balance.training_costs.size()]
+		_refresh()
+
+
+func _evolve_problem(unit: MonsterInstance) -> String:
+	return "" if not unit.is_leader and unit.data.next_form != null else "Can't evolve"
+
+
+func _evolve_info(unit: MonsterInstance) -> Dictionary:
+	return {
+		"columns": MonsterInfo.compare_bbcode(unit.data, unit.data.next_form),
+		"price": _price(unit.data.summon_price * GameData.balance.shop_evolve_price_multiplier),
+	}
+
+
+func _on_evolve(unit: MonsterInstance, price: int) -> void:
+	if RunState.spend_gold(price):
 		RunState.evolve_single(unit)
 		_message.text = "%s evolved!" % unit.data.display_name
+		_evolve.clear()
 		_refresh()
 
 

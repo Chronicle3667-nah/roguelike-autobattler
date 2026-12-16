@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/battle_hud.gd" id="1_hud"]
 [ext_resource type="Script" path="res://scripts/ui/synergy_tracker.gd" id="2_synergy"]
@@ -6,6 +6,10 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/gear_panel.tscn" id="4_gear"]
 [ext_resource type="PackedScene" path="res://scenes/ui/choice_dialog.tscn" id="5_choice"]
 [ext_resource type="PackedScene" path="res://scenes/ui/reward_dialog.tscn" id="6_reward"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inspect_panel.tscn" id="7_inspect"]
+[ext_resource type="PackedScene" path="res://scenes/ui/damage_meter.tscn" id="8_meter"]
+[ext_resource type="PackedScene" path="res://scenes/ui/recipe_menu.tscn" id="9_recipes"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_panel.tscn" id="10_pause"]
 
 [node name="BattleHud" type="Control"]
 layout_mode = 3
@@ -17,98 +21,154 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_hud")
 
-[node name="Status" type="VBoxContainer" parent="."]
-layout_mode = 0
-offset_left = 12.0
+[node name="TopPill" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -240.0
 offset_top = 8.0
-offset_right = 220.0
-offset_bottom = 100.0
+offset_right = 240.0
+offset_bottom = 42.0
+grow_horizontal = 2
 mouse_filter = 2
-theme_override_constants/separation = 0
+theme_type_variation = &"PillPanel"
 
-[node name="GoldLabel" type="Label" parent="Status"]
+[node name="StatusLabel" type="Label" parent="TopPill"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
-theme_override_font_sizes/font_size = 20
-
-[node name="LivesLabel" type="Label" parent="Status"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="WaveLabel" type="Label" parent="Status"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="TimerLabel" type="Label" parent="Status"]
-unique_name_in_owner = true
-layout_mode = 2
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="TopRight" type="HBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -220.0
+offset_left = -200.0
 offset_top = 8.0
-offset_right = -12.0
-offset_bottom = 40.0
+offset_right = -8.0
+offset_bottom = 42.0
 grow_horizontal = 0
 mouse_filter = 2
 alignment = 2
 
 [node name="SpeedButton" type="Button" parent="TopRight"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(50, 0)
+custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
+focus_mode = 0
 tooltip_text = "Battle speed"
 
 [node name="PauseButton" type="Button" parent="TopRight"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
+custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
-text = "⏸ Pause"
+focus_mode = 0
+tooltip_text = "Pause and settings"
+text = "II"
 
-[node name="SynergyTracker" type="VBoxContainer" parent="."]
+[node name="LeftColumn" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 238.0
+offset_bottom = -168.0
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="SynergyPanel" type="PanelContainer" parent="LeftColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="VBox" type="VBoxContainer" parent="LeftColumn/SynergyPanel"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="LeftColumn/SynergyPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "SYNERGIES"
+
+[node name="Scroll" type="ScrollContainer" parent="LeftColumn/SynergyPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="SynergyTracker" type="VBoxContainer" parent="LeftColumn/SynergyPanel/VBox/Scroll"]
 unique_name_in_owner = true
-layout_mode = 0
-offset_left = 12.0
-offset_top = 110.0
-offset_right = 220.0
-offset_bottom = 540.0
-mouse_filter = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
 script = ExtResource("2_synergy")
 
-[node name="GearPanel" parent="." instance=ExtResource("4_gear")]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -202.0
-offset_top = 56.0
-offset_right = -12.0
-offset_bottom = 96.0
-grow_horizontal = 0
-
-[node name="InfoPanel" type="PanelContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -270.0
-offset_top = 8.0
-offset_right = 270.0
-offset_bottom = 40.0
-grow_horizontal = 2
-mouse_filter = 2
-
-[node name="InfoLabel" type="Label" parent="InfoPanel"]
+[node name="GearPanel" parent="LeftColumn" instance=ExtResource("4_gear")]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="RightColumn" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -258.0
+offset_top = 50.0
+offset_right = -8.0
+offset_bottom = -168.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="InspectPanel" parent="RightColumn" instance=ExtResource("7_inspect")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="DamageMeter" parent="RightColumn" instance=ExtResource("8_meter")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PrepButtons" type="HBoxContainer" parent="RightColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ViewEnemyButton" type="Button" parent="RightColumn/PrepButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
 theme_override_font_sizes/font_size = 13
-autowrap_mode = 3
+text = "View enemy"
+
+[node name="ReadyButton" type="Button" parent="RightColumn/PrepButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"GreenButton"
+theme_override_font_sizes/font_size = 15
+text = "Begin battle"
+
+[node name="GateBar" parent="." instance=ExtResource("3_gate")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -160.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 0
 
 [node name="MessageLabel" type="Label" parent="."]
 unique_name_in_owner = true
@@ -129,57 +189,18 @@ theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
-[node name="PrepButtons" type="HBoxContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -260.0
-offset_top = -172.0
-offset_right = 260.0
-offset_bottom = -134.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/separation = 16
-alignment = 1
-
-[node name="FieldCapLabel" type="Label" parent="PrepButtons"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-
-[node name="ViewEnemyButton" type="Button" parent="PrepButtons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
-layout_mode = 2
-text = "View enemy side"
-
-[node name="ReadyButton" type="Button" parent="PrepButtons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Ready"
-
-[node name="GateBar" parent="." instance=ExtResource("3_gate")]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -128.0
-grow_horizontal = 2
-grow_vertical = 0
-
 [node name="RewardDialog" parent="." instance=ExtResource("6_reward")]
 unique_name_in_owner = true
 layout_mode = 1
 
+[node name="RecipeMenu" parent="." instance=ExtResource("9_recipes")]
+unique_name_in_owner = true
+layout_mode = 1
+
 [node name="ChoiceDialog" parent="." instance=ExtResource("5_choice")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="PausePanel" parent="." instance=ExtResource("10_pause")]
 unique_name_in_owner = true
 layout_mode = 1
