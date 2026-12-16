@@ -1,11 +1,10 @@
 class_name TouchControls
 extends Control
 ## On-screen hub controls for touch screens (GDD mobile controls): a virtual
-## joystick (bottom left) that drives the move_* actions, and Enter / Map
-## buttons (bottom right) standing in for F and M.
+## joystick (bottom left) that drives the move_* actions, and an Enter button
+## (bottom right) standing in for F. The map opens by tapping the minimap.
 
 signal interact_pressed
-signal map_pressed
 
 const STICK_RADIUS := 90.0
 const KNOB_RADIUS := 38.0
@@ -14,7 +13,6 @@ const STICK_MARGIN := Vector2(150, 150)
 const DEAD_ZONE := 0.15
 
 var interact_button: Button
-var map_button: Button
 
 var _stick_index := -1
 var _stick_vector := Vector2.ZERO
@@ -25,8 +23,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	interact_button = _make_button("Enter", Vector2(-170, -150))
 	interact_button.pressed.connect(interact_pressed.emit)
-	map_button = _make_button("Map", Vector2(-300, -110))
-	map_button.pressed.connect(map_pressed.emit)
 	resized.connect(queue_redraw)
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():

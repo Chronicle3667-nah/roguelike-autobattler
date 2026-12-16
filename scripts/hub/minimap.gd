@@ -1,6 +1,9 @@
 class_name Minimap
 extends Control
 ## Top-right minimap of the hub village: areas and the summoner's position.
+## Tapping or clicking it opens the map (travel) menu.
+
+signal tapped
 
 var _areas: Array[HubArea] = []
 var _summoner: Node2D
@@ -11,6 +14,14 @@ func setup(areas: Array[HubArea], summoner: Node2D, bounds: Rect2) -> void:
 	_areas = areas
 	_summoner = summoner
 	_bounds = bounds
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		tapped.emit()
+		accept_event()
 
 
 func _process(_delta: float) -> void:
@@ -27,3 +38,4 @@ func _draw() -> void:
 		var rect := Rect2((area.position - area.size / 2.0 - _bounds.position) * scale_factor, area.size * scale_factor)
 		draw_rect(rect, area.color if area.is_unlocked() else area.color.darkened(0.6))
 	draw_circle((_summoner.position - _bounds.position) * scale_factor, 3.0, Color(0.85, 0.65, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(4, size.y - 4), "Map", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.7))

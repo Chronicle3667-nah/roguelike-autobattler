@@ -37,6 +37,7 @@ func _ready() -> void:
 			child.body_entered.connect(_on_area_entered.bind(child))
 			child.body_exited.connect(_on_area_exited.bind(child))
 	_minimap.setup(_areas, _summoner, _summoner.bounds)
+	_minimap.tapped.connect(_on_minimap_tapped)
 	_map_menu.hide()
 	if TouchSupport.is_touch():
 		_touch = TouchControls.new()
@@ -44,7 +45,6 @@ func _ready() -> void:
 		# Below the area panel and dialogs so those cover it.
 		_touch.get_parent().move_child(_touch, _map_menu.get_index())
 		_touch.interact_pressed.connect(_on_touch_interact)
-		_touch.map_pressed.connect(_on_touch_map)
 		_area_panel.visibility_changed.connect(_update_touch_visibility)
 		_choice_dialog.visibility_changed.connect(_update_touch_visibility)
 	_area_panel.closed.connect(_on_panel_closed)
@@ -80,7 +80,7 @@ func _on_touch_interact() -> void:
 		_hint_label.text = "Walk up to a building first."
 
 
-func _on_touch_map() -> void:
+func _on_minimap_tapped() -> void:
 	if not (_area_panel.visible or _choice_dialog.visible):
 		_toggle_map_menu()
 
@@ -150,8 +150,8 @@ func _update_labels() -> void:
 		if not MetaProgress.has_starting_leader():
 			_guide_label.text = "Walk to the Summoner Altar with the joystick and tap Enter to choose your first leader."
 		else:
-			_guide_label.text = "Joystick: move   Enter: go inside   Map: travel   Hold anything for info"
+			_guide_label.text = "Joystick: move   Enter: go inside   Tap minimap: travel   Hold anything for info"
 	elif not MetaProgress.has_starting_leader():
 		_guide_label.text = "Walk to the Summoner Altar (WASD) and press F to choose your first leader."
 	else:
-		_guide_label.text = "WASD: move   F: interact   M: map"
+		_guide_label.text = "WASD: move   F: interact   M or click minimap: map"
