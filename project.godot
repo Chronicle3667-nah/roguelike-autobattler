@@ -21,6 +21,7 @@ _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 GameData="*res://scripts/autoload/game_data.gd"
 MetaProgress="*res://scripts/autoload/meta_progress.gd"
 RunState="*res://scripts/autoload/run_state.gd"
+TouchSupport="*res://scripts/autoload/touch_support.gd"
 
 [display]
 
@@ -28,6 +29,7 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation=4
 
 [editor_plugins]
 
@@ -71,6 +73,8 @@ open_map={
 3d/physics_engine="Jolt Physics"
 
 [rendering]
+
+textures/vram_compression/import_etc2_astc=true
 
 textures/canvas_textures/default_texture_filter=0
 rendering_device/driver.windows="d3d12"

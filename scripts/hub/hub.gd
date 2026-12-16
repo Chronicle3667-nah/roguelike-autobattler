@@ -15,6 +15,8 @@ var _menus := {
 }
 var _areas: Array[HubArea] = []
 var _nearby: HubArea
+## On-screen joystick and buttons, only on touch screens.
+var _touch: TouchControls
 
 @onready var _summoner: Summoner = %Summoner
 @onready var _area_root: Node2D = %Areas
@@ -36,6 +38,15 @@ func _ready() -> void:
 			child.body_exited.connect(_on_area_exited.bind(child))
 	_minimap.setup(_areas, _summoner, _summoner.bounds)
 	_map_menu.hide()
+	if TouchSupport.is_touch():
+		_touch = TouchControls.new()
+		_area_panel.get_parent().add_child(_touch)
+		# Below the area panel and dialogs so those cover it.
+		_touch.get_parent().move_child(_touch, _map_menu.get_index())
+		_touch.interact_pressed.connect(_on_touch_interact)
+		_touch.map_pressed.connect(_on_touch_map)
+		_area_panel.visibility_changed.connect(_update_touch_visibility)
+		_choice_dialog.visibility_changed.connect(_update_touch_visibility)
 	_area_panel.closed.connect(_on_panel_closed)
 	MetaProgress.essence_changed.connect(func(_amount: int) -> void: _update_labels())
 	MetaProgress.changed.connect(_update_labels)
@@ -58,6 +69,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"open_map"):
 		_toggle_map_menu()
 		get_viewport().set_input_as_handled()
+
+
+func _on_touch_interact() -> void:
+	if _area_panel.visible or _choice_dialog.visible:
+		return
+	if _nearby:
+		_open_area(_nearby)
+	else:
+		_hint_label.text = "Walk up to a building first."
+
+
+func _on_touch_map() -> void:
+	if not (_area_panel.visible or _choice_dialog.visible):
+		_toggle_map_menu()
+
+
+func _update_touch_visibility() -> void:
+	_touch.visible = not (_area_panel.visible or _choice_dialog.visible)
 
 
 func _open_area(area: HubArea) -> void:
@@ -111,12 +140,18 @@ func _on_area_exited(body: Node2D, area: HubArea) -> void:
 
 
 func _update_hint() -> void:
-	_hint_label.text = "F: enter %s" % _nearby.display_name if _nearby else ""
+	var key := "Tap Enter" if _touch else "F"
+	_hint_label.text = "%s: enter %s" % [key, _nearby.display_name] if _nearby else ""
 
 
 func _update_labels() -> void:
 	_essence_label.text = "Summoner Essence: %d" % MetaProgress.essence
-	if not MetaProgress.has_starting_leader():
+	if _touch:
+		if not MetaProgress.has_starting_leader():
+			_guide_label.text = "Walk to the Summoner Altar with the joystick and tap Enter to choose your first leader."
+		else:
+			_guide_label.text = "Joystick: move   Enter: go inside   Map: travel   Hold anything for info"
+	elif not MetaProgress.has_starting_leader():
 		_guide_label.text = "Walk to the Summoner Altar (WASD) and press F to choose your first leader."
 	else:
 		_guide_label.text = "WASD: move   F: interact   M: map"

@@ -27,6 +27,22 @@ var _dragging := false
 var _drag_gear: GearData
 var _drag_ghost: Node2D
 var _hovered: MonsterInstance
+## Touch: holding a monster without moving shows its info (desktop hover).
+const LONG_PRESS_TIME := 0.45
+var _pressed_enemy: MonsterInstance
+var _press_time := 0.0
+var _long_pressed := false
+
+
+func _process(delta: float) -> void:
+	var held := _pressed_unit if _pressed_unit else _pressed_enemy
+	if held == null or _dragging or _long_pressed or not TouchSupport.is_touch():
+		return
+	_press_time += delta
+	if _press_time >= LONG_PRESS_TIME:
+		_long_pressed = true
+		_hovered = held
+		unit_hovered.emit(held)
 
 
 func rebuild() -> void:
@@ -139,6 +155,9 @@ func _input(event: InputEvent) -> void:
 		elif _pressed_unit:
 			_release_unit(event.position)
 			get_viewport().set_input_as_handled()
+		elif _pressed_enemy:
+			_pressed_enemy = null
+			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion:
 		if _drag_gear and _drag_ghost:
 			_drag_ghost.position = get_global_mouse_position()
@@ -156,11 +175,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		var unit := unit_at(get_global_mouse_position())
+		_press_time = 0.0
+		_long_pressed = false
+		if TouchSupport.is_touch() and _hovered:
+			# Touch has no "pointer left": a new press clears the shown info.
+			_hovered = null
+			unit_hovered.emit(null)
 		if unit:
 			_pressed_unit = unit
 			_press_position = event.position
 			_dragging = false
 			get_viewport().set_input_as_handled()
+		else:
+			var enemy := enemy_at(get_global_mouse_position())
+			if enemy:
+				_pressed_enemy = enemy
+				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and _pressed_unit == null and _drag_gear == null:
 		var unit := unit_at(get_global_mouse_position())
 		if unit == null:
@@ -178,7 +208,8 @@ func _release_unit(screen_pos: Vector2) -> void:
 	if _tokens.has(unit):
 		_tokens[unit].z_index = 0
 	if not was_dragging:
-		unit_clicked.emit(unit)
+		if not _long_pressed:
+			unit_clicked.emit(unit)
 		return
 	if is_over_sell_area.call(screen_pos) and not unit.is_leader:
 		sell_requested.emit(unit)
