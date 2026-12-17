@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_xprgg"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_xhy3p"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_y2g8g"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/river_drake.png" id="6_3dow8"]
 
 [sub_resource type="Resource" id="Resource_ttclc"]
 script = ExtResource("1_ixm38")
@@ -42,6 +43,8 @@ monster_class = 3
 form = 2
 next_form = ExtResource("2_3dow8")
 summon_price = 2
+key = "Lifesteal bruiser"
+sprite = ExtResource("6_3dow8")
 placeholder_shape = 3
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 1080.0

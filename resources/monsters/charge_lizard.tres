@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_w5qbp"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_5ntqa"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_ap123"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/charge_lizard.png" id="6_tei50"]
 
 [sub_resource type="Resource" id="Resource_jebad"]
 script = ExtResource("1_icya5")
@@ -44,6 +45,8 @@ monster_class = 4
 rarity = 1
 next_form = ExtResource("2_tei50")
 summon_price = 3
+key = "Charged counter"
+sprite = ExtResource("6_tei50")
 placeholder_shape = 4
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 900.0

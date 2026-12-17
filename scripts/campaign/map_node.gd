@@ -10,6 +10,9 @@ var column := 0
 ## Nodes reachable from this one (in the next row).
 var next: Array[MapNode] = []
 var visited := false
+## Mutant elite node (GDD: from act 2, some elites are mutated): its elite
+## carries another monster's passive and drops a Twist Serum or Graft Stone.
+var mutant := false
 
 
 func label() -> String:
@@ -17,7 +20,7 @@ func label() -> String:
 		Type.BATTLE:
 			return "Battle"
 		Type.ELITE:
-			return "Elite"
+			return "Mutant elite" if mutant else "Elite"
 		Type.EVENT:
 			return "Event"
 		Type.SHOP:

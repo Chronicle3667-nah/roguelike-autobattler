@@ -1,9 +1,11 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/inspect_panel.gd" id="1_inspect"]
 [ext_resource type="Script" path="res://scripts/ui/monster_icon.gd" id="2_icon"]
+[ext_resource type="Theme" path="res://resources/ui/page_theme.tres" id="3_page"]
 
 [node name="InspectPanel" type="PanelContainer"]
+theme = ExtResource("3_page")
 script = ExtResource("1_inspect")
 
 [node name="VBox" type="VBoxContainer" parent="."]
@@ -32,12 +34,15 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 18
 autowrap_mode = 3
 
-[node name="SubLabel" type="Label" parent="VBox/Header/Titles"]
+[node name="SubLabel" type="RichTextLabel" parent="VBox/Header/Titles"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 11
-autowrap_mode = 3
+mouse_filter = 1
+theme_override_colors/default_color = Color(0.603922, 0.631373, 0.72549, 1)
+theme_override_font_sizes/normal_font_size = 11
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
 
 [node name="TagsLabel" type="RichTextLabel" parent="VBox/Header/Titles"]
 unique_name_in_owner = true
@@ -62,6 +67,19 @@ size_flags_vertical = 3
 theme_override_font_sizes/normal_font_size = 12
 theme_override_font_sizes/bold_font_size = 13
 bbcode_enabled = true
+
+[node name="MutationBox" type="PanelContainer" parent="VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="MutationText" type="RichTextLabel" parent="VBox/MutationBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 12
+theme_override_font_sizes/bold_font_size = 13
+bbcode_enabled = true
+fit_content = true
 
 [node name="GearTitle" type="Label" parent="VBox"]
 unique_name_in_owner = true

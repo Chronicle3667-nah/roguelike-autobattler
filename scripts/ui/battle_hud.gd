@@ -4,6 +4,8 @@ extends Control
 ## and pause top right, synergy tracker and gear backpack on the left, the
 ## inspect panel on the right (the live damage meter during battle), View
 ## enemy / Begin battle above the Summoning Gate bar along the bottom.
+## Next to the status pill: an icon per active blessing and the Ascension
+## level (hover / long-press for details).
 ## Owns pause and battle speed.
 
 signal ready_pressed
@@ -25,6 +27,8 @@ signal view_enemy_pressed
 @onready var _speed_button: Button = %SpeedButton
 @onready var _pause_button: Button = %PauseButton
 @onready var _message_label: Label = %MessageLabel
+@onready var _run_mods: PanelContainer = %RunMods
+@onready var _run_mod_icons: HBoxContainer = %RunModIcons
 
 var _message_tween: Tween
 var _status := ""
@@ -41,6 +45,7 @@ func _ready() -> void:
 	_message_label.hide()
 	Engine.time_scale = GameSettings.default_speed
 	_update_speed_text()
+	update_run_mods()
 
 
 func _exit_tree() -> void:
@@ -55,6 +60,27 @@ func set_preparation(is_preparation: bool) -> void:
 	gate_bar.set_battle(not is_preparation)
 	inspect_panel.visible = is_preparation
 	damage_meter.visible = not is_preparation
+
+
+## Blessing icons and the Ascension level next to the status pill.
+func update_run_mods() -> void:
+	for child in _run_mod_icons.get_children():
+		child.queue_free()
+	for blessing in RunState.blessings:
+		_add_run_mod(Blessing.ICONS[blessing], "Blessing - " + Blessing.text(blessing))
+	if RunState.ascension_level > 0:
+		_add_run_mod("A%d" % RunState.ascension_level, "Ascension %d: %s" % [RunState.ascension_level, Ascension.describe(RunState.ascension_level)])
+	_run_mods.visible = not RunState.blessings.is_empty() or RunState.ascension_level > 0
+
+
+func _add_run_mod(text: String, tooltip: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.tooltip_text = tooltip
+	label.mouse_filter = Control.MOUSE_FILTER_STOP
+	label.add_theme_font_size_override(&"font_size", 15)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_run_mod_icons.add_child(label)
 
 
 ## The status pill: lives · Act › Row · node type · Wave n/m (+ timer).

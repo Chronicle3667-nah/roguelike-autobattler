@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Resource" path="res://resources/gear/claw.tres" id="1_0p5hb"]
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/spiked_scales.png" id="1_bbiyb"]
 [ext_resource type="Resource" path="res://resources/gear/hide.tres" id="2_bbiyb"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_h140g"]
 
@@ -10,6 +11,7 @@ id = &"spiked_scales"
 display_name = "Spiked Scales"
 description = "Reflects 20% of melee damage taken back to the attacker."
 tier = 2
+icon = ExtResource("1_bbiyb")
 recipe = Array[Resource]([ExtResource("1_0p5hb"), ExtResource("2_bbiyb")])
 stat_percent = Dictionary[int, float]({
 0: 10.0

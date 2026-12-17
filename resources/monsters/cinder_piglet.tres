@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_8u027"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_fkbco"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_an6mn"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/cinder_piglet.png" id="6_f4wkc"]
 
 [sub_resource type="Resource" id="Resource_v4pqp"]
 script = ExtResource("1_gh5pi")
@@ -41,6 +42,8 @@ script = ExtResource("4_fkbco")
 id = &"cinder_piglet"
 display_name = "Cinder Piglet"
 next_form = ExtResource("2_f4wkc")
+key = "Frontline opener"
+sprite = ExtResource("6_f4wkc")
 placeholder_shape = 1
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 600.0

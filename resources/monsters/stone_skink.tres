@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_m1ra8"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_dftwk"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_pylpc"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/stone_skink.png" id="6_3w2iu"]
 
 [sub_resource type="Resource" id="Resource_f0oyh"]
 script = ExtResource("1_m7y2i")
@@ -41,6 +42,8 @@ display_name = "Stone Skink"
 element = 3
 monster_class = 4
 next_form = ExtResource("2_3w2iu")
+key = "Stunning tank"
+sprite = ExtResource("6_3w2iu")
 placeholder_shape = 4
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 700.0

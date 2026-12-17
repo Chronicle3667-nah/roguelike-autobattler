@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_brneo"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_7wd2k"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_snotx"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/pebble_owl.png" id="6_bh3q2"]
 
 [sub_resource type="Resource" id="Resource_sm4nb"]
 script = ExtResource("1_5p4mf")
@@ -42,6 +43,8 @@ display_name = "Pebble Owl"
 element = 3
 monster_class = 2
 next_form = ExtResource("2_bh3q2")
+key = "Armor breaker"
+sprite = ExtResource("6_bh3q2")
 placeholder_shape = 2
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 430.0

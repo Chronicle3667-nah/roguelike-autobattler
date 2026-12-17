@@ -1,12 +1,12 @@
 class_name SummonerAltarMenu
 extends RefCounted
-## Summoner Altar, the leader select (GDD UI page): five leader portraits in
-## a row; below, the viewed leader's evolution branch tree drawn with the
-## forms; the clicked form's condition, team passive, skill and ultimate
-## show in a panel right of the tree.
-## Unlock / select, the Ascension selector, Start run and Back sit at the
-## bottom of the info panel; the Essence count is on the title line.
-## The first leader is free.
+## Leader select, opened from the monolith in the Summoner Altar hall (GDD
+## Hub page): five leader portraits in a row; below, the viewed leader's
+## evolution branch tree drawn with the forms; the clicked form's condition,
+## team passive, skill and ultimate show in a panel right of the tree.
+## Unlock (Essence) or Select, and Back, sit at the bottom of the info panel;
+## the Essence count is on the title line. The first leader is free.
+## The run itself starts at the Gate (the Ascension level is picked there).
 
 static var viewed: LeaderData
 static var viewed_form: LeaderFormData
@@ -44,7 +44,9 @@ static func build(panel: AreaPanel) -> void:
 	info.fit_content = true
 	info.add_theme_font_size_override(&"normal_font_size", 13)
 	info.add_theme_font_size_override(&"bold_font_size", 14)
-	info.text = _form_text(viewed, viewed_form if viewed_form else viewed.base_form)
+	var shown_form: LeaderFormData = viewed_form if viewed_form else viewed.base_form
+	info.text = _form_text(viewed, shown_form)
+	info_box.add_child(MonsterIcon.big(shown_form.monster, 3))
 	info_box.add_child(info)
 	# The options sit at the bottom of the box, under a flexible gap.
 	var spacer := Control.new()
@@ -83,24 +85,24 @@ static func _portraits(panel: AreaPanel) -> HBoxContainer:
 ## Condition, team passive, skill and ultimate of one form.
 static func _form_text(leader: LeaderData, form: LeaderFormData) -> String:
 	var monster := form.monster
-	var lines: PackedStringArray = ["[b]%s[/b]  [color=#9aa1b9]%s[/color]" % [monster.display_name, monster.archetype_text()]]
+	var lines: PackedStringArray = ["[b]%s[/b]  [color=#9aa1b9]%s[/color]" % [monster.display_name, Readable.traits_bb([monster.element], [monster.monster_class], true)]]
 	if form == leader.base_form:
 		lines.append("[color=#9aa1b9]Starting form. Evolves at Lv %d with %s %d.[/color]" % [LeaderState.FIRST_EVOLUTION_LEVEL, leader.condition_text(), leader.first_evolution_goal])
 	elif form == leader.melee_form or form == leader.ranged_form:
 		lines.append("[color=#9aa1b9]First evolution: Lv %d and %s %d. Evolves again at Lv %d with %s %d.[/color]" % [LeaderState.FIRST_EVOLUTION_LEVEL, leader.condition_text(), leader.first_evolution_goal, LeaderState.FINAL_EVOLUTION_LEVEL, leader.condition_text(), leader.final_evolution_goal])
 	else:
 		lines.append("[color=#9aa1b9]Final evolution: Lv %d and %s %d.[/color]" % [LeaderState.FINAL_EVOLUTION_LEVEL, leader.condition_text(), leader.final_evolution_goal])
-	lines.append("[b]Team passive - %s[/b]\n%s" % [form.team_bonus_name, form.team_bonus_description])
+	lines.append("[b]Team passive - %s[/b]\n%s" % [form.team_bonus_name, Readable.format(form.team_bonus_description)])
 	if monster.skill:
-		lines.append("[b]Skill - %s[/b]\n%s" % [monster.skill.display_name, monster.skill.description])
+		lines.append("%s\n%s" % [MonsterInfo.skill_header_bbcode(monster.skill), Readable.format(monster.skill.description)])
 	if form.ultimate:
-		lines.append("[b]Ultimate (Lv 10) - %s[/b]\n%s" % [form.ultimate.display_name, form.ultimate.description])
+		lines.append("%s [color=#9aa1b9](Lv 10)[/color]\n%s" % [Readable.kind_tag(Readable.Kind.ULTIMATE, form.ultimate.display_name), Readable.format(form.ultimate.description)])
 	if form.is_support:
 		lines.append("[color=#9aa1b9]Can cast its ultimate from the leader bench.[/color]")
 	return "\n\n".join(lines)
 
 
-## Unlock / select, Ascension, Start run and Back, under the form's info.
+## Unlock / Select and Back, under the form's info.
 static func _actions(panel: AreaPanel, right: VBoxContainer, first: bool) -> void:
 	var unlocked := MetaProgress.unlocked_leaders.has(viewed.id)
 	if not unlocked:
@@ -112,36 +114,6 @@ static func _actions(panel: AreaPanel, right: VBoxContainer, first: bool) -> voi
 		_button(right, "Select %s" % viewed.display_name, func() -> void:
 			MetaProgress.select_leader(viewed)
 			panel.refresh(), false, &"GoldButton")
-	# GDD Ascension: unlocked after the first win; picked before a run.
-	if MetaProgress.ascension_unlocked():
-		var level := MetaProgress.ascension_level
-		var title := Label.new()
-		title.text = "ASCENSION %d" % level
-		title.theme_type_variation = &"HeaderLabel"
-		right.add_child(title)
-		var row := HBoxContainer.new()
-		right.add_child(row)
-		for step in [-1, 1]:
-			var button := Button.new()
-			button.text = "−" if step < 0 else "+"
-			button.custom_minimum_size = Vector2(44, 36)
-			button.focus_mode = Control.FOCUS_NONE
-			button.disabled = level + step < 0 or level + step > Ascension.max_level()
-			button.pressed.connect(func() -> void:
-				MetaProgress.set_ascension(level + step)
-				panel.refresh())
-			row.add_child(button)
-		var describe := Label.new()
-		describe.text = Ascension.describe(level) if level > 0 else "Off"
-		describe.theme_type_variation = &"MutedLabel"
-		describe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		right.add_child(describe)
-	# A locked leader shows only Unlock; Start run appears once it's unlocked.
-	var leader := GameData.leader_by_id(MetaProgress.selected_leader)
-	if unlocked:
-		_button(right, "Start run with %s" % leader.display_name if leader else "Start run", func() -> void:
-			RunState.start_run(leader)
-			panel.get_tree().change_scene_to_file(RunState.CAMPAIGN_SCENE), leader == null, &"GreenButton")
 	_button(right, "Back", panel.close, false, &"")
 
 

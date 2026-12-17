@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_ywlw6"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_08l41"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_d4808"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/scorch_puffer.png" id="6_bf61c"]
 
 [sub_resource type="Resource" id="Resource_tqfs0"]
 script = ExtResource("1_4himj")
@@ -47,6 +48,8 @@ monster_class = 1
 form = 2
 next_form = ExtResource("2_bf61c")
 summon_price = 2
+key = "Exploding tank"
+sprite = ExtResource("6_bf61c")
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 1260.0
 attack = 50.0

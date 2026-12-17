@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_wyt2b"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_h0xlc"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_m0rp3"]
-[ext_resource type="Texture2D" path="res://Sprites/Units/thunder_dragon_evo2/sprite.png" id="4_243e3"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/thunder_wyvern.png" id="4_wyt2b"]
 
 [sub_resource type="Resource" id="Resource_thp83"]
 script = ExtResource("1_wyt2b")
@@ -33,7 +33,8 @@ rarity = 2
 form = 2
 summon_price = 0
 summonable = false
-sprite = ExtResource("4_243e3")
+key = "Backline leader"
+sprite = ExtResource("4_wyt2b")
 placeholder_shape = 3
 placeholder_color = Color(0.96999997, 0.895, 0.4375, 1)
 max_hp = 1220.0

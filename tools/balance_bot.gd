@@ -67,7 +67,7 @@ func _process(_delta: float) -> bool:
 	if scene.name != last_scene:
 		last_scene = scene.name
 		prep_handled = -1
-		if scene.name == "CampaignMap" or scene.name == "Hub":
+		if scene.name == "CampaignMap" or scene.name == "Hub" or scene.name == "RunEndScreen":
 			_finish_node(run)
 	match String(scene.name):
 		"Hub":
@@ -80,38 +80,72 @@ func _process(_delta: float) -> bool:
 		"ShopScreen":
 			if frames % 10 == 0:
 				_drive_shop(scene, run)
+		"RunEndScreen":
+			if frames % 10 == 0:
+				print("# Run end: ", "won" if run.last_result.get("won", false) else "lost", ", +%d Essence" % run.last_result.get("essence", 0))
+				runs_done += 1
+				if runs_done >= runs_wanted:
+					return true
+				change_scene_to_file(run.HUB_SCENE)
 		"EventScreen":
 			if frames % 10 == 0:
 				var reward = scene.get_node("%RewardDialog")
-				if reward.visible:
+				if _leave_full_backpack(scene):
+					pass
+				elif reward.visible:
 					reward._on_pick(null)
 				else:
 					# First usable option (skips disabled and just-cleared buttons).
+					# An event that opened its backpack / team picker is left.
+					var pressed := false
 					for option in scene._options.get_children():
-						if not option.disabled and not option.is_queued_for_deletion():
+						if option is Button and not option.disabled and not option.is_queued_for_deletion():
 							option.pressed.emit()
+							pressed = true
 							break
+					if not pressed and scene._options.get_child_count() > 0:
+						run.complete_node()
 	return false
 
 
 ## Buys one monster; once the leader is max level, also buys every affordable
 ## shop evolve and gear piece.
 func _drive_shop(scene, run) -> void:
-	for card in scene._monster_row.get_children():
+	for card in scene._monster_grid.get_children():
 		if not card.disabled and card.monster:
 			card.pressed.emit()
 			break
 	if run.level_up_cost() < 0:
-		for list in [scene._evolve_list, scene._gear_row]:
-			var bought := true
-			while bought:
-				bought = false
-				for button in list.get_children():
-					if button is Button and not button.disabled and not button.is_queued_for_deletion():
-						button.pressed.emit()
-						bought = true
-						break
+		# Shop evolves through the Evolve station's confirm handler.
+		for unit in run.roster.units.duplicate():
+			if scene._evolve_problem(unit) != "":
+				continue
+			# A typed (MonsterInstance) array without naming the class here:
+			# this script compiles before the autoloads that class uses.
+			var units = run.roster.units.slice(0, 0)
+			units.append(unit)
+			var price: int = scene._evolve_info(units).price
+			if run.gold >= price:
+				scene._on_evolve(units, price)
+		var backpack_size: int = root.get_node("GameData").balance.backpack_size
+		var bought := true
+		while bought and run.gear_inventory.size() < backpack_size:
+			bought = false
+			for button in scene._gear_row.get_children():
+				if button is Button and not button.disabled and not button.is_queued_for_deletion():
+					button.pressed.emit()
+					bought = true
+					break
 	scene._on_leave()
+
+
+## The full-backpack prompt (an overlay added over the screen): leave the piece.
+func _leave_full_backpack(host: Node) -> bool:
+	for child in host.get_children():
+		if child.has_signal(&"_answered"):
+			child._answered.emit("leave", -1)
+			return true
+	return false
 
 
 func _drive_hub(scene, run) -> bool:
@@ -201,6 +235,8 @@ func _drive_battle(scene, run) -> void:
 		return
 	if hud.choice_dialog.visible:
 		hud.choice_dialog._on_pressed(0)
+		return
+	if _leave_full_backpack(hud):
 		return
 	if scene.phase != 0 or frames % 5 != 0:
 		return

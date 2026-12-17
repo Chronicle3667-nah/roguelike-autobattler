@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_qieul"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_bqp7q"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_3j1t0"]
-[ext_resource type="Texture2D" path="res://Sprites/Units/fire_beast_evo2/sprite.png" id="4_nbdmm"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/ignis_lion.png" id="4_qieul"]
 
 [sub_resource type="Resource" id="Resource_6euql"]
 script = ExtResource("1_qieul")
@@ -30,7 +30,8 @@ rarity = 2
 form = 2
 summon_price = 0
 summonable = false
-sprite = ExtResource("4_nbdmm")
+key = "Frontline leader"
+sprite = ExtResource("4_qieul")
 placeholder_shape = 1
 placeholder_color = Color(0.94, 0.52, 0.4, 1)
 max_hp = 1730.0

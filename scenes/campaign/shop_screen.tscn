@@ -91,20 +91,41 @@ theme_type_variation = &"MutedLabel"
 text = "Drag gear onto a monster to buy and equip it, or click to buy it into the backpack."
 autowrap_mode = 3
 
-[node name="Stations" type="VBoxContainer" parent="Layout/Body"]
+[node name="Stations" type="PanelContainer" parent="Layout/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
 
-[node name="TrainingStation" parent="Layout/Body/Stations" instance=ExtResource("2_station")]
+[node name="VBox" type="VBoxContainer" parent="Layout/Body/Stations"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StationTabs" type="TabBar" parent="Layout/Body/Stations/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+tab_alignment = 1
+clip_tabs = false
+tab_count = 3
+tab_0/title = "Training"
+tab_1/title = "Evolve"
+tab_2/title = "Mutate"
+
+[node name="TrainingStation" parent="Layout/Body/Stations/VBox" instance=ExtResource("2_station")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="EvolveStation" parent="Layout/Body/Stations" instance=ExtResource("2_station")]
+[node name="EvolveStation" parent="Layout/Body/Stations/VBox" instance=ExtResource("2_station")]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 size_flags_vertical = 3
+
+[node name="MutateStation" parent="Layout/Body/Stations/VBox" instance=ExtResource("2_station")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+capacity = 2
 
 [node name="Team" type="PanelContainer" parent="Layout/Body"]
 custom_minimum_size = Vector2(320, 0)

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_fj4cf"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_fabyg"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_nbx64"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/draco_lizard.png" id="6_ja14b"]
 
 [sub_resource type="Resource" id="Resource_0deoo"]
 script = ExtResource("1_tridi")
@@ -48,6 +49,8 @@ monster_class = 4
 form = 2
 next_form = ExtResource("2_ja14b")
 summon_price = 2
+key = "Speed support"
+sprite = ExtResource("6_ja14b")
 placeholder_shape = 4
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 max_hp = 900.0

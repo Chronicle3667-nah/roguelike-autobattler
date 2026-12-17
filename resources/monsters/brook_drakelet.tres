@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_adq7e"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_q4nh7"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_6ms73"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/brook_drakelet.png" id="6_pgxy2"]
 
 [sub_resource type="Resource" id="Resource_uytao"]
 script = ExtResource("1_hqs7u")
@@ -40,6 +41,8 @@ display_name = "Brook Drakelet"
 element = 1
 monster_class = 3
 next_form = ExtResource("2_pgxy2")
+key = "Lifesteal bruiser"
+sprite = ExtResource("6_pgxy2")
 placeholder_shape = 3
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 600.0

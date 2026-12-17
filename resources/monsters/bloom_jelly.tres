@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_go2cb"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_16v02"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_46yw8"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/bloom_jelly.png" id="6_hpw6r"]
 
 [sub_resource type="Resource" id="Resource_ik3da"]
 script = ExtResource("1_ye6gy")
@@ -44,6 +45,8 @@ monster_class = 1
 form = 2
 next_form = ExtResource("2_hpw6r")
 summon_price = 2
+key = "Area slower"
+sprite = ExtResource("6_hpw6r")
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 770.0
 attack = 86.0

@@ -148,26 +148,44 @@ func can_evolve(unit: MonsterInstance) -> bool:
 	return false
 
 
-## Combines `chosen` with two other copies into its next form. The evolved
-## monster keeps `chosen`'s slot (or a fielded copy's slot, if one is
-## fielded). Gear from all three copies is returned in `returned_gear`.
-func evolve(chosen: MonsterInstance, returned_gear: Array[GearData]) -> MonsterInstance:
+## The 3 copies an evolution of `chosen` combines: `chosen` first, then two
+## other copies (benched ones first, so the evolved monster stays fielded).
+## Empty when there aren't 3 copies.
+func evolution_group(chosen: MonsterInstance) -> Array[MonsterInstance]:
 	var copies: Array[MonsterInstance] = []
 	for unit in units:
 		if unit != chosen and unit.data == chosen.data and not unit.is_leader:
 			copies.append(unit)
 	if copies.size() < 2 or chosen.data.next_form == null:
-		return null
-	# Prefer consuming benched copies so the evolved monster stays fielded.
+		return []
 	copies.sort_custom(func(a: MonsterInstance, b: MonsterInstance) -> bool: return not a.is_on_field() and b.is_on_field())
-	var consumed := copies.slice(0, 2)
+	var group: Array[MonsterInstance] = [chosen, copies[0], copies[1]]
+	return group
+
+
+## Combines `chosen` with two other copies into its next form. The evolved
+## monster keeps `chosen`'s slot (or a fielded copy's slot, if one is
+## fielded). Gear from all three copies is returned in `returned_gear`.
+## GDD Mutation: the evolved form carries `mutation_from`'s mutation (the
+## copy the player picked; null = the first mutated copy, if any).
+func evolve(chosen: MonsterInstance, returned_gear: Array[GearData], mutation_from: MonsterInstance = null) -> MonsterInstance:
+	var group := evolution_group(chosen)
+	if group.is_empty():
+		return null
+	var consumed := group.slice(1, 3)
+	if mutation_from == null or not group.has(mutation_from):
+		for copy in group:
+			if copy.is_mutated():
+				mutation_from = copy
+				break
+	var mutation: MonsterData = mutation_from.mutation if mutation_from else null
+	var mutation_other: MonsterData = mutation_from.mutation_other if mutation_from else null
 	var keeper := chosen
 	if not chosen.is_on_field():
 		for copy in consumed:
 			if copy.is_on_field():
 				keeper = copy
 				break
-	var group: Array[MonsterInstance] = [chosen, consumed[0], consumed[1]]
 	for copy in group:
 		# The evolved monster keeps the best Training of the 3 copies.
 		keeper.training = maxi(keeper.training, copy.training)
@@ -175,5 +193,7 @@ func evolve(chosen: MonsterInstance, returned_gear: Array[GearData]) -> MonsterI
 			returned_gear.append_array(copy.gear)
 			units.erase(copy)
 	keeper.data = chosen.data.next_form
+	keeper.mutation = mutation
+	keeper.mutation_other = mutation_other
 	changed.emit()
 	return keeper

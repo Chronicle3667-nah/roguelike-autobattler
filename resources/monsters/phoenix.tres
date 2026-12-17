@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_jwwre"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_tooln"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_yxvp0"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/phoenix.png" id="5_jwwre"]
 
 [sub_resource type="Resource" id="Resource_ikqbe"]
 script = ExtResource("1_hemlp")
@@ -50,6 +51,8 @@ monster_class = 2
 rarity = 1
 form = 2
 summon_price = 4
+key = "Reviving healer"
+sprite = ExtResource("5_jwwre")
 placeholder_shape = 2
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 1350.0

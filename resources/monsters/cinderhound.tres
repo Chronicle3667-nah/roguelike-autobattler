@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_vtesr"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_sd1ui"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_uyofa"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/cinderhound.png" id="6_dy54f"]
 
 [sub_resource type="Resource" id="Resource_pu2r3"]
 script = ExtResource("1_1ne63")
@@ -42,6 +43,8 @@ display_name = "Cinderhound"
 form = 2
 next_form = ExtResource("2_dy54f")
 summon_price = 2
+key = "Frontline burner"
+sprite = ExtResource("6_dy54f")
 placeholder_shape = 1
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 810.0

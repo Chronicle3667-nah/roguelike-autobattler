@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_wf0wq"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_aiew0"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_3bg6r"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/sand_snakelet.png" id="6_rphrs"]
 
 [sub_resource type="Resource" id="Resource_yh0xt"]
 script = ExtResource("1_8yqky")
@@ -44,6 +45,8 @@ display_name = "Sand Snakelet"
 element = 3
 monster_class = 4
 next_form = ExtResource("2_rphrs")
+key = "Slowing spitter"
+sprite = ExtResource("6_rphrs")
 placeholder_shape = 4
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 400.0

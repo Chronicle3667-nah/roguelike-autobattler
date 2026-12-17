@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_udcf8"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_o1sxm"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_ss5pn"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/tidal_serpent.png" id="5_udcf8"]
 
 [sub_resource type="Resource" id="Resource_miahb"]
 script = ExtResource("1_i1fdf")
@@ -41,6 +42,8 @@ element = 1
 monster_class = 1
 form = 3
 summon_price = 3
+key = "Backline healer"
+sprite = ExtResource("5_udcf8")
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 1620.0
 attack = 104.0

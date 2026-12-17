@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_3b4k0"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_x3fd4"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_yp51w"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/thunder_fenrir.png" id="5_3b4k0"]
 
 [sub_resource type="Resource" id="Resource_omwu6"]
 script = ExtResource("1_wgj22")
@@ -42,6 +43,8 @@ display_name = "Thunder Fenrir"
 element = 4
 rarity = 2
 summon_price = 6
+key = "Lightning striker"
+sprite = ExtResource("5_3b4k0")
 placeholder_shape = 1
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 1170.0

@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier3/dragon_core.png" id="1_ww4w8"]
 [ext_resource type="Resource" path="res://resources/gear/claw.tres" id="1_xvnme"]
 [ext_resource type="Resource" path="res://resources/gear/heart.tres" id="2_ww4w8"]
 [ext_resource type="Resource" path="res://resources/gear/crystal.tres" id="3_rp450"]
@@ -11,6 +12,7 @@ id = &"dragon_core"
 display_name = "Dragon Core"
 description = "+15% all stats."
 tier = 3
+icon = ExtResource("1_ww4w8")
 recipe = Array[Resource]([ExtResource("1_xvnme"), ExtResource("2_ww4w8"), ExtResource("3_rp450")])
 stat_percent = Dictionary[int, float]({
 0: 10.0,

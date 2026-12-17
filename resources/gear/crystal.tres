@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier1/c_Crystal.png" id="1_fisem"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="1_hx7vk"]
 
 [resource]
@@ -7,6 +8,7 @@ script = ExtResource("1_hx7vk")
 id = &"crystal"
 display_name = "Crystal"
 description = "Component. Combine with other pieces to make stronger gear."
+icon = ExtResource("1_fisem")
 stat_percent = Dictionary[int, float]({
 6: 15.0
 })

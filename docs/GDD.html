@@ -118,7 +118,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
     <tr><td>Genre</td><td>Roguelike autobattler</td></tr>
     <tr><td>Feel</td><td>Campaign of <b>Slay the Spire</b> + battles of <b>Teamfight Tactics</b></td></tr>
     <tr><td>Perspective</td><td>2D, pixel art, top-down view</td></tr>
-    <tr><td>Controls</td><td>Battle and menus: point and click, drag and drop (designed for a future mobile port). Hub on Windows: WASD + interact key</td></tr>
+    <tr><td>Controls</td><td>Battle and menus: point and click, drag and drop (designed for a future mobile port). Hub on Windows: A / D or ← / → to walk, Shift to run, F to interact</td></tr>
     <tr><td>Engine</td><td>Godot 4.7</td></tr>
     <tr><td>Player role</td><td>Monster summoner</td></tr>
     <tr><td>Player goal</td><td>Find the source of the sudden increase in monster attacks on the village and deal with it (the final boss node)</td></tr>
@@ -140,7 +140,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
   </table></div>
 
   <h2>Existing assets</h2>
-  <p>All units are 32×32 pixel art, <b>side view facing right</b>. Facing left = flip horizontally (<code>flip_h</code>). No directional sprites. Files live in <code>Sprites/Units/&lt;unit&gt;/</code>.</p>
+  <p>All units are 32×32 pixel art, <b>side view facing right</b>. Facing left = flip horizontally (<code>flip_h</code>). No directional sprites. On the top-vs-bottom board units stay side view and flip to face their target (decided 2026-12-17). Files live in <code>Sprites/Units/&lt;unit&gt;/</code>.</p>
   <div class="tablewrap"><table>
     <tr><th>Unit</th><th>Element / Class</th><th>Static sprite</th><th>Idle</th><th>Melee</th><th>Ranged</th></tr>
     <tr><td><code>fire_dragon</code></td><td>Fire / Draconic</td><td>✓</td><td>5 frames</td><td>9 frames, lunge</td><td>9 frames, fireball</td></tr>
@@ -257,6 +257,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
     <tr><td>Forge</td><td>Choose one: trade 2 components for a random tier 2 piece, or reroll one gear piece into another of the same tier</td></tr>
     <tr><td>Trade-off altar</td><td>Sacrifice a monster for gear: Common gives a tier 2 pick (1 of 3), Rare or Mythical gives a tier 3 pick (1 of 3)</td></tr>
     <tr><td>Salvage camp</td><td>Break one tier 2 or 3 piece back into its components</td></tr>
+    <tr><td>Unstable Lab</td><td>A free mutation: only 2 offers instead of 3 and no rerolls</td></tr>
     <tr><td>Wandering tamer</td><td>Trade one of your monsters for a random monster of the same rarity, one form higher. Form 3 monsters and Mythicals can't be traded</td></tr>
   </table></div>
   <p style="font-size:13px;color:var(--muted)">Event names are placeholders. More event ideas are on the Content Suggestions page.</p>
@@ -430,7 +431,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
   <p style="font-size:13px;color:var(--muted)">Rarity odds apply to the Summoning Gate and wave rewards, and are a starting point for balancing. Reroll / refresh costs 2. Rarity names (Common, Rare) are separate from enemy “elite monsters”.</p>
 
   <h3>Selling</h3>
-  <p>Monsters can be sold for their full price. An evolved monster sells for the full price of its evolved form.</p>
+  <p>Monsters can be sold for their full price. An evolved monster sells for the full price of its evolved form. Gear and items sell for half their shop price, rounded down (a 3 Gold component sells for 1). The run's leader can't be sold. Selling happens in the Sell zone at Shop nodes.</p>
 
   <h2>Monster definition (every unit, including leaders)</h2>
   <div class="tablewrap"><table>
@@ -478,7 +479,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
     <tr><th style="width:22%">Type</th><th>Rules</th></tr>
     <tr><td>Gear (equipment)</td><td>Up to 3 per monster. Has tiers; combine lower-tier gear into stronger gear (like TFT). Depending on the recipe, a combine takes 2 or 3 pieces (recipes below). Gear can be unequipped at any time; the piece goes back to the player's inventory. All recipes can be checked in the recipe menu (see UI)</td></tr>
     <tr><td>Items</td><td>Consumables, used during the Preparation phase</td></tr>
-    <tr><td>Mutation items</td><td><b>Shift</b>: switch a mutated monster's inherited passive to the other sacrificed monster's passive. <b>Transfer</b>: move a mutation to another monster, including the leader. <span class="tbd">names TBD</span></td></tr>
+    <tr><td>Mutation items</td><td><b>Twist Serum</b>: switch a mutated monster's inherited passive to the other sacrificed monster's passive. <b>Graft Stone</b>: move a mutation to another monster, including the leader. Dropped by mutant elites</td></tr>
   </table></div>
   <h3>Where gear comes from</h3>
   <div class="tablewrap"><table>
@@ -576,13 +577,18 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
   </div>
   <div class="tablewrap"><table>
     <tr><th style="width:30%">Rule</th><th>Value</th></tr>
-    <tr><td>Where</td><td>Campaign events (some events offer it) and Shop nodes (10 Gold per use; max 2 uses per shop)</td></tr>
-    <tr><td>Input</td><td>2 monsters, which are removed. Mythicals can be sacrificed; leaders cannot</td></tr>
-    <tr><td>Offered monsters</td><td>Both the element and the class must come from the 4 traits (2 elements + 2 classes) of the sacrificed monsters. 3 monsters are offered</td></tr>
+    <tr><td>Where</td><td>Shop nodes (8 Gold for the first mutation in a shop, 12 for the second; max 2 per shop) and events (Unstable Lab)</td></tr>
+    <tr><td>Input</td><td>2 monsters, which are removed: any non-leader on the field or bench, Mythicals included. An already-mutated monster can be sacrificed, but its mutation is lost. Gear they wore goes back to the gear backpack (full-backpack prompt if it goes over 8)</td></tr>
+    <tr><td>Offered monsters</td><td>Both the element and the class must come from the 4 traits (2 elements + 2 classes) of the sacrificed monsters. 3 monsters are offered, at the <b>lower form</b> of the two sacrificed monsters (two Form 2s → Form 2; Form 1 + Form 3 → Form 1). Mythicals have one form</td></tr>
     <tr><td>Reroll</td><td>No Gold rerolls. Free rerolls of the 3 offered monsters are unlocked with Library perks, up to 3</td></tr>
     <tr><td>Rarity</td><td>Ranges from the lowest to the highest rarity sacrificed. 2 Commons → Common only; Common + Rare → Common to Rare</td></tr>
-    <tr><td>Mutation passive</td><td>Randomly inherits the full passive (including the position part) of one of the 2 sacrificed monsters. Keeps its own passive too</td></tr>
+    <tr><td>Mutation passive</td><td>Randomly inherits the full passive (including the position part) of one of the 2 sacrificed monsters. Keeps its own passive too. Before confirming, both possible passives are shown side by side, marked 50 / 50</td></tr>
+    <tr><td>Mutation passive strength</td><td>Uses the numbers of the form the sacrificed monster was at and does not change when the mutated monster evolves. Each Training on the mutated monster also raises the mutation passive's numbers by 10% (up to +30%) (starting value)</td></tr>
     <tr><td>Limit</td><td>1 mutation per monster</td></tr>
+    <tr><td>Look</td><td>Mutated monsters have a small 🧬 icon and a purple aura that follows the sprite's outline on the board, bench and cards. The inspect panel shows the mutation passive in its own section, with where it came from</td></tr>
+    <tr><td>Shop station</td><td>The <b>Mutate</b> tab of the Shop's middle panel (next to Training and Evolve): drag 2 monsters into its two boxes → see the trait pool, cost and 50/50 passive preview → Confirm → pick 1 of 3 (free rerolls if unlocked)</td></tr>
+    <tr><td>Unstable Lab (event)</td><td>A free mutation, but only 2 offers instead of 3 and no rerolls</td></tr>
+    <tr><td>Mutant elites</td><td>From act 2, some elites are mutated (🧬 icon, carry another monster's passive). Beating one drops a Twist Serum or Graft Stone</td></tr>
     <tr><td>Evolution</td><td>The mutation survives evolution. Mutated monsters combine with normal copies; when evolving, the player picks which copy (normal or mutated) becomes the evolved form</td></tr>
   </table></div>
 
@@ -683,7 +689,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 
   <h2>Leader evolution</h2>
   <h3>Leader roster</h3>
-  <p>One leader per element, each with a different class. More leaders may be added later. New leaders are unlocked at the Summoner Altar in the hub for 10 Summoner Essence each. At the very start of the game, the player is guided to the Summoner Altar to pick their first leader.</p>
+  <p>One leader per element, each with a different class. More leaders may be added later. New leaders are unlocked at the Summoner Altar in the hub for 10 Summoner Essence each. At the very start of the game, the player is guided into the Summoner Altar hall to pick their first leader at the monolith.</p>
   <div class="tablewrap"><table>
     <tr><th>Element</th><th>Class</th></tr>
     <tr><td>Fire</td><td>Beast</td></tr>
@@ -929,40 +935,43 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 <!-- ============ HUB ============ -->
 <section id="hub" data-title="Hub">
   <h1>Hub Village</h1>
-  <p class="lead">The player walks the summoner around the village. Areas are unlocked with Summoner Essence, earned whenever a run ends. A map menu allows quick teleport between areas.</p>
+  <p class="lead">A 2D side-view village: the summoner walks left and right along one long street (no jumping). Areas are unlocked with Summoner Essence, earned whenever a run ends. The map (minimap) allows fast travel between areas. Decided 2026-12-18 in <a href="HubSide.html">HubSide.html</a>; replaces the earlier top-down lakeside village.</p>
 
   <h2>Areas</h2>
   <div class="tablewrap"><table>
-    <tr><th style="width:26%">Area</th><th>Function</th></tr>
-    <tr><td>Library</td><td>Unlock perks that help in the next run, including max lives (3 → up to 6), Blacksmith capacity and free mutation rerolls (up to 3)</td></tr>
-    <tr><td>Builder House</td><td>Unlock other areas of the hub</td></tr>
-    <tr><td>Monster Research Center</td><td>View the monster codex; pick monsters to bring into the next run, up to a capacity (like the Blacksmith). Only the base form (Form 1) can be taken, never an evolved form. Capacity cost per monster by rarity: Common 1, Rare 2, Mythical 3. Starting capacity 3, raised with a Library perk. A monster counts as seen once met as an enemy or offered in the Summoning Gate</td></tr>
-    <tr><td>Blacksmith</td><td>Bring gear into the next run, up to a capacity. Higher-tier gear uses more capacity. Free: costs no Summoner Essence. Starting capacity 3, upgraded with Library perks</td></tr>
-    <tr><td>Shop</td><td>Buy items for the next run with Summoner Essence; no limit</td></tr>
-    <tr><td>Summoner Altar</td><td>Spend Summoner Essence to unlock new leaders (10 each). First visit: pick the starting leader for free</td></tr>
-    <tr><td>Gate</td><td>Start a run</td></tr>
+    <tr><th style="width:26%">Area</th><th>Function</th><th style="width:16%">Type</th></tr>
+    <tr><td>Library</td><td>Unlock perks that help in the next run, including max lives (3 → up to 6), Blacksmith capacity and free mutation rerolls (up to 3)</td><td>Indoor: shelves of perk books, one shelf per perk group (life, capacity, rerolls, Gold, Essence)</td></tr>
+    <tr><td>Builder House</td><td>Unlock other areas of the hub</td><td>Indoor: blueprint table + a model of the village</td></tr>
+    <tr><td>Monster Research Center</td><td>View the monster codex; pick monsters to bring into the next run, up to a capacity (like the Blacksmith). Only the base form (Form 1) can be taken, never an evolved form. Capacity cost per monster by rarity: Common 1, Rare 2, Mythical 3. Starting capacity 3, raised with a Library perk. A monster counts as seen once met as an enemy or offered in the Summoning Gate</td><td>Indoor: research desk + codex shelves (the codex lives here)</td></tr>
+    <tr><td>Blacksmith</td><td>Bring gear into the next run, up to a capacity. Higher-tier gear uses more capacity. Free: costs no Summoner Essence. Starting capacity 3, upgraded with Library perks</td><td>Outdoor: forge and anvil, interact directly</td></tr>
+    <tr><td>Shop</td><td>Buy items for the next run with Summoner Essence; no limit</td><td>Outdoor: market stall, interact directly</td></tr>
+    <tr><td>Summoner Altar</td><td>Indoor hall. Five pedestals hold a statue of each leader's base form, <b>visual only</b>: unlocked leaders in full color (idle animation), locked ones as grey stone; the selected leader's <b>pedestal glows</b>. Everything happens at the glowing <b>monolith</b> in the middle: press F to open the leader menu (row of five leaders, evolution tree, info panel), with <b>Select</b> for unlocked leaders and <b>Unlock</b> (10 Essence) for locked ones; unlocking plays a short <b>cutscene</b>: a beam of light shines down on that statue and brings it to life (stone to full color, idle animation starts). Selecting only sets the leader: the run starts at the Gate. First visit: the guide walks you in and you pick your free starting leader at the monolith</td><td>Indoor hall</td></tr>
+    <tr><td>Gate</td><td>Start a run with the selected leader (Ascension level is chosen here)</td><td>Outdoor, interact directly</td></tr>
   </table></div>
 
-  <h2>Village map</h2>
-  <p>Lakeside village (chosen 2026-12-16; options in <a href="UILayout.html">UILayout.html</a>). Placeholder layout until art exists.</p>
-  <div style="position:relative;aspect-ratio:16/9;max-width:720px;border-radius:8px;overflow:hidden;margin:8px 0 12px"><div style="position:absolute;left:0%;top:0%;width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#2f4a2a"></div><div style="position:absolute;left:18%;top:14%;width:64%;height:6%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#8a7a5c"></div><div style="position:absolute;left:18%;top:80%;width:64%;height:6%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#8a7a5c"></div><div style="position:absolute;left:18%;top:14%;width:6%;height:72%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#8a7a5c"></div><div style="position:absolute;left:76%;top:14%;width:6%;height:72%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#8a7a5c"></div><div style="position:absolute;left:24%;top:20%;width:52%;height:60%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#3b82d6;color:#fff;font-weight:600">Lake</div><div style="position:absolute;left:47%;top:20%;width:6%;height:60%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#8a7a5c"></div><div style="position:absolute;left:24%;top:47%;width:52%;height:6%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#8a7a5c"></div><div style="position:absolute;left:43%;top:22%;width:14%;height:10%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#d9dde3;color:#555">Fishing hut</div><div style="position:absolute;left:43%;top:68%;width:14%;height:10%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#d9dde3;color:#555">Lighthouse</div><div style="position:absolute;left:26%;top:44%;width:12%;height:12%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#d9dde3;color:#555">Shrine</div><div style="position:absolute;left:62%;top:44%;width:12%;height:12%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#d9dde3;color:#555">Garden</div><div style="position:absolute;left:42%;top:40%;width:16%;height:20%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#f3e6c8;border:2px solid #5b4bdb;color:#2a2418;font-weight:700">Summoner Altar</div><div style="position:absolute;left:44%;top:2%;width:12%;height:11%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#f5d27a;border:2px solid #e0a526;color:#2a1a00;font-weight:700">GATE</div><div style="position:absolute;left:2%;top:2%;width:15%;height:16%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#f3e6c8;border:2px solid #5b4bdb;color:#2a2418;font-weight:700">Library</div><div style="position:absolute;left:83%;top:2%;width:15%;height:16%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#f3e6c8;border:2px solid #5b4bdb;color:#2a2418;font-weight:700">Research Center</div><div style="position:absolute;left:2%;top:40%;width:14%;height:18%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#f3e6c8;border:2px solid #5b4bdb;color:#2a2418;font-weight:700">Blacksmith</div><div style="position:absolute;left:84%;top:40%;width:14%;height:18%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#f3e6c8;border:2px solid #5b4bdb;color:#2a2418;font-weight:700">Shop</div><div style="position:absolute;left:2%;top:80%;width:15%;height:16%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#f3e6c8;border:2px solid #5b4bdb;color:#2a2418;font-weight:700">Builder House</div><div style="position:absolute;left:46%;top:88%;width:10%;height:10%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#f5d27a;border:2px solid #e0a526;color:#2a1a00;font-weight:700">Spawn</div><div style="position:absolute;left:24%;top:88%;width:8%;height:9%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#d9dde3;color:#555">house</div><div style="position:absolute;left:34%;top:88%;width:8%;height:9%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#d9dde3;color:#555">house</div><div style="position:absolute;left:62%;top:88%;width:8%;height:9%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#d9dde3;color:#555">house</div><div style="position:absolute;left:83%;top:82%;width:15%;height:14%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#d9dde3;color:#555">Docks</div><div style="position:absolute;left:24%;top:2%;width:8%;height:10%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#d9dde3;color:#555">house</div><div style="position:absolute;left:68%;top:2%;width:8%;height:10%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.1;border-radius:4px;background:#d9dde3;color:#555">house</div></div>
+  <h2>Village street</h2>
+  <p>One long street, west to east (Layout 2 “Gate in the middle”). 🚪 = walk-in room; ⌂ = NPC house. Placeholder layout until art exists.</p>
+  <div style="position:relative;height:150px;max-width:900px;border-radius:8px;overflow:hidden;margin:8px 0 12px;background:linear-gradient(#9cc7e8,#e9e2cf)"><div style="position:absolute;left:0;right:0;bottom:0;height:26px;background:#6b5a44;border-top:3px solid #4b3d2c"></div><div style="position:absolute;left:1%;width:13%;bottom:26px;height:66%;background:#4a5175;border-radius:4px 4px 0 0;color:#fff;font-size:11px;font-weight:600;text-align:center;padding-top:3px;line-height:1.1;overflow:hidden">Builder House 🚪</div><div style="position:absolute;left:15%;width:4%;bottom:26px;height:26%;background:#2f6e5a;border-radius:4px 4px 0 0;color:#fff;font-size:11px;font-weight:600;text-align:center;padding-top:3px;line-height:1.1;overflow:hidden">⌂</div><div style="position:absolute;left:20%;width:13%;bottom:26px;height:66%;background:#4a5175;border-radius:4px 4px 0 0;color:#fff;font-size:11px;font-weight:600;text-align:center;padding-top:3px;line-height:1.1;overflow:hidden">Library 🚪</div><div style="position:absolute;left:34%;width:4%;bottom:26px;height:26%;background:#2f6e5a;border-radius:4px 4px 0 0;color:#fff;font-size:11px;font-weight:600;text-align:center;padding-top:3px;line-height:1.1;overflow:hidden">⌂</div><div style="position:absolute;left:39%;width:14%;bottom:26px;height:66%;background:#4a5175;border-radius:4px 4px 0 0;color:#fff;font-size:11px;font-weight:600;text-align:center;padding-top:3px;line-height:1.1;overflow:hidden">Research Center 🚪</div><div style="position:absolute;left:54%;width:9%;bottom:26px;height:58%;background:#8B1E2D;border-radius:4px 4px 0 0;color:#fff;font-size:11px;font-weight:600;text-align:center;padding-top:3px;line-height:1.1;overflow:hidden">GATE</div><div style="position:absolute;left:64%;width:4%;bottom:26px;height:26%;background:#2f6e5a;border-radius:4px 4px 0 0;color:#fff;font-size:11px;font-weight:600;text-align:center;padding-top:3px;line-height:1.1;overflow:hidden">⌂</div><div style="position:absolute;left:69%;width:14%;bottom:26px;height:70%;background:#6b3fa0;border-radius:4px 4px 0 0;color:#fff;font-size:11px;font-weight:600;text-align:center;padding-top:3px;line-height:1.1;overflow:hidden">Summoner Altar 🚪</div><div style="position:absolute;left:84%;width:7%;bottom:26px;height:34%;background:#7a5a2a;border-radius:4px 4px 0 0;color:#fff;font-size:11px;font-weight:600;text-align:center;padding-top:3px;line-height:1.1;overflow:hidden">Blacksmith</div><div style="position:absolute;left:92%;width:3%;bottom:26px;height:26%;background:#2f6e5a;border-radius:4px 4px 0 0;color:#fff;font-size:11px;font-weight:600;text-align:center;padding-top:3px;line-height:1.1;overflow:hidden">⌂</div><div style="position:absolute;left:96%;width:4%;bottom:26px;height:34%;background:#7a5a2a;border-radius:4px 4px 0 0;color:#fff;font-size:11px;font-weight:600;text-align:center;padding-top:3px;line-height:1.1;overflow:hidden">Shop</div><div style="position:absolute;left:58.5%;bottom:4px;transform:translateX(-50%);color:#ffe27a;font-weight:700;font-size:12px">● spawn</div></div>
   <div class="tablewrap"><table>
     <tr><th style="width:30%">Part</th><th>Layout</th></tr>
-    <tr><td>Lake and island</td><td>A lake in the middle with the <b>Summoner Altar</b> on a central island</td></tr>
-    <tr><td>Bridges</td><td>4 bridges (north, east, south, west) from the ring road to the island. Each stops at a small islet halfway with a decoration: fishing hut (N), garden (E), lighthouse (S), shrine (W); room for future NPCs or features</td></tr>
-    <tr><td>Ring road</td><td>A road loops around the lake; every area sits on the outside of the loop</td></tr>
-    <tr><td>Gate</td><td>Just north of the ring, at the end of the north bridge line: walking north starts a run</td></tr>
-    <tr><td>Areas</td><td>Library (NW), Research Center (NE), Blacksmith (W), Shop (E), Builder House (SW)</td></tr>
-    <tr><td>Spawn</td><td>South shore, among houses and the docks</td></tr>
-    <tr><td>Decoration</td><td>Placeholder houses, docks and the islet buildings make the village feel lived in; they have no function yet</td></tr>
+    <tr><td>Order</td><td>West: Builder House, Library, Research Center · middle: <b>Summoning Gate</b> (spawn point) · east: Summoner Altar hall, Blacksmith, Shop. Meta to the west, run prep to the east</td></tr>
+    <tr><td>Spawn</td><td>Right in front of the Gate, so starting a run is the shortest walk</td></tr>
+    <tr><td>NPC houses</td><td>One NPC house between each pair of places, in varied sizes (some wide, some tall), decoration for now (lit windows, a villager walking past)</td></tr>
+    <tr><td>Modular street</td><td>Built from blocks (place block + house block); new places or houses can be added later and the street grows. Fast travel and the map use the same list, so the length can change with future features</td></tr>
+    <tr><td>Outdoor vs indoor</td><td>Outdoor, interact directly with F: Blacksmith, Shop, Gate. Indoor (press F at the door, walk to a station inside, F to open its menu; leave by the door or Back): Research Center, Builder House, Library, Summoner Altar hall. Each interior is one screen wide (no scrolling)</td></tr>
+    <tr><td>Locked areas</td><td>Shown as ruins with scaffolding and a sign “Rebuild at the Builder House · cost”; F on the sign explains it. After building, a short rebuild animation plays the first time you walk past. Locked places can still be travelled to</td></tr>
+    <tr><td>Scale</td><td>Indoor buildings (Research Center, Builder House, Library, Altar hall) are the biggest fronts on the street; outdoor stations and NPC houses are smaller, but every building is at least about 4× the summoner's height (NPC houses vary: some wide and low, some taller and narrow, but never taller than the Gate). The camera is zoomed in so about 3 fronts fit on screen at once</td></tr>
+    <tr><td>Camera and layers</td><td>Side view; the camera follows the summoner with a little look-ahead in the walking direction. 3 parallax layers behind the street (far: hills, the lake with the lighthouse and fishing hut; mid: trees and fences; street), plus foreground props (lamps, crates)</td></tr>
+    <tr><td>Fast travel</td><td>The map shows the whole street as one strip with every place; click a place to fade out and appear in front of it</td></tr>
+    <tr><td>Art needed</td><td>Summoner idle, walk, run (side view, 32x32); street tiles and background layers; forge, market stall, Gate; building fronts + ruin versions; interiors (Research Center, Builder House, Library, Altar hall with statues + monolith); NPC houses. PixelLab at 32x32 in a retro 16x16 fantasy look</td></tr>
   </table></div>
 
   <h2>Hub UI</h2>
   <ul>
-    <li>Summoner Essence count, top left; area name, top center</li>
-    <li>Minimap, top right</li>
-    <li>Interact prompt above the target; virtual joystick and Use button on mobile only</li>
-    <li>Map menu (M) for teleporting between areas</li>
+    <li>Minimap strip of the street, top right; click / tap it (or press M) to open the map and fast travel</li>
+    <li>Summoner Essence right below the minimap; area name top center</li>
+    <li>Interact prompt (F) above the target</li>
+    <li>Mobile: ◀ ▶ bottom left; Run (hold) next to Interact bottom right</li>
   </ul>
 </section>
 
@@ -1012,14 +1021,14 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
   <h2>Controls</h2>
   <div class="tablewrap"><table>
     <tr><th style="width:30%">Context</th><th>Input</th></tr>
-    <tr><td>Hub (Windows)</td><td>WASD to move the summoner; <b>F</b> to interact with an area or NPC; <b>M</b> opens the map menu (both rebindable in the settings menu)</td></tr>
-    <tr><td>Hub (mobile)</td><td>On-screen virtual joystick to move; interact button</td></tr>
+    <tr><td>Hub (Windows)</td><td><b>A / D</b> or <b>← / →</b> to walk, hold <b>Shift</b> to run (about 90 / 180 px/s), no jumping; <b>F</b> to interact; <b>M</b> or click the minimap opens the map (rebindable in the settings menu)</td></tr>
+    <tr><td>Hub (mobile)</td><td>◀ ▶ buttons bottom left; Run (hold) next to the Interact button bottom right; tap the minimap (top right) for the map</td></tr>
     <tr><td>Campaign map</td><td>Click a node; scroll up/down</td></tr>
     <tr><td>Preparation</td><td>Drag monsters between bench, frontline and backline; click buttons</td></tr>
     <tr><td>Battle</td><td>Click (tap) the leader to activate its ultimate when ready; Pause button; speed toggle</td></tr>
     <tr><td>Any screen</td><td>Hover (PC) or long-press (mobile) for tooltips</td></tr>
   </table></div>
-  <p>Battle, campaign map and menus must work with a single pointer (click + drag) for a future mobile port. The hub uses WASD on Windows and a virtual joystick on mobile.</p>
+  <p>Battle, campaign map and menus must work with a single pointer (click + drag) for a future mobile port. The hub is a side-view street: keyboard on Windows, ◀ ▶ / Run / Interact buttons on mobile.</p>
 
   <h2>Camera</h2>
   <div class="tablewrap"><table>
@@ -1035,6 +1044,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 <section id="ui" data-title="UI">
   <h1>UI</h1>
   <p class="lead">Approved UI layout (2026-12-16). The clickable mockup of every screen is <a href="UIDraft.html">UIDraft.html</a> (same folder); the layout options considered are in <a href="UILayout.html">UILayout.html</a>. Numbers on the mockup are examples only.</p>
+  <p><b>UI theme: Stone &amp; Seal</b> (chosen 2026-12-17; options in <a href="UIThemes.html">UIThemes.html</a>). Dark slate stone frames with gold trim for panels, bars and the HUD; parchment pages for Summoning Gate cards, tooltips and the inspect panel; red wax-seal buttons (Begin battle stays green). Palette: night #14151c, slate #2a2c38, edge #0b0c11, gold #d4a845 / #8a6424, page #efe1bf / #d6c193, ink #231b17, wax red #a8322d, arcane violet #8e6cff. Pixel font everywhere; UI art at 2&times; scale so UI pixels match monster pixels; icons full color with a dark 1-pixel outline. The frames sit on top of the battle and map backgrounds, which can change by area.</p>
 
   <h2>Preparation screen</h2>
   <div class="wire">
@@ -1081,7 +1091,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
     <tr><td>Evolution comparison</td><td>Two cards side by side, current form and evolved form; changed stats, skill and passive values shown in green; Cancel / Evolve</td></tr>
     <tr><td>Wave reward pick</td><td>Board dimmed, 3 reward cards in the center, each with a hint line under it (synergy change, or who can use the gear). Reroll button below. A 👁 Hide button temporarily hides the overlay to look at the board</td></tr>
     <tr><td>Campaign map</td><td>Map fills the screen; top bar with act, lives, Gold, leader, Team &amp; backpack button and Pause. Clicking a node slides a node info panel in from the right (type, waves, rewards, Go button, legend); clicking anywhere on the map or ✕ slides it away</td></tr>
-    <tr><td>Shop node</td><td>Left: monster and gear offers. Middle: <b>Training</b> and <b>Evolve</b> stations. Right: the team. Drag gear onto a monster to buy and equip it. Drag a monster into Training or Evolve: a before-vs-after comparison appears with the price, then Confirm or Cancel. Evolve costs 2× the summon price; Training 10/15/20 Gold</td></tr>
+    <tr><td>Shop node</td><td>Left: monster and gear offers, with the <b>Sell basket</b> under the gear. Middle: one panel with a 3-way switch <b>Training · Evolve · Mutate</b> (each tab shows its price rule) and two big monster boxes, <b>Before → After</b>, with full stat lines and changed stats in green. Drag a monster onto the Before box (or onto a tab to switch and fill it); the price line and Cancel + the action button (Train / Evolve / Mutate with the price) sit at the bottom. On the Mutate tab the two boxes are the two sacrifice slots; filling both and pressing Mutate opens the sacrifice ritual. Right: the team and the backpack. Drag gear onto a monster to buy and equip it, or click it to buy it into the backpack. Evolve costs 2× the summon price; Training 10/15/20 Gold. Sell basket: drag in everything you don't need (monsters from field or bench, gear or items from the backpack), drag something back out to keep it; the basket then shows “Sell N for +X Gold?” with Sell or Cancel. Gear on a sold monster goes back to the backpack</td></tr>
     <tr><td>Rest node</td><td>Campfire scene with the team around the fire and two big choices: Rest (restore 1 life) or Search the camp (pick 1 of 3 free gear). Team &amp; backpack button in the top-right</td></tr>
     <tr><td>Event screen</td><td>Event art on the left; title, text and choice buttons on the right. Team &amp; backpack button under the choices</td></tr>
     <tr><td>Team &amp; backpack view</td><td>Opened from the map, Rest and Event screens. View only: team in board placement with each monster's gear, bench, gear backpack and run status (lives, Gold, leader level, evolution progress, active synergies)</td></tr>
@@ -1099,18 +1109,54 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
   <h2>Hub &amp; meta</h2>
   <div class="tablewrap"><table>
     <tr><th style="width:30%">Element</th><th>Layout and behaviour</th></tr>
-    <tr><td>Hub HUD</td><td>Essence top-left, area name top-center, minimap top-right, interact prompt above the target. Virtual joystick and Use button on mobile only. Village layout: see the Hub page (lakeside village)</td></tr>
-    <tr><td>Leader select (Summoner Altar)</td><td>Five leader portraits in a row. Below: the selected leader's evolution <b>branch tree</b> drawn with the forms themselves; clicking a form shows its condition, team passive, skill and ultimate in an info panel <b>to the right of the tree</b>. Ascension selector, Start run and Back on the right</td></tr>
+    <tr><td>Hub HUD</td><td>Minimap strip top-right (click / tap = map), Essence right below it, area name top-center, interact prompt above the target. Mobile: ◀ ▶ bottom-left, Run + Interact bottom-right. Village layout: see the Hub page (side-view street)</td></tr>
+    <tr><td>Leader menu (Altar hall monolith)</td><td>Five leader portraits in a row. Below: the selected leader's evolution <b>branch tree</b> drawn with the forms themselves; clicking a form shows its condition, team passive, skill and ultimate in an info panel <b>to the right of the tree</b>. Select (or Unlock · 10 Essence for a locked leader) and Back on the right; the run starts at the Gate, where the Ascension level is chosen. Opened from the monolith in the Altar hall (statues are visual only)</td></tr>
     <tr><td>Research Center menu</td><td>Base forms only, sorted by element, filter bar above (element and class). Detail panel on the right with a capacity <b>slot bar</b> (fills as monsters are chosen; a red ghost shows a pick that won't fit), and the evolution line drawn with the forms; clicking a form shows its stats, skill, passive and attacks. Choose button</td></tr>
     <tr><td>Blacksmith menu</td><td>Same layout as the Research Center: tier filter, gear grid by tier, detail panel with recipe and stats, capacity <b>slot bar</b> (cost = tier) and Take button</td></tr>
-    <tr><td>Codex</td><td>Milestone track on top (10 / 25 / 50 seen), then monsters grouped by element; unseen monsters are dark silhouettes</td></tr>
+    <tr><td>Codex</td><td>Milestone track on top (10 / 25 / 50 seen), then monsters grouped by element; unseen monsters show as a dark silhouette of their actual sprite, with the name hidden (???)</td></tr>
   </table></div>
 
+  <h2>Mutation, items and new menus</h2>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Element</th><th>Layout and behaviour</th></tr>
+    <tr><td>Mutate station (shop)</td><td>A wide station under Training and Evolve with two drop slots. With both filled it shows the offer pool (elements × classes, rarity, form), the cost (8 / 12 Gold), the 50/50 inherited-passive preview, and Cancel / Mutate. The two monsters are greyed in the team list while in the station</td></tr>
+    <tr><td>Mutation result</td><td>Sacrifice ritual screen: the two sacrificed monsters on the sides merge into the centre, where the 3 offers fan out as cards. A strip on top shows the two possible inherited passives (50% each); clicking one opens a popup with what it does. Free reroll and Take buttons below</td></tr>
+    <tr><td>Mutated monsters</td><td>Purple aura around the sprite (it follows the monster's shape) and 🧬 badge on board, bench and cards. The inspect panel has its own purple mutation section: passive text, source monster and form, Training bonus (e.g. +10%, 1/3)</td></tr>
+    <tr><td>Mutation items</td><td>Twist Serum and Graft Stone sit in the gear backpack; drag onto a mutated monster (Graft Stone: onto the target, leader allowed), see before/after, Confirm</td></tr>
+    <tr><td>Full-backpack prompt</td><td>Centre dialog: the new piece on top, the 8 backpack pieces below; buttons Equip on a monster · Swap (tap a piece to discard) · Leave it</td></tr>
+    <tr><td>Event picker</td><td>When an event choice needs your gear or monsters (Forge, Trade-off altar, Salvage camp, Wandering tamer, Unstable Lab), the choice area turns into a picker of your backpack / team on the same screen, with Back and Confirm</td></tr>
+    <tr><td>Mutant elite marker</td><td>On the map the elite node gets a 🧬 badge and purple ring; node info shows the item drop (Twist Serum or Graft Stone). In battle the elite has the same purple aura</td></tr>
+    <tr><td>Blessings and Ascension</td><td>Small icons next to the top pill for each active blessing and the Ascension level (e.g. A3); hover / long-press for details</td></tr>
+    <tr><td>Library perks menu</td><td>Bookshelf list: one row per perk with level pips, current level and next Essence cost; detail panel and Unlock button on the right (same pattern as Research / Blacksmith)</td></tr>
+    <tr><td>Builder House menu</td><td>Opened at the blueprint table inside the Builder House. Shows the village street strip with locked areas as ruins; clicking one shows its function and cost with a Build button</td></tr>
+  </table></div>
+  <h2>Readability: icons and colors</h2>
+  <p>Adopted 2026-12-17 after playtest feedback that the game needs too much reading and key details are not highlighted. Details and previews are in Features.html (Readability). Final icons are 16x16 pixel art in the retro icon pass; the emoji are stand-ins.</p>
+  <div class="tablewrap"><table>
+    <tr><th style="width:30%">Rule</th><th>What it does</th></tr>
+    <tr><td>Stat icons</td><td>Every stat is shown as one colored icon everywhere (stat grids, cards, gear, tooltips, passive text): HP = red heart ❤, Attack = orange sword ⚔, Defense = blue shield 🛡, Speed = teal boot 👟, Attack speed = yellow sword with speed lines (stand-in »⚔), Range = green crosshair ⌖, Skill bar = purple hourglass ⌛</td></tr>
+    <tr><td>Icons in text</td><td>In passive, skill and gear text, stat words become the stat icon; the number beside it is bold and in that stat's color. Connecting words the icons make unneeded are cut</td></tr>
+    <tr><td>Damage number colors</td><td>By attack kind, in floating numbers and hit flashes: Melee white · Ranged sky blue · Skill pink · Ultimate gold, larger, with "!" · Burn and other damage over time small orange · Poison lime · Heal green with "+" · Shield pale grey-blue (no crit color; crit is not in the design)</td></tr>
+    <tr><td>Attack kind tags</td><td>The words Melee, Ranged, Skill and Ultimate appear as small tags in the same colors. A monster's Attacks line is two tags with icons, e.g. [Melee · Claw] [Ranged · Fireball]</td></tr>
+    <tr><td>Status keywords</td><td>Bold keyword + icon + color: 🔥 Burn, 💫 Stun, 🐌 Slow, 🛡 Shield, ✚ Heal, ☠ Poison, ⚡ Chain, 💥 Splash, 🌵 Thorns. Hover (long-press on mobile) shows the full rule in a small popup, so descriptions don't repeat it. The same icons float over units in battle while the effect is active</td></tr>
+    <tr><td>Monster card</td><td>Layout “Corner badges” (chosen 2026-12-18, UILayout.html → Monster card B), used in the Gate, shop offers and rewards: trait icons stacked top-left, form stars top-right, sprite about 2.5× in the middle, name, then the Key line under the name (full width, wraps, never clipped), cost at the bottom; rarity frame colors as before</td></tr>
+<tr><td>Form stars</td><td>Every “Form 1 / 2 / 3” in menus is shown as gold stars ★ / ★★ / ★★★ (name “Form N” on hover / long-press). Unreached forms of the monster can show as dim ☆, e.g. ★☆☆ for a Form 1 Common. Leader levels stay as numbers</td></tr>
+<tr><td>Trait icons</td><td>Element and class words (Fire, Water, Wind, Earth, Thunder; Beast, Aquatic, Avian, Draconic, Reptilian) are shown as the same icons as the synergy tracker, in the trait color, in every monster menu (Gate and shop cards, Before/After boxes, inspect panel, rewards, codex, Research, mutation ritual). The name shows on hover / long-press. Icon + word only where there is room (synergy tracker, codex section headers)</td></tr>
+<tr><td>Key line</td><td>Each monster has a 1-line Key in gold at the top of its card and inspect panel: its role plus its standout effect, e.g. "★ Frontline burner", "Backline healer", "Shield tank". Shop and Summoning Gate cards show only the Key, the icons and the price; the full text stays in the inspect panel. Each roster monster needs a Key written for it</td></tr>
+    <tr><td>Row bonus</td><td>The row part of a passive starts with the row icon (crossed swords ⚔⚔ Frontline / quiver 🏹 Backline). Lit in the row color when the monster stands in that row; greyed out with "inactive" when not. While dragging in Preparation, the wanted row glows faintly</td></tr>
+    <tr><td>Change arrows</td><td>Before/after panels (Evolve, Training, gear, mutation) show only the new value with a green ▲ or red ▼ and the difference, e.g. ⚔ 52 ▲12; unchanged stats are dimmed</td></tr>
+    <tr><td>Style (fits Stone &amp; Seal)</td><td>No filled boxes behind keywords or numbers. On parchment: bold pixel-font text in darker readable colors (Skill #b0267f, Attack #b5541a, Ranged/Backline #2f6ea8, Melee #2b2620, Burn #c0441c, Frontline #9c4a1e, Ultimate #9a6b00); on dark slate panels: the bright battle colors. Tags are small parchment pills with a 1 px border in the tag color. All stat and status icons are 16x16 pixel art from Sprites/UI (no emoji or font glyphs), sit inline at text height, and a number always stays on the same line as its icon</td></tr>
+    <tr><td>Assets needed (16x16 icon pass)</td><td>Stat icons ×7 (heart, sword, shield, boot, sword with speed lines, crosshair, hourglass) · attack kind ×4 (Melee claw/dagger, Ranged bow, Skill sparkle, Ultimate star) · status ×9 (flame, dizzy stars, snail, barrier bubble for Shield so it differs from Defense, green cross, poison skull/drop, lightning, burst, thorny vine) · rows ×2 (Frontline two crossed swords, Backline quiver) · change arrows ▲▼ · gold Key star · 🧬 mutation and element/class icons if missing · 9-slice tag pill (parchment + dark-slate, recolorable 1 px border) · optional pixel digit font for damage numbers. Requested from the UI assets thread 2026-12-17</td></tr>
+    <tr><td>Font</td><td>Custom pixel font with an ink-brush look, to fit the summoner's journal (Chronicle 2026-12-17): thicker down-strokes, tapered ends, slight ink unevenness; a cleaner body size (~8 px cap height at 2x UI scale) and a brushier title size (~12-14 px); dark ink on parchment, light ink on slate. Being made in the UI assets thread</td></tr>
+    <tr><td>Legend and full text</td><td>One-page icon legend in the pause menu and the Library. Settings toggle "Show full text" brings back written stat names. The first time each icon appears, its name shows for a few seconds</td></tr>
+  </table></div>
   <h2>Other UI rules</h2>
   <ul>
     <li><b>Gate lock:</b> a lock button on the Summoning Gate bar keeps the current 6 offers for the next Preparation phase.</li>
     <li><b>Synergy preview:</b> hovering a Summoning Gate card highlights which synergies it would raise and to what tier.</li>
     <li><b>Settings menu:</b> audio, default battle speed, key bindings.</li>
+    <li><b>Sprite centering:</b> many base and Form 2 sprites are small and sit at the bottom of their 32x32 canvas. Wherever a monster is shown in a slot, card, tile, tree node or portrait, center it by its visible pixels (the opaque area), not by the canvas. Keep the pixel scale the same for every form, so small forms still look small.</li>
+    <li><b>No form badges:</b> monsters on the board, bench and cards show no form number (F1/F2/F3). Each form has its own sprite, so the art shows the form. Where a menu names the form in text, it uses stars (see Readability).</li>
     <li>Everything works with a single pointer; hover = long-press on mobile.</li>
   </ul>
 </section>
@@ -1143,7 +1189,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
     <tr><td>Monster prices</td><td>Common 1 / 2 / 3 · Rare 3 / 4 · Mythical 6</td></tr>
     <tr><td>Shop evolve</td><td>2 × the copy's price</td></tr>
     <tr><td>Gear in shops</td><td>Tier 1: 3 · tier 2: 7 · tier 3: 12. Special shop: 25% off, may also offer tier 3</td></tr>
-    <tr><td>Mutation</td><td>10 Gold per use <span class="tbd">under review</span></td></tr>
+    <tr><td>Mutation</td><td>8 Gold for the first in a shop, 12 for the second</td></tr>
     <tr><td>Leader levels (Lv 2→10)</td><td>4, 8, 12, 16, 20, 24, 28, 32, 36 (180 Gold total). Target: about Lv 5 by the act 1 boss, Lv 8 by the act 2 boss</td></tr>
     <tr><td>Training (Gold sink)</td><td>In shops and the Preparation phase: pay Gold to give one monster +5% all stats for the run, up to 3 times per monster (10 / 15 / 20 Gold). Gives late-run Gold a use once the leader is Lv 10</td></tr>
   </table></div>
@@ -1161,7 +1207,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
     <tr><td>Static Shield (Raiden support)</td><td>10% max HP shield + shocks attackers for 30% Attack, 5 s</td></tr>
     <tr><td>Leader evolution conditions</td><td>Keep current numbers; tune so each leader meets Lv 3 around node 2 and Lv 7 around the act 2 boss</td></tr>
     <tr><td>Lv 10 special slot</td><td>+20% all stats</td></tr>
-    <tr><td>Ultimate bar</td><td><span class="tbd">under review</span> (proposal: fills in 40 s on its own, +1% per hit)</td></tr>
+    <tr><td>Ultimate bar</td><td>Fills in 40 s on its own, +1% per hit (starting value, adopted 2026-12-17)</td></tr>
     <tr><td>Defense / attack speed caps</td><td>Soft caps, no hard caps, so lucky runs can still snowball: Defense above 60% counts half (e.g. 100% stacked = 80%), attack speed above 2.5/s counts half</td></tr>
   </table></div>
 
@@ -1186,7 +1232,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
   <h2>Telemetry</h2>
   <p>The test bot logs per node: Gold earned and spent, leader level, field cap vs enemy count, team power vs enemy power, each leader's evolution-condition progress, evolutions made and lives lost. It rotates through all 5 leaders (3 runs each) and, after max leader level, spends Gold on refreshes, shop evolves and gear.</p>
   <p>During Preparation the bot also refreshes the Summoning Gate while it has more than 20 Gold and buys copies toward evolutions.</p>
-  <p style="font-size:13px;color:var(--muted)">Evolution conditions were set from bot runs 1–3 so each leader meets its Lv 3 goal around node 2 and its Lv 7 goal around the act 2 boss. Late enemy growth and the final boss are kept (bot run 3: 6 of 15 runs won). Still under review: Raiden's Lv 7 goal (bot run 3 suggests 180,000), pricier Lv 8–10 (32 / 40 / 48), mutation cost, ultimate bar.</p>
+  <p style="font-size:13px;color:var(--muted)">Evolution conditions were set from bot runs 1–3 so each leader meets its Lv 3 goal around node 2 and its Lv 7 goal around the act 2 boss. Late enemy growth and the final boss are kept (bot run 3: 6 of 15 runs won). Still under review: Raiden's Lv 7 goal (bot run 3 suggests 180,000), pricier Lv 8–10 (32 / 40 / 48).</p>
 </section>
 
 <!-- ============ MVP ============ -->
@@ -1213,8 +1259,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 
   <h2>Needs more information</h2>
   <ul>
-    <li><b>Sprite facing with the top-vs-bottom board:</b> sprites are side view facing right. Keep them side view and flip toward the target, or draw them facing up/down? Not decided.</li>
-    <li><b>Mutation cost</b> (now 10 Gold) and <b>ultimate bar</b> fill speed (proposal: 40 s on its own, +1% per hit): still to be decided.</li>
+    <li>None right now.</li>
   </ul>
 
   <h2>Suggested additions</h2>

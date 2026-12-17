@@ -21,6 +21,15 @@ const NAMES := {
 	Type.KINDLING: "Kindling",
 	Type.TIDECALL: "Tidecall",
 }
+## Small icons next to the battle status pill (GDD UI page).
+const ICONS := {
+	Type.BULWARK: "🛡",
+	Type.SWIFTNESS: "💨",
+	Type.FORTUNE: "🍀",
+	Type.GREED: "💰",
+	Type.KINDLING: "🔥",
+	Type.TIDECALL: "🌊",
+}
 const DESCRIPTIONS := {
 	Type.BULWARK: "+5% Defense for the team",
 	Type.SWIFTNESS: "+10% attack speed for the team",

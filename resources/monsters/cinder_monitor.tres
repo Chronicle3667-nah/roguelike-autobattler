@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_t1vpe"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_yx61n"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_yoy75"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/cinder_monitor.png" id="6_u6t2x"]
 
 [sub_resource type="Resource" id="Resource_m2sy5"]
 script = ExtResource("1_g58dr")
@@ -43,6 +44,8 @@ monster_class = 4
 rarity = 1
 next_form = ExtResource("2_u6t2x")
 summon_price = 3
+key = "Burn finisher"
+sprite = ExtResource("6_u6t2x")
 placeholder_shape = 4
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 900.0

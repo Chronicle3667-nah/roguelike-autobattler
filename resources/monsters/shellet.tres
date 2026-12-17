@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_wfuyc"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_dmodo"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_nly7e"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/shellet.png" id="6_ufhu0"]
 
 [sub_resource type="Resource" id="Resource_7j4ao"]
 script = ExtResource("1_f1x45")
@@ -45,6 +46,8 @@ display_name = "Shellet"
 element = 1
 monster_class = 4
 next_form = ExtResource("2_ufhu0")
+key = "Shield tank"
+sprite = ExtResource("6_ufhu0")
 placeholder_shape = 4
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 700.0

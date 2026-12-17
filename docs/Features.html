@@ -126,25 +126,80 @@ dialog textarea{min-height:240px;font:12.5px ui-monospace,Consolas,monospace}
 .tag.src-Pending{color:var(--thunder);border-color:var(--thunder)} .tag.src-Gap{color:var(--water);border-color:var(--water)} .tag.src-New{color:var(--accent);border-color:var(--accent)}
 .banner{max-width:900px;background:var(--accent-soft);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13.5px}
 @media (max-width:700px){.cmp{grid-template-columns:1fr}}
+.rx{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#1b1e2b;color:#e7e8ea;border-radius:8px;padding:10px 12px;font-size:13.5px}
+.rx.col{flex-direction:column;align-items:flex-start}
+.rx .old{color:#9a9fab;text-decoration:line-through;font-size:12.5px}
+.rx.dn span{font-weight:800;font-size:17px;text-shadow:0 2px 0 #000,0 0 2px #000;margin-right:6px}
+.si{padding:2px 8px;border-radius:6px;background:#2a2e40;font-weight:700}
+.si.hp{color:#ff6b6b}.si.atk{color:#ff9a3c}.si.def{color:#6aa8ff}.si.spd{color:#4fd1c5}.si.as{color:#ffd84a}.si.rng{color:#7be07b}.si.sk{color:#c08bff}
+.c-atk{color:#ff9a3c}
+.kw{padding:1px 7px;border-radius:999px;border:1px solid currentColor;font-weight:700;font-size:12.5px}
+.kw.mel{color:#fff}.kw.rgd{color:#7fd3ff}.kw.skl{color:#ff6bd6}.kw.ult{color:#ffd84a}.kw.burn{color:#ff9a3c}.kw.row{color:#9a9fab}.kw.row.on{color:#f2c14e;background:#f2c14e22}
+.keyl{color:#f2c14e;font-weight:800;font-size:15px}.mut2{color:#9a9fab;font-size:12.5px}.xs2{font-size:11.5px;color:#9a9fab}
 </style>
 </head>
 <body>
 <header>
-  <h1>Feature Suggestions</h1><span class="sub">Gear sources, mutation, items, leader, events, hub and UI · confirm or scratch each one</span>
+  <h1>Feature Suggestions</h1><span class="sub">Readability, gear sources, items, leader, events, hub and UI · confirm or scratch each one</span>
   <div class="counts"><span class="pill ok" id="cOk"></span><span class="pill bad" id="cBad"></span><span class="pill" id="cPend"></span><button class="btn" id="copyBtn">Copy decisions</button></div>
 </header>
 <div class="layout">
   <aside id="cBar"></aside>
   <main>
-    <div class="banner"><b>New ways to get gear, plus ideas for mutation, items, events and more.</b> Nothing here is in the design until you confirm it. "Open decision" items are ones the GDD already lists as undecided. Start with <b>My top picks</b> for gear: elite drop, boss chest and mixed wave reward.</div>
+    <div class="banner"><b>New (2026-12-17): Readability</b>, 9 ideas from the playtest note that the game needs too much reading. They cover stat icons, colors for each kind of attack, and highlighting each monster's main point. Open <b>Readability</b> on the left. <br><b>Earlier:</b> new ways to get gear, plus ideas for items, events and more. Mutation ideas moved to Mutation.html. Nothing here is in the design until you confirm it. "Open decision" items are ones the GDD already lists as undecided. Start with <b>My top picks</b> for gear: elite drop, boss chest and mixed wave reward.</div>
     <div class="sbar" id="sBar"></div>
     <div class="list" id="list"></div>
   </main>
 </div>
 <dialog id="dlg"><p style="margin-top:0"><b>Decisions</b> <span class="note">(copied to clipboard if allowed; otherwise copy from here)</span></p><textarea id="dlgText" readonly></textarea><p style="text-align:right;margin-bottom:0"><button class="btn" onclick="document.getElementById('dlg').close()">Close</button></p></dialog>
-<script>const CATS=['Gear sources','Mutation','Items','Leader','Events & blessings','Hub & meta','UI & quality of life'];
+<script>const CATS=['Readability','Gear sources','Items','Leader','Events & blessings','Hub & meta','UI & quality of life'];
 /* src: Pending = open decision in the GDD, Gap = GDD mentions it but has no details, New = new idea */
 const S=[
+ // ---------- Readability (playtest feedback 2026-12-17) ----------
+ {id:'r_icons',cat:'Readability',title:'Stat icons instead of stat words',src:'New',top:true,
+  cur:'Stats are written out in full: HP, Attack, Defense, Speed, Attack speed, Range, Skill bar.',
+  sug:'Each stat gets 1 icon with its own color, used everywhere: stat grids, cards, gear, tooltips and passive text. HP = red heart, Attack = orange sword, Defense = blue shield, Speed = teal boot, Attack speed = yellow sword with speed lines (changed 2026-12-17 from a double arrow), Range = green crosshair, Skill bar = purple hourglass. The final icons are 16x16 pixel art in the planned retro icon pass. Until then, these emoji stand in.',
+  ex:`<div class="rx"><span class="si hp">❤ 520</span><span class="si atk">⚔ 40</span><span class="si def">🛡 8%</span><span class="si spd">👟 60</span><span class="si as">»⚔ 0.9/s</span><span class="si rng">⌖ 160</span><span class="si sk">⌛ 7s</span></div>`,
+  why:'Icons are read at a glance, and a stat grid shrinks to one short row. The same icon in every place teaches itself.'},
+ {id:'r_inline',cat:'Readability',title:'Icons and colored numbers inside text',src:'New',top:true,
+  cur:'Passives and skills are full sentences: "+12% Attack. Frontline: melee hits burn for 8% Attack per second for 3 s."',
+  sug:'Inside passive, skill and gear text, stat words become the stat icon and the number next to it is bold and in that stat\'s color. Short connecting words are cut where the icons make them unneeded.',
+  ex:`<div class="rx col"><div class="old">+12% Attack. Frontline: melee hits burn for 8% Attack per second for 3 s.</div><div>+<b class="c-atk">12%</b> ⚔ · <span class="kw row">⚔⚔ Frontline</span> <span class="kw mel">Melee</span> hits <span class="kw burn">🔥 Burn</span> <b class="c-atk">8%</b>⚔/s · 3s</div></div>`,
+  why:'This cuts most of the reading. The eye goes straight to the colored numbers, which are the part players compare.'},
+ {id:'r_dmgcolor',cat:'Readability',title:'Damage number colors by attack kind',src:'New',top:true,
+  cur:'All floating damage numbers look the same (white, gold for big hits).',
+  sug:'Each kind of attack has its own color in battle numbers and hit flashes: Melee = white, Ranged = sky blue, Skill = pink, Ultimate = gold and larger with "!", Burn and other damage over time = small orange, Poison = lime, Heal = green with "+", Shield = pale grey-blue. Crit is not in the design, so no crit color.',
+  ex:`<div class="rx dn"><span style="color:#fff">128</span><span style="color:#7fd3ff">96</span><span style="color:#ff6bd6">340</span><span style="color:#ffd84a;font-size:22px">1,210!</span><span style="color:#ff9a3c;font-size:12px">14</span><span style="color:#b6f05a;font-size:12px">9</span><span style="color:#5ee08a">+64</span><span style="color:#c7d3e6">(80)</span></div>`,
+  why:'Players can see where the damage comes from, for example skills versus basic attacks, without reading the damage meter.'},
+ {id:'r_kindtags',cat:'Readability',title:'Same attack colors in text and tags',src:'New',top:true,
+  cur:'Words like melee, ranged, skill and ultimate are plain text.',
+  sug:'Those words are shown as small colored tags that use the battle number colors: Melee white, Ranged sky blue, Skill pink, Ultimate gold. The Attacks line on a monster becomes 2 tags with icons, for example [Melee · Claw] [Ranged · Fireball].',
+  ex:`<div class="rx"><span class="kw mel">🗡 Melee · Claw</span><span class="kw rgd">🏹 Ranged · Fireball</span><span class="kw skl">✦ Skill · Fireball</span><span class="kw ult">★ Ultimate · Meteor</span></div>`,
+  why:'Text and battle use one color language, so a player who sees a pink number knows it came from the pink Skill line.'},
+ {id:'r_status',cat:'Readability',title:'Status effect keywords with icons',src:'New',
+  cur:'Effects like burn, stun, slow, shield, poison and chain are explained in words every time.',
+  sug:'Each status effect is a bold keyword with an icon and color: 🔥 Burn, 💫 Stun, 🐌 Slow, 🛡 Shield, ✚ Heal, ☠ Poison, ⚡ Chain, 💥 Splash, 🌵 Thorns. Hover, or long-press on mobile, shows the full rule once in a small popup, so the rule is not repeated in every description. The same icons appear over units in battle while the effect is active.',
+  ex:`<div class="rx"><span class="kw burn">🔥 Burn</span><span class="kw" style="color:#ffe066">💫 Stun</span><span class="kw" style="color:#9fd4ff">🐌 Slow</span><span class="kw" style="color:#c7d3e6">🛡 Shield</span><span class="kw" style="color:#5ee08a">✚ Heal</span><span class="kw" style="color:#b6f05a">☠ Poison</span><span class="kw" style="color:#ffd84a">⚡ Chain</span><span class="kw" style="color:#ff9a3c">💥 Splash</span></div>`,
+  why:'Players learn each rule once, and descriptions shrink to a few keywords.'},
+ {id:'r_key',cat:'Readability',title:'Key line: the monster\'s main point',src:'New',top:true,
+  cur:'Cards and the inspect panel give passive and skill text the same weight, so the main point is easy to miss.',
+  sug:'Each monster gets a 1-line Key in gold at the top of its card and inspect panel, made from role + its standout effect, for example "Frontline burner", "Backline healer" or "Shield tank". Shop and Summoning Gate cards show only the Key, the icons and the price. Full text stays in the inspect panel.',
+  ex:`<div class="rx col"><div class="keyl">★ Frontline burner</div><div class="mut2">Cinderhound · 🔥 Fire · 🐾 Beast</div></div>`,
+  why:'The playtest note was that the important details are not highlighted. This puts the one thing to remember first, and buying decisions get faster.'},
+ {id:'r_row',cat:'Readability',title:'Light up the row bonus',src:'New',top:true,
+  cur:'The row-only part of a passive ("Frontline: …") is plain text whether it is active or not.',
+  sug:'The row part of a passive starts with the row icon (⚔⚔ Frontline or 🏹 Backline). It is lit in the row color when the monster stands in that row, and greyed out with "inactive" when it does not. During Preparation, the row the monster wants glows faintly while you drag it.',
+  ex:`<div class="rx col"><div><span class="kw row on">⚔⚔ Frontline</span> <span class="kw mel">Melee</span> hits <span class="kw burn">🔥 Burn</span> <span class="xs2">active</span></div><div style="opacity:.45"><span class="kw row">🏹 Backline</span> +15% »⚔ <span class="xs2">inactive (wrong row)</span></div></div>`,
+  why:'Placement is the main decision in an autobattler. This shows right away whether a monster is in its best spot.'},
+ {id:'r_change',cat:'Readability',title:'Green and red change arrows',src:'New',
+  cur:'Before/after panels (Evolve, Training, gear) list both numbers side by side.',
+  sug:'Show only the new value with a green ▲ or red ▼ and the difference, for example "⚔ 52 ▲12". Unchanged stats are dimmed.',
+  ex:`<div class="rx"><span class="si atk">⚔ 52 <b style="color:#5ee08a">▲12</b></span><span class="si hp">❤ 640 <b style="color:#5ee08a">▲120</b></span><span class="si as" style="opacity:.45">»⚔ 0.9/s</span><span class="si def">🛡 6% <b style="color:#ff8080">▼2</b></span></div>`,
+  why:'Players read what changed in one look instead of comparing two columns.'},
+ {id:'r_legend',cat:'Readability',title:'Icon legend and detailed-text option',src:'New',
+  cur:'No legend; text is the only explanation.',
+  sug:'Add a one-page icon legend in the pause menu and the Library. Also add a Settings toggle, "Show full text", that brings back the written stat names for players who prefer them. The first time each icon appears, it shows its name for a few seconds.',
+  why:'New players are not lost while learning the icons, and the reading-heavy version is still available as an option.'},
  // ---------- Gear sources ----------
  {id:'g_elite',cat:'Gear sources',title:'Elite drop',src:'New',top:true,
   cur:'Elite rewards are "monsters, items, currency, …" with no gear rule.',
@@ -186,27 +241,6 @@ const S=[
   cur:'Combined gear can\'t be taken apart.',
   sug:'Event: break one tier 2 or 3 piece back into its components.',
   why:'Lets players change direction mid-run instead of being stuck with an early build.'},
- // ---------- Mutation ----------
- {id:'m_cost',cat:'Mutation',title:'Mutation cost',src:'Pending',
-  cur:'10 Gold per use, max 2 per shop (still under review).',
-  sug:'8 Gold for the first use in a shop, 12 for the second.',
-  why:'A cheaper first try makes players actually test it; the second use costs more so it stays a choice.'},
- {id:'m_names',cat:'Mutation',title:'Name the mutation items',src:'Pending',
-  cur:'Placeholder names "Shift" and "Transfer".',
-  sug:'Shift → "Twist Serum" (swap the inherited passive). Transfer → "Graft Stone" (move a mutation, including onto the leader).',
-  why:'Names that say what they do and fit the creature theme.'},
- {id:'m_lab',cat:'Mutation',title:'Unstable Lab event',src:'New',
-  cur:'Mutation events exist but have no variants.',
-  sug:'A free mutation, but only 2 monsters are offered instead of 3, and no rerolls.',
-  why:'A free but riskier version keeps events interesting next to the paid shop mutation.'},
- {id:'m_preview',cat:'Mutation',title:'Mutation preview',src:'New',
-  cur:'The inherited passive is random.',
-  sug:'Before confirming, show both possible inherited passives side by side (50 / 50).',
-  why:'The player still gambles, but knows what they are gambling for.'},
- {id:'m_elite',cat:'Mutation',title:'Mutant elites',src:'New',
-  cur:'Only the player mutates monsters.',
-  sug:'From act 2, some elites are mutated (marked with an icon, using another monster\'s passive). Beating one gives a Twist Serum or Graft Stone.',
-  why:'Shows players what mutation can do before they try it, and is a source for the mutation items.'},
  // ---------- Items ----------
  {id:'i_list',cat:'Items',title:'Starter consumable list',src:'Gap',
   cur:'Items are "consumables used during Preparation", with no list yet.',
@@ -279,7 +313,8 @@ const KEY='feature-decisions-v1';
 let D={}; try{D=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 let fCat='All', fSrc='All', fSt='All', fRound='All';
-const status=id=>(D[id]&&D[id].s)||'pending';
+const DEF={r_key:'confirmed'};
+const status=id=>(D[id]&&D[id].s)||DEF[id]||'pending';
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function render(){
   const base=S.filter(x=>(fRound==='All'||(fRound==='top'&&x.top))&&(fSrc==='All'||x.src===fSrc)&&(fSt==='All'||status(x.id)===fSt.toLowerCase()));
@@ -289,7 +324,7 @@ function render(){
   document.getElementById('list').innerHTML=list.length?list.map(x=>{const s=status(x.id),n=(D[x.id]&&D[x.id].n)||'';
    return `<div class="sg ${s}" id="sg_${x.id}"><div class="hd"><div style="flex:1;min-width:200px"><div class="tt">${esc(x.title)}</div><div class="cat">${x.cat}</div></div>${x.top?'<span class="tag" style="color:var(--ok);border-color:var(--ok)">★ Top pick</span>':''}<span class="tag src-${x.src}">${SRC[x.src]}</span>
     ${s==='confirmed'?'<span class="st ok" style="position:static">✓ Confirmed</span>':s==='scratched'?'<span class="st bad" style="position:static">✕ Scratched</span>':''}</div>
-    <div class="cmp"><div class="k">Today</div><div>${esc(x.cur)}</div><div class="k">Idea</div><div class="sug">${esc(x.sug)}</div></div>
+    <div class="cmp"><div class="k">Today</div><div>${esc(x.cur)}</div><div class="k">Idea</div><div class="sug">${esc(x.sug)}</div>${x.ex?'<div class="k">Look</div><div>'+x.ex+'</div>':''}</div>
     <div class="why">${esc(x.why)}</div>
     <div class="decide"><button class="btn ok ${s==='confirmed'?'sel':''}" data-dec="confirmed" data-id="${x.id}">✓ Confirm</button><button class="btn bad ${s==='scratched'?'sel':''}" data-dec="scratched" data-id="${x.id}">✕ Scratch</button>${s!=='pending'?`<button class="btn" data-dec="pending" data-id="${x.id}">Reset</button>`:''}</div>
     <textarea data-note="${x.id}" placeholder="Optional note: a different number, or why it was scratched">${esc(n)}</textarea></div>`;}).join(''):'<div class="empty">Nothing matches these filters.</div>';

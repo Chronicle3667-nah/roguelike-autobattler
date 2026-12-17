@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Resource" path="res://resources/gear/talon.tres" id="1_0630p"]
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier3/wyvern_wings.png" id="1_jntmq"]
 [ext_resource type="Resource" path="res://resources/gear/feather.tres" id="2_jntmq"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_x7h7k"]
 
@@ -10,6 +11,7 @@ id = &"wyvern_wings"
 display_name = "Wyvern Wings"
 description = "At the start of each wave, leaps to the enemy backline."
 tier = 3
+icon = ExtResource("1_jntmq")
 recipe = Array[Resource]([ExtResource("1_0630p"), ExtResource("1_0630p"), ExtResource("2_jntmq")])
 stat_percent = Dictionary[int, float]({
 4: 10.0

@@ -37,7 +37,8 @@ func _ready() -> void:
 		RunState.start_run(GameData.leaders[0])
 		RunState.current_node = RunState.act_map.rows[0][0]
 	var map := RunState.act_map
-	waves = WaveFactory.build(RunState.pending_encounter, RunState.act, RunState.depth(), map.theme, RunState.rng)
+	var mutant := RunState.current_node != null and RunState.current_node.mutant
+	waves = WaveFactory.build(RunState.pending_encounter, RunState.act, RunState.depth(), map.theme, RunState.rng, mutant)
 	for wave in waves:
 		for spawn in wave.enemies:
 			MetaProgress.mark_seen(spawn.instance.data)
@@ -61,6 +62,8 @@ func _ready() -> void:
 	hud.gate_bar.leader_hovered.connect(_on_leader_hovered)
 	hud.gate_bar.ultimate_pressed.connect(_try_ultimate)
 	hud.gear_panel.gear_drag_started.connect(board.begin_gear_drag)
+	hud.gear_panel.item_drag_started.connect(board.begin_gear_drag)
+	hud.gear_panel.item_hovered.connect(func(item: ItemData) -> void: hud.inspect_panel.show_item(item))
 	hud.gear_panel.combine_requested.connect(_on_combine_requested)
 	hud.gear_panel.gear_hovered.connect(_on_gear_hovered)
 	hud.gear_panel.unequip_requested.connect(_on_unequip_requested)
@@ -108,7 +111,7 @@ func _refresh_ui() -> void:
 	hud.gate_bar.show_leader(RunState.leader, RunState.leader_progress(), RunState.level_up_cost(), RunState.gold, roster.field_count(), roster.field_cap)
 	if phase == Phase.PREPARATION:
 		hud.gate_bar.set_ultimate(0.0, false, "Ultimate charges in battle" if RunState.leader.has_ultimate() else "Ultimate at Lv 10")
-	hud.gear_panel.show_gear(RunState.gear_inventory)
+	hud.gear_panel.show_gear(RunState.gear_inventory, RunState.items)
 	board.refresh()
 
 
@@ -200,7 +203,11 @@ func _on_sell_requested(unit: MonsterInstance) -> void:
 	_refresh_ui()
 
 
-func _on_gear_dropped(gear: GearData, unit: MonsterInstance) -> void:
+func _on_gear_dropped(gear: Resource, unit: MonsterInstance) -> void:
+	if gear is ItemData:
+		await _use_item(gear, unit)
+		_refresh_ui()
+		return
 	if not RunState.equip_gear(gear, unit):
 		hud.flash_message("No free gear slot")
 	_refresh_ui()
@@ -265,19 +272,22 @@ func _on_unequip_requested(unit: MonsterInstance, piece: GearData) -> void:
 func _on_unit_clicked(unit: MonsterInstance) -> void:
 	if phase != Phase.PREPARATION:
 		return
-	# Actions on a monster: Evolve (with the comparison view), Train, Unequip gear.
+	# Actions on a monster: Evolve (with the comparison view), Train and
+	# Unequip gear. Mutation items are dragged from the backpack instead.
 	var actions: Array[Callable] = []
 	var options := PackedStringArray()
 	var title := unit.data.display_name
 	var body := ""
 	var columns := PackedStringArray()
+	var column_monsters: Array = []
 	if RunState.roster.can_evolve(unit):
 		var next := unit.data.next_form
 		title = "Evolve %s?" % unit.data.display_name
 		body = "Combines 3 copies into 1 %s." % next.display_name
 		columns = MonsterInfo.compare_bbcode(unit.data, next)
+		column_monsters = [unit.data, next]
 		options.append("Evolve")
-		actions.append(func() -> void: RunState.evolve(unit))
+		actions.append(_evolve_unit.bind(unit))
 	var cost := RunState.training_cost(unit)
 	if cost >= 0:
 		options.append("Train +%d%% (%d Gold)" % [roundi(GameData.balance.training_percent), cost])
@@ -289,13 +299,90 @@ func _on_unit_clicked(unit: MonsterInstance) -> void:
 	if not unit.gear.is_empty():
 		options.append("Unequip gear")
 		actions.append(_ask_unequip.bind(unit))
+	if unit.is_mutated():
+		body += "\n\nMutation: %s's passive (%s)." % [unit.mutation.display_name, unit.mutation.passive.display_name]
 	if actions.is_empty():
 		return
 	options.append("Cancel")
-	var answer := await hud.choice_dialog.ask(title, body, options, columns, 0)
+	var answer := await hud.choice_dialog.ask(title, body, options, columns, 0, column_monsters)
 	if answer >= 0 and answer < actions.size():
 		await actions[answer].call()
 		_refresh_ui()
+
+
+## Evolves `unit`. GDD: when a mutated copy is among the 3, the player picks
+## which copy (normal or mutated) becomes the evolved form.
+func _evolve_unit(unit: MonsterInstance) -> void:
+	var group := RunState.roster.evolution_group(unit)
+	var choices: Array[MonsterInstance] = []
+	var normal: MonsterInstance
+	for copy in group:
+		if copy.is_mutated():
+			choices.append(copy)
+		elif normal == null:
+			normal = copy
+	if choices.is_empty():
+		RunState.evolve(unit)
+		return
+	if normal:
+		choices.push_front(normal)
+	var options := PackedStringArray()
+	for copy in choices:
+		options.append("Mutated copy (%s's passive)" % copy.mutation.display_name if copy.is_mutated() else "Normal copy")
+	var answer := await hud.choice_dialog.ask("Which copy evolves?", "The evolved %s keeps the picked copy's mutation, if it has one." % unit.data.next_form.display_name, options)
+	if answer >= 0:
+		RunState.evolve(unit, choices[answer])
+
+
+## GDD mutation items, dragged from the backpack onto a monster: before /
+## after view, then Confirm. Twist Serum goes on a mutated monster and swaps
+## its inherited passive for the other sacrificed monster's. Graft Stone goes
+## on the monster that should get a mutation (the leader too) and moves one
+## there from a mutated monster.
+func _use_item(item: ItemData, unit: MonsterInstance) -> void:
+	if phase != Phase.PREPARATION:
+		return
+	if item.kind == ItemData.Kind.TWIST_SERUM:
+		if not unit.is_mutated() or unit.mutation_other == null or unit.mutation_other.passive == null:
+			hud.flash_message("Twist Serum only works on a mutated monster with another passive to take")
+			return
+		var columns := PackedStringArray([
+			"[b]Before[/b]\n" + _mutation_line(unit.mutation),
+			"[b]After[/b]\n" + _mutation_line(unit.mutation_other)])
+		var answer := await hud.choice_dialog.ask("Twist Serum on %s" % unit.data.display_name, "Switch the inherited passive to the other sacrificed monster's.", PackedStringArray(["Confirm", "Cancel"]), columns, 0)
+		if answer == 0:
+			RunState.twist_mutation(unit)
+		return
+	if unit.is_mutated():
+		hud.flash_message("%s already has a mutation" % unit.data.display_name)
+		return
+	var sources: Array[MonsterInstance] = []
+	var names := PackedStringArray()
+	for other in RunState.roster.units:
+		if other != unit and other.is_mutated():
+			sources.append(other)
+			names.append("%s (%s's passive)" % [other.data.display_name, other.mutation.display_name])
+	if sources.is_empty():
+		hud.flash_message("No mutated monster to take a mutation from")
+		return
+	var source := sources[0]
+	if sources.size() > 1:
+		names.append("Cancel")
+		var pick := await hud.choice_dialog.ask("Graft Stone", "Move which mutation to %s?" % unit.data.display_name, names)
+		if pick < 0 or pick >= sources.size():
+			return
+		source = sources[pick]
+	var columns := PackedStringArray([
+		"[b]Before[/b]\n%s: no mutation\n\n%s: %s" % [unit.data.display_name, source.data.display_name, _mutation_line(source.mutation)],
+		"[b]After[/b]\n%s: %s\n\n%s: no mutation" % [unit.data.display_name, _mutation_line(source.mutation), source.data.display_name]])
+	var answer := await hud.choice_dialog.ask("Graft Stone on %s" % unit.data.display_name, "Move the mutation from %s." % source.data.display_name, PackedStringArray(["Confirm", "Cancel"]), columns, 0)
+	if answer == 0:
+		RunState.graft_mutation(source, unit)
+
+
+## "🧬 Kindled Feathers (from Ashwing): +8% attack speed..."
+static func _mutation_line(source: MonsterData) -> String:
+	return "[color=#b48cff]%s %s[/color] (from %s)\n%s" % [MutationMark.ICON, source.passive.display_name, source.display_name, Readable.format(source.passive.description)]
 
 
 ## Lets the player take a piece of gear off; it returns to the inventory.
@@ -350,9 +437,9 @@ func _check_leader_evolution() -> void:
 
 func _form_text(form: LeaderFormData) -> String:
 	var text := MonsterInfo.describe(form.monster)
-	text += "\n\nTeam passive - %s: %s" % [form.team_bonus_name, form.team_bonus_description]
+	text += "\n\nTeam passive - %s: %s" % [form.team_bonus_name, Readable.plain(form.team_bonus_description)]
 	if form.ultimate:
-		text += "\nUltimate (Lv 10) - %s: %s" % [form.ultimate.display_name, form.ultimate.description]
+		text += "\n★ Ultimate (Lv 10) - %s: %s" % [form.ultimate.display_name, Readable.plain(form.ultimate.description)]
 	if form.is_support:
 		text += "\nCan cast its ultimate from the leader bench."
 	return text
@@ -423,6 +510,12 @@ func _on_enemy_defeated(spawn: WaveData.EnemySpawn) -> void:
 	if RunState.blessings.has(Blessing.Type.GREED):
 		gold += Blessing.GREED_GOLD_PER_KILL
 	RunState.add_gold(gold)
+	# GDD: beating a mutant elite drops a Twist Serum or a Graft Stone.
+	if spawn.is_elite and spawn.instance.is_mutated():
+		var kind: ItemData.Kind = ItemData.Kind.TWIST_SERUM if RunState.rng.randf() < 0.5 else ItemData.Kind.GRAFT_STONE
+		var item := GameData.item_of_kind(kind)
+		RunState.items.append(item)
+		hud.flash_message("Dropped: %s" % item.display_name)
 	# Geared enemies drop the piece they wear (offered after the wave).
 	if not spawn.instance.gear.is_empty():
 		_pending_drops.append_array(spawn.instance.gear)
@@ -488,7 +581,7 @@ func _pick_gear(title: String, choices: Array[GearData]) -> void:
 	var lines := PackedStringArray()
 	for piece in choices:
 		names.append(piece.display_name)
-		lines.append("%s: %s %s" % [piece.display_name, MonsterInfo.stats_text(piece), piece.description])
+		lines.append("%s: %s %s" % [piece.display_name, MonsterInfo.stats_text(piece), Readable.plain(piece.description)])
 	var answer := await hud.choice_dialog.ask(title, "\n".join(lines), names)
 	await GearIntake.receive(choices[clampi(answer, 0, choices.size() - 1)], hud.choice_dialog)
 	_refresh_ui()

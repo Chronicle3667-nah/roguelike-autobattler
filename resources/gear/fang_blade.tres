@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Resource" path="res://resources/gear/claw.tres" id="1_tnadu"]
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/fang_blade.png" id="1_v60xu"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="2_v60xu"]
 
 [resource]
@@ -9,6 +10,7 @@ id = &"fang_blade"
 display_name = "Fang Blade"
 description = "Large Attack bonus: an extra +15% Attack."
 tier = 2
+icon = ExtResource("1_v60xu")
 recipe = Array[Resource]([ExtResource("1_tnadu"), ExtResource("1_tnadu")])
 stat_percent = Dictionary[int, float]({
 0: 35.0

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_bf0aw"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_kucdl"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_nqq3y"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/pyre_falcon.png" id="5_bf0aw"]
 
 [sub_resource type="Resource" id="Resource_b0n8n"]
 script = ExtResource("1_l7r25")
@@ -41,6 +42,8 @@ display_name = "Pyre Falcon"
 monster_class = 2
 form = 3
 summon_price = 3
+key = "Backline burner"
+sprite = ExtResource("5_bf0aw")
 placeholder_shape = 2
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 1300.0

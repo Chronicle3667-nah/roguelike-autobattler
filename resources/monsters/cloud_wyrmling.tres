@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_m43cp"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_m6yhv"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_1qlmf"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/cloud_wyrmling.png" id="6_rphke"]
 
 [sub_resource type="Resource" id="Resource_cajvd"]
 script = ExtResource("1_0l4jo")
@@ -43,6 +44,8 @@ monster_class = 3
 rarity = 1
 next_form = ExtResource("2_rphke")
 summon_price = 3
+key = "Bouncing caster"
+sprite = ExtResource("6_rphke")
 placeholder_shape = 3
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 max_hp = 640.0

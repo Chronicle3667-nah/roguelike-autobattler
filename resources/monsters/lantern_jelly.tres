@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_im14b"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_rywk8"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_j841v"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/lantern_jelly.png" id="5_im14b"]
 
 [sub_resource type="Resource" id="Resource_t72ta"]
 script = ExtResource("1_n80n6")
@@ -42,6 +43,8 @@ element = 1
 monster_class = 1
 form = 3
 summon_price = 3
+key = "Area slower"
+sprite = ExtResource("5_im14b")
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 1380.0
 attack = 156.0

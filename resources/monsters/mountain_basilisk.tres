@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_7xa2i"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_mkqcw"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_3o1i0"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/mountain_basilisk.png" id="5_7xa2i"]
 
 [sub_resource type="Resource" id="Resource_p8fp5"]
 script = ExtResource("1_x06ba")
@@ -41,6 +42,8 @@ element = 3
 monster_class = 4
 form = 3
 summon_price = 3
+key = "Stunning tank"
+sprite = ExtResource("5_7xa2i")
 placeholder_shape = 4
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 2270.0

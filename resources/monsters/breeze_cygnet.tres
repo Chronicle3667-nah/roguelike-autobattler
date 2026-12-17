@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_0co0w"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_6yrtf"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_nv6ho"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/breeze_cygnet.png" id="6_565oi"]
 
 [sub_resource type="Resource" id="Resource_pbxfp"]
 script = ExtResource("1_16xg4")
@@ -42,6 +43,8 @@ display_name = "Breeze Cygnet"
 element = 2
 monster_class = 2
 next_form = ExtResource("2_565oi")
+key = "Cleansing healer"
+sprite = ExtResource("6_565oi")
 placeholder_shape = 2
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 attack = 32.0

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_aevfj"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_kv80d"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_oad0o"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/fire_wyrmling.png" id="6_28yha"]
 
 [sub_resource type="Resource" id="Resource_5fpnl"]
 script = ExtResource("1_ruxbf")
@@ -43,6 +44,8 @@ monster_class = 3
 rarity = 1
 next_form = ExtResource("2_28yha")
 summon_price = 3
+key = "Splash shooter"
+sprite = ExtResource("6_28yha")
 placeholder_shape = 3
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 640.0

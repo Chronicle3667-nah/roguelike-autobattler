@@ -9,10 +9,37 @@ var zone: GameEnums.Zone = GameEnums.Zone.BENCH
 var slot_index := 0
 ## GDD Training: times this monster was trained (each +5% all stats).
 var training := 0
+## GDD Mutation: the form whose passive this monster inherited (null = not
+## mutated). The passive keeps that form's numbers, even after evolving.
+var mutation: MonsterData
+## The other sacrificed monster's form (a Twist Serum switches to it).
+var mutation_other: MonsterData
 
 
 func _init(monster_data: MonsterData = null) -> void:
 	data = monster_data
+
+
+func is_mutated() -> bool:
+	return mutation != null
+
+
+## The inherited passive, or null.
+func mutation_passive() -> PassiveData:
+	return mutation.passive if mutation else null
+
+
+## GDD: each Training raises the inherited passive's numbers by 10% (up to +30%).
+func mutation_scale() -> float:
+	return 1.0 + training * GameData.balance.mutation_training_percent / 100.0
+
+
+## Moves this monster's mutation onto `target` (Graft Stone). One per monster.
+func move_mutation_to(target: MonsterInstance) -> void:
+	target.mutation = mutation
+	target.mutation_other = mutation_other
+	mutation = null
+	mutation_other = null
 
 
 ## True while this monster counts as fielded (fights and counts for synergies).

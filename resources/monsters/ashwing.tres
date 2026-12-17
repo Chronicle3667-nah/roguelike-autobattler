@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_pf1wv"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_6g70a"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_mlpft"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/ashwing.png" id="6_1v572"]
 
 [sub_resource type="Resource" id="Resource_3t3a7"]
 script = ExtResource("1_bqdkd")
@@ -41,6 +42,8 @@ id = &"ashwing"
 display_name = "Ashwing"
 monster_class = 2
 next_form = ExtResource("2_1v572")
+key = "Backline burner"
+sprite = ExtResource("6_1v572")
 placeholder_shape = 2
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 400.0

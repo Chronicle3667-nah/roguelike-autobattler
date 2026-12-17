@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_ptm1v"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_srgrs"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_egtfp"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/spout_calf.png" id="4_srgrs"]
 
 [sub_resource type="Resource" id="Resource_qo56w"]
 script = ExtResource("1_ptm1v")
@@ -31,6 +32,8 @@ rarity = 2
 form = 2
 summon_price = 0
 summonable = false
+key = "Backline leader"
+sprite = ExtResource("4_srgrs")
 placeholder_color = Color(0.4375, 0.64, 0.9625, 1)
 max_hp = 1220.0
 attack = 138.0

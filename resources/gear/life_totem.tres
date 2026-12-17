@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/life_totem.png" id="1_dif10"]
 [ext_resource type="Resource" path="res://resources/gear/heart.tres" id="1_j43po"]
 [ext_resource type="Resource" path="res://resources/gear/crystal.tres" id="2_dif10"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_2mnsb"]
@@ -10,6 +11,7 @@ id = &"life_totem"
 display_name = "Life Totem"
 description = "Heals 15% max HP each time its skill is cast."
 tier = 2
+icon = ExtResource("1_dif10")
 recipe = Array[Resource]([ExtResource("1_j43po"), ExtResource("2_dif10")])
 stat_percent = Dictionary[int, float]({
 6: 15.0

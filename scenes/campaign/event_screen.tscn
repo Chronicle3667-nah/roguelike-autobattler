@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/campaign/event_screen.gd" id="1_event"]
 [ext_resource type="PackedScene" path="res://scenes/ui/reward_dialog.tscn" id="2_reward"]
 [ext_resource type="PackedScene" path="res://scenes/ui/team_view.tscn" id="3_team"]
 [ext_resource type="PackedScene" path="res://scenes/ui/choice_dialog.tscn" id="4_choice"]
 [ext_resource type="Script" path="res://scripts/campaign/map_node_view.gd" id="5_art"]
+[ext_resource type="Texture2D" path="res://Sprites/UI/icons/backpack.png" id="icon_backpack"]
 
 [node name="EventScreen" type="Control"]
 layout_mode = 3
@@ -74,6 +75,7 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="TeamButton" type="Button" parent="Center/Row/Layout"]
+icon = ExtResource("icon_backpack")
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0

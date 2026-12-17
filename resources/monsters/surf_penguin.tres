@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_uqp4l"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_r2yq3"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_qvaqq"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/surf_penguin.png" id="6_epbv3"]
 
 [sub_resource type="Resource" id="Resource_6ghd5"]
 script = ExtResource("1_gxno6")
@@ -44,6 +45,8 @@ monster_class = 2
 form = 2
 next_form = ExtResource("2_epbv3")
 summon_price = 2
+key = "Knockback opener"
+sprite = ExtResource("6_epbv3")
 placeholder_shape = 2
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 810.0

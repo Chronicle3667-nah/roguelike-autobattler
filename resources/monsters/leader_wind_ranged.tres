@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_hfcd3"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_abkbp"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_12w3k"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/aero_harrier.png" id="4_abkbp"]
 
 [sub_resource type="Resource" id="Resource_484xq"]
 script = ExtResource("1_hfcd3")
@@ -32,6 +33,8 @@ rarity = 2
 form = 2
 summon_price = 0
 summonable = false
+key = "Backline leader"
+sprite = ExtResource("4_abkbp")
 placeholder_shape = 2
 placeholder_color = Color(0.6625, 0.92499995, 0.70000005, 1)
 max_hp = 1220.0

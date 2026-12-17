@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_s623e"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_yrcif"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_3y8ps"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/magma_leviathan.png" id="5_s623e"]
 
 [sub_resource type="Resource" id="Resource_n2817"]
 script = ExtResource("1_avywq")
@@ -43,6 +44,8 @@ display_name = "Magma Leviathan"
 monster_class = 1
 rarity = 2
 summon_price = 6
+key = "Burn team-healer"
+sprite = ExtResource("5_s623e")
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 1560.0
 attack = 104.0

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_c0q2c"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_pdidq"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_rd34g"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/gale_swift.png" id="6_ac18g"]
 
 [sub_resource type="Resource" id="Resource_0eg47"]
 script = ExtResource("1_0lvbi")
@@ -44,12 +45,14 @@ monster_class = 2
 form = 2
 next_form = ExtResource("2_ac18g")
 summon_price = 2
+key = "Rapid shooter"
+sprite = ExtResource("6_ac18g")
 placeholder_shape = 2
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 max_hp = 720.0
 attack = 79.0
 speed = 55.0
-attack_speed = 1.1500000000000001
+attack_speed = 1.15
 passive = SubResource("Resource_c6oy8")
 skill = SubResource("Resource_obsnn")
 melee_attack = SubResource("Resource_0eg47")

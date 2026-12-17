@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/gear_panel.gd" id="1_gear"]
+[ext_resource type="Texture2D" path="res://Sprites/UI/icons/recipes.png" id="icon_recipes"]
 
 [node name="GearPanel" type="PanelContainer"]
 custom_minimum_size = Vector2(220, 0)
@@ -21,6 +22,7 @@ theme_type_variation = &"HeaderLabel"
 text = "GEAR BACKPACK 0/8"
 
 [node name="RecipesButton" type="Button" parent="VBox/Header"]
+icon = ExtResource("icon_recipes")
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 12

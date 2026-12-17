@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Resource" path="res://resources/gear/feather.tres" id="1_dsphe"]
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier3/tempest_bow.png" id="1_uw767"]
 [ext_resource type="Resource" path="res://resources/gear/lens.tres" id="2_uw767"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_krglf"]
 
@@ -10,6 +11,7 @@ id = &"tempest_bow"
 display_name = "Tempest Bow"
 description = "Every 4th ranged attack fires 3 arrows in a spread."
 tier = 3
+icon = ExtResource("1_uw767")
 recipe = Array[Resource]([ExtResource("1_dsphe"), ExtResource("1_dsphe"), ExtResource("2_uw767")])
 stat_percent = Dictionary[int, float]({
 4: 20.0

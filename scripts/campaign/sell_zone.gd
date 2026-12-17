@@ -1,0 +1,215 @@
+class_name SellZone
+extends PanelContainer
+## Shop Sell basket (GDD Shop node), under the gear offers: a dashed red box.
+## Drag in every monster (field or bench) and backpack gear piece you don't
+## need; each shows as a tile (click to take it back out). Once something is
+## in, a "Sell N for +X Gold?" prompt with Cancel / red Sell appears in the
+## middle. Nothing sells until Sell is pressed. The leader is refused (GDD).
+
+## Sell was pressed for everything in the basket.
+signal sell_pressed
+## The basket's contents changed (to dim pending monsters and gear).
+signal contents_changed
+## Something was refused, with the reason.
+signal refused(reason: String)
+
+const COLOR := Color("#e05a4f")
+const DASH := 8.0
+const GAP := 5.0
+const TILE := Vector2(48, 48)
+
+## Monsters waiting to be sold.
+var units: Array[MonsterInstance] = []
+## Backpack gear waiting to be sold, by backpack index.
+var gear_indices: Array[int] = []
+## Gold for one entry: price_of_unit(unit) / price_of_gear(index).
+var price_of_unit: Callable
+var price_of_gear: Callable
+
+var _hovering := false
+var _hint: Label
+var _tiles: HFlowContainer
+var _prompt: VBoxContainer
+var _prompt_label: Label
+
+
+func _ready() -> void:
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	custom_minimum_size = Vector2(0, 120)
+	var style := StyleBoxEmpty.new()
+	style.set_content_margin_all(10)
+	add_theme_stylebox_override(&"panel", style)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 8)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(box)
+	_hint = Label.new()
+	_hint.text = "SELL — drag a monster, gear or item here"
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.add_theme_color_override(&"font_color", COLOR)
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_hint)
+	_tiles = HFlowContainer.new()
+	_tiles.alignment = FlowContainer.ALIGNMENT_CENTER
+	_tiles.add_theme_constant_override(&"h_separation", 4)
+	_tiles.add_theme_constant_override(&"v_separation", 4)
+	_tiles.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_tiles)
+	# The prompt sits in the middle of the remaining space.
+	var center := CenterContainer.new()
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(center)
+	_prompt = VBoxContainer.new()
+	_prompt.add_theme_constant_override(&"separation", 6)
+	center.add_child(_prompt)
+	_prompt_label = Label.new()
+	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt_label.add_theme_font_size_override(&"font_size", 16)
+	_prompt_label.add_theme_color_override(&"font_color", Color("#f2c14e"))
+	_prompt.add_child(_prompt_label)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override(&"separation", 10)
+	_prompt.add_child(buttons)
+	var cancel := Button.new()
+	cancel.text = "Cancel"
+	cancel.custom_minimum_size = Vector2(110, 36)
+	cancel.focus_mode = Control.FOCUS_NONE
+	cancel.pressed.connect(clear)
+	buttons.add_child(cancel)
+	var sell := Button.new()
+	sell.text = "Sell"
+	sell.theme_type_variation = &"RedButton"
+	sell.custom_minimum_size = Vector2(110, 36)
+	sell.focus_mode = Control.FOCUS_NONE
+	sell.pressed.connect(sell_pressed.emit)
+	buttons.add_child(sell)
+	mouse_exited.connect(func() -> void:
+		_hovering = false
+		queue_redraw())
+	_rebuild()
+
+
+func is_empty() -> bool:
+	return units.is_empty() and gear_indices.is_empty()
+
+
+func has_unit(unit: MonsterInstance) -> bool:
+	return units.has(unit)
+
+
+func has_gear(index: int) -> bool:
+	return gear_indices.has(index)
+
+
+func total_gold() -> int:
+	var total := 0
+	for unit in units:
+		total += price_of_unit.call(unit)
+	for index in gear_indices:
+		total += price_of_gear.call(index)
+	return total
+
+
+## Empties the basket (Cancel, or after selling).
+func clear() -> void:
+	units.clear()
+	gear_indices.clear()
+	_rebuild()
+
+
+func _rebuild() -> void:
+	for child in _tiles.get_children():
+		child.queue_free()
+	for unit in units:
+		var tile := _tile(unit.data.display_name)
+		var icon := MonsterIcon.new()
+		icon.monster = unit.data
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(icon)
+		tile.pressed.connect(func() -> void:
+			units.erase(unit)
+			_rebuild())
+	for index in gear_indices:
+		var piece := RunState.gear_inventory[index]
+		var tile := _tile(piece.display_name)
+		GearIcon.apply(tile, piece, 2)
+		tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tile.pressed.connect(func() -> void:
+			gear_indices.erase(index)
+			_rebuild())
+	var count := units.size() + gear_indices.size()
+	_prompt.visible = count > 0
+	_tiles.visible = count > 0
+	_prompt_label.text = "Sell %d for +%d Gold?" % [count, total_gold()] if count > 0 else ""
+	contents_changed.emit()
+
+
+func _tile(tooltip: String) -> Button:
+	var tile := Button.new()
+	tile.theme_type_variation = &"SlotButton"
+	tile.custom_minimum_size = TILE
+	tile.focus_mode = Control.FOCUS_NONE
+	tile.tooltip_text = tooltip + " (click to take it back)"
+	_tiles.add_child(tile)
+	return tile
+
+
+func _draw() -> void:
+	var rect := Rect2(Vector2.ONE, size - Vector2.ONE * 2.0)
+	if _hovering:
+		draw_rect(rect, Color(COLOR, 0.15))
+	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	for i in 4:
+		_dashed(corners[i], corners[(i + 1) % 4])
+
+
+func _dashed(from: Vector2, to: Vector2) -> void:
+	var length := from.distance_to(to)
+	var dir := (to - from) / length
+	var at := 0.0
+	while at < length:
+		draw_line(from + dir * at, from + dir * minf(at + DASH, length), COLOR, 2.0)
+		at += DASH + GAP
+
+
+func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+	var ok := _accepts(data)
+	if _hovering != ok:
+		_hovering = ok
+		queue_redraw()
+	return ok
+
+
+func _accepts(data: Variant) -> bool:
+	if not data is Dictionary:
+		return false
+	match data.get("type"):
+		"unit":
+			return not data.unit.is_leader and not units.has(data.unit)
+		"backpack_gear":
+			return not gear_indices.has(data.index)
+	return false
+
+
+func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	_hovering = false
+	queue_redraw()
+	if data.type == "unit":
+		units.append(data.unit)
+	else:
+		gear_indices.append(data.index)
+	_rebuild()
+
+
+func _notification(what: int) -> void:
+	# A refused drag explains itself when released over the basket.
+	if what == NOTIFICATION_DRAG_END and is_visible_in_tree() and get_global_rect().has_point(get_global_mouse_position()):
+		var data: Variant = get_viewport().gui_get_drag_data()
+		if data is Dictionary and data.get("type") == "unit" and data.unit.is_leader:
+			refused.emit("The leader can't be sold.")
+		elif data is Dictionary and data.get("type") == "backpack_item":
+			refused.emit("Items can't be sold yet: they have no Gold price.")

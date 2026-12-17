@@ -63,6 +63,10 @@ var monsters_summoned := 0
 var run_damage := {}
 ## Set when the run ends: won, essence earned and the codex notes.
 var last_result := {}
+## Consumable items carried (Twist Serum, Graft Stone), used in Preparation.
+var items: Array[ItemData] = []
+## Mutations made this run (run end stats and the test bot).
+var mutations_made := 0
 
 
 func start_run(leader_data: LeaderData) -> void:
@@ -93,6 +97,8 @@ func start_run(leader_data: LeaderData) -> void:
 	lives_lost = 0
 	waves_won = 0
 	monsters_summoned = 0
+	mutations_made = 0
+	items.clear()
 	run_damage.clear()
 	last_result.clear()
 	progress.clear()
@@ -164,6 +170,18 @@ func sell(unit: MonsterInstance) -> void:
 	add_gold(unit.data.summon_price)
 
 
+## GDD (approved): gear sells for half its shop
+## price, rounded down.
+func gear_sell_price(piece: GearData) -> int:
+	return GameData.balance.shop_gear_prices[piece.tier - 1] / 2
+
+
+func sell_gear(index: int) -> void:
+	var piece := gear_inventory[index]
+	gear_inventory.remove_at(index)
+	add_gold(gear_sell_price(piece))
+
+
 func equip_gear(piece: GearData, unit: MonsterInstance) -> bool:
 	if unit.gear.size() >= GameData.balance.gear_slots or not gear_inventory.has(piece):
 		return false
@@ -181,9 +199,11 @@ func unequip_gear(piece: GearData, unit: MonsterInstance) -> void:
 		roster.changed.emit()
 
 
-func evolve(unit: MonsterInstance) -> MonsterInstance:
+## `mutation_from`: the copy whose mutation the evolved form keeps (GDD: the
+## player picks the normal or the mutated copy).
+func evolve(unit: MonsterInstance, mutation_from: MonsterInstance = null) -> MonsterInstance:
 	var returned: Array[GearData] = []
-	var evolved := roster.evolve(unit, returned)
+	var evolved := roster.evolve(unit, returned, mutation_from)
 	gear_inventory.append_array(returned)
 	if evolved:
 		evolutions_made += 1
@@ -197,6 +217,71 @@ func evolve_single(unit: MonsterInstance) -> void:
 	evolutions_made += 1
 	unlock_gate_form(unit.data)
 	roster.changed.emit()
+
+
+## GDD Mutation: removes both sacrificed monsters (a mutated one loses its
+## mutation) and adds `result`, which inherits `inherited`'s passive. The
+## result takes a bench slot, or the first sacrificed monster's field slot
+## when the bench is full. Returns the gear the two wore; the caller sends
+## it to the backpack (full-backpack prompt).
+func mutate(first: MonsterInstance, second: MonsterInstance, result: MonsterData, inherited: MonsterData, other: MonsterData) -> Array[GearData]:
+	var returned: Array[GearData] = []
+	returned.append_array(first.gear)
+	returned.append_array(second.gear)
+	var zone := first.zone
+	var index := first.slot_index
+	roster.units.erase(first)
+	roster.units.erase(second)
+	var unit := MonsterInstance.new(result)
+	var bench := roster.free_bench_index()
+	unit.zone = GameEnums.Zone.BENCH if bench != -1 else zone
+	unit.slot_index = bench if bench != -1 else index
+	unit.mutation = inherited
+	unit.mutation_other = other
+	roster.units.append(unit)
+	mutations_made += 1
+	unlock_gate_form(result)
+	MetaProgress.mark_seen(result)
+	roster.changed.emit()
+	return returned
+
+
+## Uses one carried item of `kind`. Returns false when none is carried.
+func use_item(kind: ItemData.Kind) -> bool:
+	for item in items:
+		if item.kind == kind:
+			items.erase(item)
+			return true
+	return false
+
+
+func item_count(kind: ItemData.Kind) -> int:
+	return items.filter(func(item: ItemData) -> bool: return item.kind == kind).size()
+
+
+## GDD Twist Serum: switch the inherited passive to the other sacrificed monster's.
+func twist_mutation(unit: MonsterInstance) -> bool:
+	if not unit.is_mutated() or unit.mutation_other == null or unit.mutation_other.passive == null:
+		return false
+	if not use_item(ItemData.Kind.TWIST_SERUM):
+		return false
+	var previous := unit.mutation
+	unit.mutation = unit.mutation_other
+	unit.mutation_other = previous
+	roster.changed.emit()
+	return true
+
+
+## GDD Graft Stone: move a mutation to another monster, including the leader
+## (1 mutation per monster, so the target must not be mutated).
+func graft_mutation(from: MonsterInstance, to: MonsterInstance) -> bool:
+	if not from.is_mutated() or to.is_mutated() or from == to:
+		return false
+	if not use_item(ItemData.Kind.GRAFT_STONE):
+		return false
+	from.move_mutation_to(to)
+	roster.changed.emit()
+	return true
 
 
 ## Adds a monster picked from a reward (wave, elite or Recruit event).

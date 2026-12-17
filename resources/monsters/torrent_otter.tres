@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_rf6aw"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_kqa3n"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_o03ng"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/torrent_otter.png" id="6_s55j3"]
 
 [sub_resource type="Resource" id="Resource_a03wu"]
 script = ExtResource("1_04uy7")
@@ -42,12 +43,14 @@ element = 1
 form = 2
 next_form = ExtResource("2_s55j3")
 summon_price = 2
+key = "Slowing shooter"
+sprite = ExtResource("6_s55j3")
 placeholder_shape = 1
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 720.0
 attack = 79.0
 speed = 55.0
-attack_speed = 1.1500000000000001
+attack_speed = 1.15
 passive = SubResource("Resource_dlj72")
 skill = SubResource("Resource_w6gcs")
 melee_attack = SubResource("Resource_a03wu")

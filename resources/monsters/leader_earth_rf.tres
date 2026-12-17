@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_lsl41"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_od8iy"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_7tcx2"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/boulder_mortar_tortoise.png" id="4_od8iy"]
 
 [sub_resource type="Resource" id="Resource_6u4s4"]
 script = ExtResource("1_lsl41")
@@ -30,6 +31,8 @@ rarity = 2
 form = 3
 summon_price = 0
 summonable = false
+key = "Backline fighter leader"
+sprite = ExtResource("4_od8iy")
 placeholder_shape = 4
 placeholder_color = Color(0.71500003, 0.595, 0.445, 1)
 max_hp = 2070.0

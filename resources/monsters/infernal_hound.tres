@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_thgcc"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_dbsyg"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_yr7yw"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/infernal_hound.png" id="5_thgcc"]
 
 [sub_resource type="Resource" id="Resource_ly8ar"]
 script = ExtResource("1_1mpj4")
@@ -40,6 +41,8 @@ id = &"infernal_hound"
 display_name = "Infernal Hound"
 form = 3
 summon_price = 3
+key = "Frontline burner"
+sprite = ExtResource("5_thgcc")
 placeholder_shape = 1
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 1460.0

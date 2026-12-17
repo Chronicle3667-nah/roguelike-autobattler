@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_xlmis"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_n2n7g"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_lkqxr"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/glow_angler.png" id="6_8yugf"]
 
 [sub_resource type="Resource" id="Resource_cnfr3"]
 script = ExtResource("1_s4ob4")
@@ -44,6 +45,8 @@ monster_class = 1
 rarity = 1
 next_form = ExtResource("2_8yugf")
 summon_price = 3
+key = "Pulling stunner"
+sprite = ExtResource("6_8yugf")
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 640.0
 attack = 72.0

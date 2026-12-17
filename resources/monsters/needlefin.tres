@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_3glxe"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_1505l"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_60ptu"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/needlefin.png" id="6_4u0w0"]
 
 [sub_resource type="Resource" id="Resource_as31u"]
 script = ExtResource("1_ojncq")
@@ -44,6 +45,8 @@ monster_class = 1
 rarity = 1
 next_form = ExtResource("2_4u0w0")
 summon_price = 3
+key = "Armor piercer"
+sprite = ExtResource("6_4u0w0")
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 680.0
 attack = 75.0

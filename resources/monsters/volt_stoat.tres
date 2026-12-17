@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_lx2if"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_u38vb"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_huyas"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/volt_stoat.png" id="5_lx2if"]
 
 [sub_resource type="Resource" id="Resource_03u11"]
 script = ExtResource("1_xxb2n")
@@ -41,6 +42,8 @@ display_name = "Volt Stoat"
 element = 4
 form = 3
 summon_price = 3
+key = "Static striker"
+sprite = ExtResource("5_lx2if")
 placeholder_shape = 1
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 1460.0

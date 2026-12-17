@@ -5,6 +5,7 @@ extends Control
 ## States: reachable nodes pulse softly, visited nodes turn gray with a check
 ## mark, unreachable nodes stay in color at 45% opacity.
 ## Hover shows the tooltip; on touch screens a long press shows the same text.
+## Mutant elites get a purple ring and a 🧬 badge.
 
 signal selected
 signal info_requested(text: String)
@@ -27,6 +28,7 @@ const LONG_PRESS_SECONDS := 0.5
 
 var type: MapNode.Type = MapNode.Type.BATTLE
 var state: State = State.UNREACHABLE
+var mutant := false
 
 var _pulse := 0.0
 var _press_time := -1.0
@@ -88,6 +90,9 @@ func _draw() -> void:
 		_draw_check(center, radius)
 	else:
 		_draw_icon(center, radius * 0.55)
+	if mutant and state != State.VISITED:
+		draw_arc(center, radius + 3.0, 0, TAU, 40, MutationMark.COLOR, 4.0)
+		MutationMark.draw_icon(self, center + Vector2(radius * 0.55, -radius * 0.45), 18)
 
 
 func _draw_check(c: Vector2, r: float) -> void:

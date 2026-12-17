@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier3/class_emblem.png" id="1_e2y2g"]
 [ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_fjigk"]
 [ext_resource type="Resource" path="res://resources/gear/heart.tres" id="2_e2y2g"]
 [ext_resource type="Resource" path="res://resources/gear/talon.tres" id="3_ediuk"]
@@ -11,6 +12,7 @@ id = &"class_emblem_avian"
 display_name = "Avian Emblem"
 description = "The monster also counts as Avian for synergies."
 tier = 3
+icon = ExtResource("1_e2y2g")
 recipe = Array[Resource]([ExtResource("1_fjigk"), ExtResource("2_e2y2g"), ExtResource("3_ediuk")])
 stat_flat = Dictionary[int, float]({
 1: 8.0,

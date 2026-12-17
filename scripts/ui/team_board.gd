@@ -19,6 +19,8 @@ var show_tooltips := true
 ## (data, unit) -> bool and (data, unit) -> void, for drops onto a monster.
 var accept_drop: Callable
 var on_drop: Callable
+## (unit) -> bool: monsters shown greyed out (e.g. loaded into a shop station).
+var dimmed: Callable
 
 
 func show_roster(roster: Roster) -> void:

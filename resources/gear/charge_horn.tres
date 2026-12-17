@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/charge_horn.png" id="1_cv1co"]
 [ext_resource type="Resource" path="res://resources/gear/claw.tres" id="1_ne374"]
 [ext_resource type="Resource" path="res://resources/gear/talon.tres" id="2_cv1co"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_x81fo"]
@@ -10,6 +11,7 @@ id = &"charge_horn"
 display_name = "Charge Horn"
 description = "In frontline: its first melee hit each wave stuns the target for 1 s."
 tier = 2
+icon = ExtResource("1_cv1co")
 recipe = Array[Resource]([ExtResource("1_ne374"), ExtResource("2_cv1co")])
 stat_percent = Dictionary[int, float]({
 0: 10.0

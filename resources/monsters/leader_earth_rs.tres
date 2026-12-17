@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_j7fnj"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_14wiy"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_kp7f4"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/crystal_shell_oracle.png" id="4_14wiy"]
 
 [sub_resource type="Resource" id="Resource_tp6o2"]
 script = ExtResource("1_j7fnj")
@@ -31,6 +32,8 @@ rarity = 2
 form = 3
 summon_price = 0
 summonable = false
+key = "Backline support leader"
+sprite = ExtResource("4_14wiy")
 placeholder_shape = 4
 placeholder_color = Color(0.71500003, 0.595, 0.445, 1)
 max_hp = 2590.0

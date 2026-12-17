@@ -8,8 +8,8 @@ extends Control
 const SLIDE_SECONDS := 0.2
 const PANEL_WIDTH := 340.0
 const ACTIONS := {
-	&"move_up": "Move up", &"move_down": "Move down", &"move_left": "Move left",
-	&"move_right": "Move right", &"interact": "Interact", &"open_map": "Village map",
+	&"move_left": "Walk left", &"move_right": "Walk right", &"run": "Run (hold)",
+	&"interact": "Interact", &"open_map": "Village map",
 }
 
 @onready var _dim: Control = %Dim
@@ -33,6 +33,31 @@ func _ready() -> void:
 	_speed_option.selected = 1 if GameSettings.default_speed > 1.5 else 0
 	_speed_option.item_selected.connect(func(index: int) -> void: GameSettings.set_default_speed(2.0 if index == 1 else 1.0))
 	_controls_label.text = _controls_text()
+	_add_readability()
+
+
+## GDD readability: "Show full text" in Gameplay, and an Icons tab with the
+## one-page legend.
+func _add_readability() -> void:
+	var full_text := CheckBox.new()
+	full_text.text = "Show full text (stat names next to icons)"
+	full_text.button_pressed = GameSettings.show_full_text
+	full_text.toggled.connect(GameSettings.set_show_full_text)
+	_speed_option.get_parent().add_child(full_text)
+	var tabs: TabContainer = _speed_option.get_parent().get_parent()
+	var scroll := ScrollContainer.new()
+	scroll.name = "Icons"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(scroll)
+	tabs.move_child(scroll, tabs.get_tab_count() - 2)
+	var legend := RichTextLabel.new()
+	legend.bbcode_enabled = true
+	legend.fit_content = true
+	legend.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	legend.add_theme_font_size_override(&"normal_font_size", 12)
+	legend.add_theme_font_size_override(&"bold_font_size", 12)
+	legend.text = Readable.legend_bb()
+	scroll.add_child(legend)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_7l45h"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_3ue8e"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_g12x1"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/volt_drake_brawler.png" id="4_3ue8e"]
 
 [sub_resource type="Resource" id="Resource_ddt33"]
 script = ExtResource("1_7l45h")
@@ -31,6 +32,8 @@ rarity = 2
 form = 2
 summon_price = 0
 summonable = false
+key = "Frontline leader"
+sprite = ExtResource("4_3ue8e")
 placeholder_shape = 3
 placeholder_color = Color(0.96999997, 0.895, 0.4375, 1)
 max_hp = 1730.0

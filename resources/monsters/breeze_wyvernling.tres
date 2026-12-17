@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_ov60c"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_qe4sh"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_sqwgx"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/breeze_wyvernling.png" id="6_6fw27"]
 
 [sub_resource type="Resource" id="Resource_13vab"]
 script = ExtResource("1_sl03w")
@@ -41,6 +42,8 @@ display_name = "Breeze Wyvernling"
 element = 2
 monster_class = 3
 next_form = ExtResource("2_6fw27")
+key = "Gust shooter"
+sprite = ExtResource("6_6fw27")
 placeholder_shape = 3
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 max_hp = 400.0

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_t8dqj"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_5rr4p"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_7hf5s"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/emberpup.png" id="6_8eqcg"]
 
 [sub_resource type="Resource" id="Resource_n4f2s"]
 script = ExtResource("1_gw5uf")
@@ -40,6 +41,8 @@ script = ExtResource("4_5rr4p")
 id = &"emberpup"
 display_name = "Emberpup"
 next_form = ExtResource("2_8eqcg")
+key = "Frontline burner"
+sprite = ExtResource("6_8eqcg")
 placeholder_shape = 1
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 450.0

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_gjcua"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_xkonm"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_d8tgj"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/tempest_falcon.png" id="5_gjcua"]
 
 [sub_resource type="Resource" id="Resource_sgj0e"]
 script = ExtResource("1_bpdyf")
@@ -42,6 +43,8 @@ element = 2
 monster_class = 2
 form = 3
 summon_price = 3
+key = "Rapid shooter"
+sprite = ExtResource("5_gjcua")
 placeholder_shape = 2
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 max_hp = 1300.0

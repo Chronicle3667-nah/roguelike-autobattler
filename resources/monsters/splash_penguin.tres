@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_n0yt4"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_8uxnp"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_h2hwo"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/splash_penguin.png" id="6_2u3gd"]
 
 [sub_resource type="Resource" id="Resource_qffm2"]
 script = ExtResource("1_0f10s")
@@ -42,6 +43,8 @@ display_name = "Splash Penguin"
 element = 1
 monster_class = 2
 next_form = ExtResource("2_2u3gd")
+key = "Knockback opener"
+sprite = ExtResource("6_2u3gd")
 placeholder_shape = 2
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 450.0

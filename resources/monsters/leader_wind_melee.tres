@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_cimku"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_10vus"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_dyiby"]
-[ext_resource type="Texture2D" path="res://Sprites/Units/wind_griffin_evo2/sprite.png" id="4_5inqw"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/aero_griffin.png" id="4_cimku"]
 
 [sub_resource type="Resource" id="Resource_drkrh"]
 script = ExtResource("1_cimku")
@@ -33,7 +33,8 @@ rarity = 2
 form = 2
 summon_price = 0
 summonable = false
-sprite = ExtResource("4_5inqw")
+key = "Frontline leader"
+sprite = ExtResource("4_cimku")
 placeholder_shape = 2
 placeholder_color = Color(0.6625, 0.92499995, 0.70000005, 1)
 max_hp = 1730.0

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_5scnk"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_tcylq"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_5jcep"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/ignis_cub.png" id="4_tcylq"]
 
 [sub_resource type="Resource" id="Resource_n7e3k"]
 script = ExtResource("1_5scnk")
@@ -27,6 +28,8 @@ display_name = "Ignis Cub"
 rarity = 2
 summon_price = 0
 summonable = false
+key = "Leader"
+sprite = ExtResource("4_tcylq")
 placeholder_shape = 1
 placeholder_color = Color(0.94, 0.52, 0.4, 1)
 max_hp = 800.0

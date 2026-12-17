@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_tvmeg"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_wj4fa"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_fi6fl"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/eelet.png" id="6_k2gm1"]
 
 [sub_resource type="Resource" id="Resource_qhul8"]
 script = ExtResource("1_j1lhv")
@@ -42,6 +43,8 @@ display_name = "Eelet"
 element = 4
 monster_class = 1
 next_form = ExtResource("2_k2gm1")
+key = "Chain caster"
+sprite = ExtResource("6_k2gm1")
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 430.0
 attack = 48.0

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_sqvqp"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_ueon2"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_85x4m"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/lightning_wyrm.png" id="4_ueon2"]
 
 [sub_resource type="Resource" id="Resource_ipf4a"]
 script = ExtResource("1_sqvqp")
@@ -30,6 +31,8 @@ rarity = 2
 form = 3
 summon_price = 0
 summonable = false
+key = "Frontline fighter leader"
+sprite = ExtResource("4_ueon2")
 placeholder_shape = 3
 placeholder_color = Color(0.96999997, 0.895, 0.4375, 1)
 max_hp = 2330.0

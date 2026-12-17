@@ -25,6 +25,7 @@ func setup(monster_unit: MonsterInstance, enemy := false) -> void:
 func refresh() -> void:
 	var size_factor := 1.35 if is_boss else (1.15 if is_elite else 1.0)
 	_visual.scale = Vector2.ONE * BattleUnit.SPRITE_SCALE * size_factor
+	_visual.aura = unit.is_mutated()
 	_visual.set_monster(unit.data)
 	queue_redraw()
 
@@ -42,3 +43,6 @@ func _draw() -> void:
 		draw_rect(Rect2(-17, -30, 34 * hp_fraction, 4), Color(0.95, 0.3, 0.3))
 	if is_elite or is_boss:
 		draw_string(font, Vector2(-14, 36), "BOSS" if is_boss else "ELITE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 0.4, 0.4))
+	if unit.is_mutated():
+		var reach := 16.0 * absf(_visual.scale.x)
+		MutationMark.draw_icon(self, Vector2(-reach - 4.0, -reach + 10.0), 12)

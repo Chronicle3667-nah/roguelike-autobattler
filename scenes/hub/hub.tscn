@@ -1,133 +1,106 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/hub/hub.gd" id="1_hub"]
-[ext_resource type="Script" path="res://scripts/hub/hub_area.gd" id="2_area"]
-[ext_resource type="Script" path="res://scripts/hub/summoner.gd" id="3_summoner"]
-[ext_resource type="Script" path="res://scripts/hub/minimap.gd" id="4_minimap"]
-[ext_resource type="PackedScene" path="res://scenes/hub/area_panel.tscn" id="5_panel"]
-[ext_resource type="PackedScene" path="res://scenes/ui/choice_dialog.tscn" id="6_choice"]
-[ext_resource type="Script" path="res://scripts/hub/village_map.gd" id="7_village"]
-
-[sub_resource type="CircleShape2D" id="CircleShape2D_summoner"]
-radius = 12.0
+[ext_resource type="Script" path="res://scripts/hub/hub_street.gd" id="2_street"]
+[ext_resource type="Resource" path="res://resources/hub/street.tres" id="3_layout"]
+[ext_resource type="Script" path="res://scripts/hub/summoner.gd" id="4_summoner"]
+[ext_resource type="Script" path="res://scripts/hub/backdrop_layer.gd" id="5_layer"]
+[ext_resource type="Script" path="res://scripts/hub/street_strip.gd" id="6_strip"]
+[ext_resource type="PackedScene" path="res://scenes/hub/area_panel.tscn" id="7_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/choice_dialog.tscn" id="8_choice"]
 
 [node name="Hub" type="Node2D"]
 script = ExtResource("1_hub")
 
-[node name="Ground" type="ColorRect" parent="."]
-offset_left = -200.0
-offset_top = -200.0
-offset_right = 1800.0
-offset_bottom = 1350.0
-mouse_filter = 2
-color = Color(0.22, 0.35, 0.2, 1)
-
-[node name="Village" type="ColorRect" parent="."]
-offset_right = 1600.0
-offset_bottom = 1150.0
-mouse_filter = 2
-color = Color(0.3, 0.45, 0.25, 1)
-
-[node name="VillageMap" type="Node2D" parent="."]
-unique_name_in_owner = true
-script = ExtResource("7_village")
-
-[node name="Areas" type="Node2D" parent="."]
+[node name="Backdrop" type="Node2D" parent="."]
 unique_name_in_owner = true
 
-[node name="Gate" type="Area2D" parent="Areas"]
-position = Vector2(800, 100)
-script = ExtResource("2_area")
-area_id = &"gate"
-display_name = "Gate"
-color = Color(0.45, 0.5, 0.6, 1)
+[node name="Far" type="Parallax2D" parent="Backdrop"]
+scroll_scale = Vector2(0.2, 1)
+repeat_size = Vector2(1280, 0)
+repeat_times = 4
 
-[node name="SummonerAltar" type="Area2D" parent="Areas"]
-position = Vector2(800, 560)
-script = ExtResource("2_area")
-area_id = &"summoner_altar"
-size = Vector2(110, 80)
-display_name = "Summoner Altar"
-color = Color(0.5, 0.35, 0.65, 1)
+[node name="FarLayer" type="Node2D" parent="Backdrop/Far"]
+script = ExtResource("5_layer")
 
-[node name="Library" type="Area2D" parent="Areas"]
-position = Vector2(330, 260)
-script = ExtResource("2_area")
-area_id = &"library"
-display_name = "Library"
-color = Color(0.3, 0.4, 0.65, 1)
+[node name="Mid" type="Parallax2D" parent="Backdrop"]
+scroll_scale = Vector2(0.55, 1)
+repeat_size = Vector2(1280, 0)
+repeat_times = 4
 
-[node name="BuilderHouse" type="Area2D" parent="Areas"]
-position = Vector2(330, 930)
-script = ExtResource("2_area")
-area_id = &"builder_house"
-display_name = "Builder House"
-color = Color(0.55, 0.4, 0.25, 1)
+[node name="MidLayer" type="Node2D" parent="Backdrop/Mid"]
+script = ExtResource("5_layer")
+kind = 1
 
-[node name="ResearchCenter" type="Area2D" parent="Areas"]
-position = Vector2(1270, 260)
-script = ExtResource("2_area")
-area_id = &"research_center"
-display_name = "Monster Research Center"
-color = Color(0.3, 0.55, 0.4, 1)
-
-[node name="Blacksmith" type="Area2D" parent="Areas"]
-position = Vector2(210, 600)
-script = ExtResource("2_area")
-area_id = &"blacksmith"
-display_name = "Blacksmith"
-color = Color(0.6, 0.3, 0.25, 1)
-
-[node name="Shop" type="Area2D" parent="Areas"]
-position = Vector2(1390, 600)
-script = ExtResource("2_area")
-area_id = &"shop"
-display_name = "Shop"
-color = Color(0.65, 0.55, 0.25, 1)
-
-[node name="Summoner" type="CharacterBody2D" parent="."]
+[node name="Street" type="Node2D" parent="."]
 unique_name_in_owner = true
-position = Vector2(800, 1010)
-motion_mode = 1
-script = ExtResource("3_summoner")
+script = ExtResource("2_street")
+layout = ExtResource("3_layout")
 
-[node name="Collision" type="CollisionShape2D" parent="Summoner"]
-shape = SubResource("CircleShape2D_summoner")
+[node name="Summoner" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_summoner")
 
-[node name="Camera" type="Camera2D" parent="Summoner"]
-limit_left = -200
-limit_top = -200
-limit_right = 1800
-limit_bottom = 1350
-position_smoothing_enabled = true
+[node name="Foreground" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Fore" type="Parallax2D" parent="Foreground"]
+scroll_scale = Vector2(1.2, 1)
+repeat_size = Vector2(1280, 0)
+repeat_times = 4
+
+[node name="ForeLayer" type="Node2D" parent="Foreground/Fore"]
+script = ExtResource("5_layer")
+kind = 2
+
+[node name="Camera" type="Camera2D" parent="."]
+unique_name_in_owner = true
 
 [node name="UI" type="CanvasLayer" parent="."]
 
-[node name="Minimap" type="Control" parent="UI"]
-unique_name_in_owner = true
-layout_mode = 3
+[node name="MinimapPanel" type="PanelContainer" parent="UI"]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -202.0
+offset_left = -300.0
 offset_top = 10.0
 offset_right = -10.0
-offset_bottom = 148.0
+offset_bottom = 84.0
 grow_horizontal = 0
+theme_type_variation = &"PillPanel"
+
+[node name="VBox" type="VBoxContainer" parent="UI/MinimapPanel"]
+layout_mode = 2
 mouse_filter = 2
-script = ExtResource("4_minimap")
+theme_override_constants/separation = 2
+
+[node name="MapLabel" type="Label" parent="UI/MinimapPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "MAP · M"
+
+[node name="Minimap" type="Control" parent="UI/MinimapPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+script = ExtResource("6_strip")
 
 [node name="EssencePill" type="PanelContainer" parent="UI"]
-offset_left = 10.0
-offset_top = 10.0
-offset_right = 190.0
-offset_bottom = 54.0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -190.0
+offset_top = 90.0
+offset_right = -10.0
+offset_bottom = 130.0
+grow_horizontal = 0
 theme_type_variation = &"PillPanel"
 
 [node name="EssenceLabel" type="Label" parent="UI/EssencePill"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0.83, 1, 1)
+horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="AreaPill" type="PanelContainer" parent="UI"]
@@ -161,17 +134,14 @@ layout_mode = 2
 
 [node name="GuideLabel" type="Label" parent="UI"]
 unique_name_in_owner = true
-anchors_preset = 7
+anchors_preset = 5
 anchor_left = 0.5
-anchor_top = 1.0
 anchor_right = 0.5
-anchor_bottom = 1.0
 offset_left = -380.0
-offset_top = -96.0
+offset_top = 64.0
 offset_right = 380.0
-offset_bottom = -66.0
+offset_bottom = 100.0
 grow_horizontal = 2
-grow_vertical = 0
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
@@ -185,46 +155,87 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -300.0
+offset_left = -360.0
 offset_top = -60.0
-offset_right = 300.0
+offset_right = 360.0
 offset_bottom = -30.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
+autowrap_mode = 3
 
-[node name="MapMenu" type="PanelContainer" parent="UI"]
+[node name="Map" type="Control" parent="UI"]
 unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="UI/Map"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="MapPanel" type="PanelContainer" parent="UI/Map"]
+layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -150.0
-offset_top = -170.0
-offset_right = 150.0
-offset_bottom = 170.0
+offset_left = -580.0
+offset_top = -150.0
+offset_right = 580.0
+offset_bottom = 150.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="UI/MapMenu"]
+[node name="VBox" type="VBoxContainer" parent="UI/Map/MapPanel"]
 layout_mode = 2
+theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="UI/MapMenu/VBox"]
+[node name="Title" type="Label" parent="UI/Map/MapPanel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Travel to"
+theme_type_variation = &"HeaderLabel"
+text = "Village map · click a place to travel there"
 horizontal_alignment = 1
 
-[node name="MapButtons" type="VBoxContainer" parent="UI/MapMenu/VBox"]
+[node name="MapStrip" type="Control" parent="UI/Map/MapPanel/VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 170)
 layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("6_strip")
 
-[node name="AreaPanel" parent="UI" instance=ExtResource("5_panel")]
+[node name="MapClose" type="Button" parent="UI/Map/MapPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 40)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "Close"
+
+[node name="AreaPanel" parent="UI" instance=ExtResource("7_panel")]
 unique_name_in_owner = true
 
-[node name="ChoiceDialog" parent="UI" instance=ExtResource("6_choice")]
+[node name="ChoiceDialog" parent="UI" instance=ExtResource("8_choice")]
 unique_name_in_owner = true
+
+[node name="Fade" type="ColorRect" parent="UI"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)

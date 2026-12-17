@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_ackxf"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_mxeq7"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_7irdj"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/boulder_crab.png" id="5_ackxf"]
 
 [sub_resource type="Resource" id="Resource_lwf03"]
 script = ExtResource("1_a6d7c")
@@ -42,6 +43,8 @@ element = 3
 monster_class = 1
 form = 3
 summon_price = 3
+key = "Blocking tank"
+sprite = ExtResource("5_ackxf")
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 2270.0
 attack = 91.0

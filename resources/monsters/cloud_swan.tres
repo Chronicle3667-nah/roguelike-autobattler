@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_7sr20"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_we8q0"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_hlwpt"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/cloud_swan.png" id="5_7sr20"]
 
 [sub_resource type="Resource" id="Resource_ep530"]
 script = ExtResource("1_mrj8r")
@@ -42,6 +43,8 @@ element = 2
 monster_class = 2
 form = 3
 summon_price = 3
+key = "Cleansing healer"
+sprite = ExtResource("5_7sr20")
 placeholder_shape = 2
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 max_hp = 1620.0

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_77hvk"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_8vt3x"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_7alev"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/boulder_armadillo.png" id="5_77hvk"]
 
 [sub_resource type="Resource" id="Resource_0oead"]
 script = ExtResource("1_2k7g4")
@@ -41,6 +42,8 @@ display_name = "Boulder Armadillo"
 element = 3
 form = 3
 summon_price = 3
+key = "Stunning roller"
+sprite = ExtResource("5_77hvk")
 placeholder_shape = 1
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 1460.0

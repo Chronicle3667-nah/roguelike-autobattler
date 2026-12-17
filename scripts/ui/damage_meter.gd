@@ -64,7 +64,7 @@ func _draw_bars() -> void:
 		var value: float = _meter[unit][key]
 		var icon_center := Vector2(ICON_SIZE / 2.0, y + ROW_HEIGHT / 2.0)
 		if unit.data.sprite:
-			_bars.draw_texture_rect(unit.data.sprite, Rect2(icon_center - Vector2.ONE * ICON_SIZE / 2.0, Vector2.ONE * ICON_SIZE), false)
+			_bars.draw_texture_rect(unit.data.sprite, MonsterVisual.centered_rect(unit.data.sprite, Rect2(icon_center - Vector2.ONE * ICON_SIZE / 2.0, Vector2.ONE * ICON_SIZE)), false)
 		else:
 			MonsterVisual.draw_placeholder(_bars, unit.data, icon_center, ICON_SIZE / 30.0)
 		var bar_x := ICON_SIZE + 6.0

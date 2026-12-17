@@ -6,6 +6,26 @@ extends SceneTree
 ## Edit the colors here and run it again rather than editing the .tres by hand.
 
 const OUTPUT := "res://resources/ui/game_theme.tres"
+## Sub-theme for parchment surfaces (Gate cards, inspect panel, tooltips):
+## set a Control's theme to it and its children get dark ink text.
+const PAGE_OUTPUT := "res://resources/ui/page_theme.tres"
+## Stone & Seal frame kit (PixelLab, 2026-12-17), pre-scaled 2x so UI pixels
+## match monster pixels. Set USE_KIT = false to go back to flat boxes.
+const KIT := "res://Sprites/UI/kit_v1/x2/"
+const USE_KIT := true
+## Summoner's Hand pixel fonts (tools/font/build_font.py). Sizes are whole
+## multiples of the font's pixel grid so letters stay crisp.
+const USE_FONT := true
+const BODY_FONT := "res://Fonts/summoners_hand.ttf"
+const TITLE_FONT := "res://Fonts/summoners_hand_title.ttf"
+const BODY_SIZE := 12
+const TITLE_SIZE := 24
+
+# Stone & Seal palette (GDD UI theme).
+const INK := Color("#231b17")
+const SEPIA := Color("#6b5440")
+const PARCHMENT_TEXT := Color("#efe6cf")
+const STONE_GOLD := Color("#d4a845")
 
 # Mockup palette.
 const UI := Color("#1b1e2b")
@@ -28,6 +48,12 @@ func _initialize() -> void:
 	_labels(theme)
 	_bars(theme)
 	_tabs(theme)
+	if USE_FONT:
+		_fonts(theme)
+	if USE_KIT:
+		_kit(theme)
+		var page := _page_theme()
+		print("Saved %s: %s" % [PAGE_OUTPUT, error_string(ResourceSaver.save(page, PAGE_OUTPUT))])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT.get_base_dir()))
 	var error := ResourceSaver.save(theme, OUTPUT)
 	print("Saved %s: %s" % [OUTPUT, error_string(error)])
@@ -147,3 +173,119 @@ func _tabs(theme: Theme) -> void:
 	theme.set_color(&"font_selected_color", &"TabBar", TEXT)
 	theme.set_color(&"font_unselected_color", &"TabBar", MUTED)
 	theme.set_color(&"font_hovered_color", &"TabBar", TEXT)
+
+
+## 9-slice box from a kit piece. Margins are in (2x) texture pixels.
+func _tex(piece: String, margin: float, content := 10.0, margin_y := -1.0) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = load(KIT + piece + ".png")
+	var my := margin if margin_y < 0.0 else margin_y
+	box.texture_margin_left = margin
+	box.texture_margin_right = margin
+	box.texture_margin_top = my
+	box.texture_margin_bottom = my
+	box.set_content_margin_all(content)
+	box.content_margin_left = maxf(content, margin)
+	box.content_margin_right = maxf(content, margin)
+	return box
+
+
+func _plaque(color: String) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = load("res://Sprites/UI/buttons/plaque_%s.png" % color)
+	box.set_texture_margin_all(8.0)
+	box.content_margin_left = 14.0
+	box.content_margin_right = 14.0
+	box.content_margin_top = 6.0
+	box.content_margin_bottom = 8.0
+	return box
+
+
+func _tinted(box: StyleBoxTexture, tint: Color) -> StyleBoxTexture:
+	var copy: StyleBoxTexture = box.duplicate()
+	copy.modulate_color = tint
+	return copy
+
+
+func _texture_buttons(theme: Theme, type: StringName, box: StyleBoxTexture, font: Color) -> void:
+	theme.set_stylebox(&"normal", type, box)
+	theme.set_stylebox(&"hover", type, _tinted(box, Color(1.18, 1.18, 1.18)))
+	theme.set_stylebox(&"pressed", type, _tinted(box, Color(0.8, 0.8, 0.8)))
+	theme.set_stylebox(&"hover_pressed", type, _tinted(box, Color(0.9, 0.9, 0.9)))
+	theme.set_stylebox(&"disabled", type, _tinted(box, Color(0.55, 0.55, 0.55, 0.7)))
+	theme.set_stylebox(&"focus", type, StyleBoxEmpty.new())
+	for state in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color", &"font_focus_color"]:
+		theme.set_color(state, type, font)
+	theme.set_color(&"font_disabled_color", type, Color(font, 0.45))
+
+
+## Swaps the flat boxes for the Stone & Seal kit pieces.
+func _kit(theme: Theme) -> void:
+	var window := _tex("window", 28.0, 14.0)
+	window.content_margin_top = 18.0
+	window.content_margin_bottom = 12.0
+	theme.set_stylebox(&"panel", &"PanelContainer", window)
+	theme.set_stylebox(&"panel", &"Panel", window)
+	theme.set_stylebox(&"panel", &"PillPanel", _tex("banner", 24.0, 8.0, 20.0))
+	theme.set_stylebox(&"panel", &"CardPanel", _tex("tooltip", 20.0, 10.0, 16.0))
+	theme.set_stylebox(&"panel", &"SlotPanel", _tex("slot", 14.0, 4.0))
+	theme.set_stylebox(&"panel", &"TooltipPanel", _tex("page", 28.0, 12.0))
+	theme.set_color(&"font_color", &"TooltipLabel", INK)
+	_texture_buttons(theme, &"Button", _tex("button_square", 12.0, 8.0), PARCHMENT_TEXT)
+	# Main action buttons: plaque style from tools/make_buttons.py (wax seal dropped).
+	_texture_buttons(theme, &"GreenButton", _plaque("green"), Color.WHITE)
+	_texture_buttons(theme, &"GoldButton", _plaque("bronze"), Color("#fff1df"))
+	_texture_buttons(theme, &"RedButton", _plaque("red"), Color("#fff1df"))
+	var slot := _tex("slot", 14.0, 2.0)
+	_texture_buttons(theme, &"SlotButton", slot, PARCHMENT_TEXT)
+	var bar_bg := _tex("bar_plain", 8.0, 0.0)
+	theme.set_stylebox(&"background", &"ProgressBar", bar_bg)
+	theme.set_stylebox(&"background", &"GoldBar", _tex("bar_gold", 8.0, 0.0))
+	theme.set_color(&"font_color", &"HeaderLabel", STONE_GOLD)
+	theme.set_color(&"font_color", &"Label", PARCHMENT_TEXT)
+
+
+## Parchment sub-theme: page frame, Gate-card buttons and dark ink text.
+func _page_theme() -> Theme:
+	var page := Theme.new()
+	var frame := _tex("page", 28.0, 12.0)
+	page.set_stylebox(&"panel", &"PanelContainer", frame)
+	page.set_stylebox(&"panel", &"Panel", frame)
+	var card := _tex("card", 18.0, 6.0)
+	card.content_margin_top = 8.0
+	card.content_margin_bottom = 6.0
+	_texture_buttons(page, &"Button", card, INK)
+	page.set_color(&"font_color", &"Label", INK)
+	page.set_type_variation(&"MutedLabel", &"Label")
+	page.set_color(&"font_color", &"MutedLabel", SEPIA)
+	page.set_type_variation(&"HeaderLabel", &"Label")
+	page.set_color(&"font_color", &"HeaderLabel", Color("#8a6424"))
+	page.set_color(&"default_color", &"RichTextLabel", INK)
+	return page
+
+
+## Pixel fonts: body everywhere, title font for big headings and gold numbers.
+func _fonts(theme: Theme) -> void:
+	var body := _pixel_font(BODY_FONT, BODY_SIZE)
+	var title := _pixel_font(TITLE_FONT, TITLE_SIZE)
+	theme.default_font = body
+	theme.default_font_size = BODY_SIZE
+	for type: StringName in [&"HeaderLabel", &"MutedLabel", &"ProgressBar"]:
+		theme.set_font_size(&"font_size", type, BODY_SIZE)
+	for type: StringName in [&"TitleLabel", &"GoldLabel"]:
+		theme.set_font(&"font", type, title)
+		theme.set_font_size(&"font_size", type, TITLE_SIZE)
+
+
+## Copy of a font that always renders on its pixel grid: any requested size is
+## drawn at the nearest whole multiple of the native size (13 -> 12, 26 -> 24).
+func _pixel_font(path: String, native_size: int) -> FontFile:
+	var font: FontFile = (load(path) as FontFile).duplicate(true)
+	font.fixed_size = native_size
+	font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
+	font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	font.hinting = TextServer.HINTING_NONE
+	font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	var out := path.get_basename() + "_pixel.tres"
+	print("Saved %s: %s" % [out, error_string(ResourceSaver.save(font, out))])
+	return load(out)

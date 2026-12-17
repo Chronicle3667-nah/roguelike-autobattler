@@ -1,10 +1,12 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/monster_card.gd" id="1_card"]
 [ext_resource type="Script" path="res://scripts/ui/monster_icon.gd" id="2_icon"]
+[ext_resource type="Theme" path="res://resources/ui/page_theme.tres" id="3_page"]
 
 [node name="MonsterCard" type="Button"]
-custom_minimum_size = Vector2(118, 112)
+theme = ExtResource("3_page")
+custom_minimum_size = Vector2(118, 132)
 script = ExtResource("1_card")
 
 [node name="Content" type="VBoxContainer" parent="."]
@@ -12,24 +14,20 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = 4.0
-offset_right = -4.0
-offset_bottom = -4.0
+offset_left = 11.0
+offset_top = 8.0
+offset_right = -11.0
+offset_bottom = -9.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 0
 
-[node name="RarityLabel" type="Label" parent="Content"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 10
-
 [node name="Icon" type="Control" parent="Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+size_flags_vertical = 3
 mouse_filter = 2
 script = ExtResource("2_icon")
 
@@ -40,16 +38,43 @@ theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
 text_overrun_behavior = 3
 
-[node name="ArchetypeLabel" type="Label" parent="Content"]
+[node name="RarityLabel" type="Label" parent="Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 10
 horizontal_alignment = 1
-text_overrun_behavior = 3
+autowrap_mode = 3
 
 [node name="PriceLabel" type="Label" parent="Content"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_colors/font_color = Color(0.55, 0.36, 0.06, 1)
 theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
+
+[node name="Traits" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 13.0
+offset_top = 13.0
+offset_right = 29.0
+offset_bottom = 47.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Stars" type="RichTextLabel" parent="."]
+unique_name_in_owner = true
+theme_override_font_sizes/normal_font_size = 15
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -76.0
+offset_top = 12.0
+offset_right = -13.0
+offset_bottom = 34.0
+grow_horizontal = 0
+mouse_filter = 2
+bbcode_enabled = true
+scroll_active = false
+autowrap_mode = 0

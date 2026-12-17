@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier3/berserker_fang.png" id="1_73pnv"]
 [ext_resource type="Resource" path="res://resources/gear/claw.tres" id="1_bfxxx"]
 [ext_resource type="Resource" path="res://resources/gear/feather.tres" id="2_73pnv"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_2ltdy"]
@@ -10,6 +11,7 @@ id = &"berserker_fang"
 display_name = "Berserker Fang"
 description = "Each attack gives +5% attack speed for the rest of the wave, up to +50%."
 tier = 3
+icon = ExtResource("1_73pnv")
 recipe = Array[Resource]([ExtResource("1_bfxxx"), ExtResource("1_bfxxx"), ExtResource("2_73pnv")])
 stat_percent = Dictionary[int, float]({
 0: 20.0,

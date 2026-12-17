@@ -24,6 +24,7 @@ const PERK_RESEARCH_CAPACITY := &"research_capacity"
 const PERK_FREE_REFRESH := &"free_refresh"
 const PERK_FAIR_PRICE := &"fair_price"
 const PERK_ESSENCE_BONUS := &"essence_bonus"
+const PERK_MUTATION_REROLL := &"mutation_reroll"
 
 var essence := 0
 var unlocked_areas: Array[StringName] = STARTING_AREAS.duplicate()
@@ -31,7 +32,7 @@ var unlocked_leaders: Array[StringName] = []
 var selected_leader: StringName = &""
 var perk_levels := {
 	PERK_EXTRA_LIFE: 0, PERK_FORGE_CAPACITY: 0, PERK_RESEARCH_CAPACITY: 0,
-	PERK_FREE_REFRESH: 0, PERK_FAIR_PRICE: 0, PERK_ESSENCE_BONUS: 0,
+	PERK_FREE_REFRESH: 0, PERK_FAIR_PRICE: 0, PERK_ESSENCE_BONUS: 0, PERK_MUTATION_REROLL: 0,
 }
 ## Monster ids met as enemies or offered in the Summoning Gate.
 var seen_monsters: Array[StringName] = []
@@ -45,6 +46,8 @@ var runs_won := 0
 var ascension_level := 0
 ## Codex "see N monsters" milestones already rewarded.
 var codex_milestones_claimed := 0
+## Built hub areas whose rebuild animation has played on the street.
+var rebuilt_shown: Array[StringName] = STARTING_AREAS.duplicate()
 ## Codex milestone messages not yet shown (added to the run summary).
 var codex_notes: PackedStringArray = []
 
@@ -104,6 +107,13 @@ func unlock_leader(leader: LeaderData) -> bool:
 	return true
 
 
+## The rebuild animation of a built area has played (GDD Hub, locked areas).
+func mark_rebuilt_shown(area: StringName) -> void:
+	if not rebuilt_shown.has(area):
+		rebuilt_shown.append(area)
+		save_progress()
+
+
 func select_leader(leader: LeaderData) -> void:
 	if unlocked_leaders.has(leader.id):
 		selected_leader = leader.id
@@ -114,6 +124,15 @@ func perk_cost(perk: StringName) -> int:
 	var costs := _perk_costs(perk)
 	var level: int = perk_levels[perk]
 	return costs[level] if level < costs.size() else -1
+
+
+## Essence cost of each level of a perk.
+func perk_costs(perk: StringName) -> PackedInt32Array:
+	return _perk_costs(perk)
+
+
+func perk_max_level(perk: StringName) -> int:
+	return _perk_costs(perk).size()
 
 
 func buy_perk(perk: StringName) -> bool:
@@ -140,6 +159,8 @@ func _perk_costs(perk: StringName) -> PackedInt32Array:
 			return balance.fair_price_perk_costs
 		PERK_ESSENCE_BONUS:
 			return balance.essence_bonus_perk_costs
+		PERK_MUTATION_REROLL:
+			return balance.mutation_reroll_perk_costs
 	return PackedInt32Array()
 
 
@@ -234,6 +255,15 @@ func seen_base_forms() -> Array[MonsterData]:
 	return result
 
 
+## Every summonable base form (Form 1), seen or not: the full codex.
+func codex_base_forms() -> Array[MonsterData]:
+	var result: Array[MonsterData] = []
+	for monster in GameData.monsters:
+		if monster.summonable and GameData.previous_form(monster) == null:
+			result.append(monster)
+	return result
+
+
 func mark_seen(monster: MonsterData) -> void:
 	if not seen_monsters.has(monster.id):
 		var elements_before := completed_codex_elements()
@@ -273,6 +303,7 @@ func save_progress() -> void:
 	config.set_value("meta", "runs_won", runs_won)
 	config.set_value("meta", "ascension_level", ascension_level)
 	config.set_value("meta", "codex_milestones_claimed", codex_milestones_claimed)
+	config.set_value("meta", "rebuilt_shown", rebuilt_shown)
 	config.save(SAVE_PATH)
 
 
@@ -295,3 +326,5 @@ func load_progress() -> void:
 	runs_won = config.get_value("meta", "runs_won", 0)
 	ascension_level = config.get_value("meta", "ascension_level", 0)
 	codex_milestones_claimed = config.get_value("meta", "codex_milestones_claimed", 0)
+	# Saves from before the street hub: areas built back then need no animation.
+	rebuilt_shown.assign(config.get_value("meta", "rebuilt_shown", unlocked_areas))

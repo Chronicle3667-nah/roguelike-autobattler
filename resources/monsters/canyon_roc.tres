@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_b5i71"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_waghl"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_xnvao"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/canyon_roc.png" id="5_b5i71"]
 
 [sub_resource type="Resource" id="Resource_nvbca"]
 script = ExtResource("1_ccwjx")
@@ -41,6 +42,8 @@ element = 3
 monster_class = 2
 rarity = 2
 summon_price = 6
+key = "Boulder bomber"
+sprite = ExtResource("5_b5i71")
 placeholder_shape = 2
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 1040.0

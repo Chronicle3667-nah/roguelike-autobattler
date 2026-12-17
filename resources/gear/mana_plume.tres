@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/mana_plume.png" id="1_0h31x"]
 [ext_resource type="Resource" path="res://resources/gear/feather.tres" id="1_dbw7q"]
 [ext_resource type="Resource" path="res://resources/gear/crystal.tres" id="2_0h31x"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_t3rm3"]
@@ -10,6 +11,7 @@ id = &"mana_plume"
 display_name = "Mana Plume"
 description = "Each attack fills its skill bar an extra 3%."
 tier = 2
+icon = ExtResource("1_0h31x")
 recipe = Array[Resource]([ExtResource("1_dbw7q"), ExtResource("2_0h31x")])
 stat_percent = Dictionary[int, float]({
 4: 10.0,

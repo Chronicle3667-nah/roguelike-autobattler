@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_8p4o0"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_kyfht"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_o3fk2"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/volt_hummer.png" id="6_o0o38"]
 
 [sub_resource type="Resource" id="Resource_n5xjs"]
 script = ExtResource("1_r5gms")
@@ -43,6 +44,8 @@ monster_class = 2
 rarity = 1
 next_form = ExtResource("2_o0o38")
 summon_price = 3
+key = "Bolt shooter"
+sprite = ExtResource("6_o0o38")
 placeholder_shape = 2
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 600.0

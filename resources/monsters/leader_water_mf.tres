@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_1vjpk"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_e5lxj"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_japhy"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/megalodon.png" id="4_e5lxj"]
 
 [sub_resource type="Resource" id="Resource_k6ojt"]
 script = ExtResource("1_1vjpk")
@@ -31,6 +32,8 @@ rarity = 2
 form = 3
 summon_price = 0
 summonable = false
+key = "Frontline fighter leader"
+sprite = ExtResource("4_e5lxj")
 placeholder_color = Color(0.4375, 0.64, 0.9625, 1)
 max_hp = 2330.0
 attack = 259.0

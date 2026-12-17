@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/sages_eye.png" id="1_e5dxs"]
 [ext_resource type="Resource" path="res://resources/gear/lens.tres" id="1_wvylu"]
 [ext_resource type="Resource" path="res://resources/gear/crystal.tres" id="2_e5dxs"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_8m4ym"]
@@ -10,6 +11,7 @@ id = &"sages_eye"
 display_name = "Sage's Eye"
 description = "Skill bar starts each wave half full."
 tier = 2
+icon = ExtResource("1_e5dxs")
 recipe = Array[Resource]([ExtResource("1_wvylu"), ExtResource("2_e5dxs")])
 stat_percent = Dictionary[int, float]({
 6: 15.0

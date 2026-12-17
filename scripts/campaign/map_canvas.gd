@@ -41,6 +41,7 @@ func build(map: ActMap) -> void:
 				state = MapNodeView.State.VISITED
 			elif available.has(node):
 				state = MapNodeView.State.REACHABLE
+			view.mutant = node.mutant
 			view.setup(node.type, state, _info(node))
 			view.selected.connect(node_selected.emit.bind(node))
 			view.info_requested.connect(_show_info.bind(center))

@@ -1,16 +1,15 @@
 extends Node2D
-## Hub lakeside village (GDD Hub page): the summoner walks between areas
-## (WASD or joystick), interacts with them (F or Enter) and can teleport
-## with the map menu (M or tap the minimap). Areas open their menus in the
-## shared AreaPanel. HUD: Essence top-left, area name top-center, minimap
-## top-right and the interact prompt above the nearby building.
+## Hub village as a 2D side-view street (GDD Hub page and Controls). The
+## summoner walks left / right (A / D or ← / →, Shift to run), F interacts
+## with the target in reach: outdoor places (Blacksmith, Shop, Gate) open
+## their menu directly; indoor places (Research Center, Builder House,
+## Library, Summoner Altar hall) are entered by their door into a
+## one-screen room with stations. M or the minimap opens the map strip for
+## fast travel. HUD: minimap top-right, Essence under it, area name
+## top-centre, interact prompt above the target.
 
-const VILLAGE_NAME := "Lakeside Village"
-## Gap between a building's top edge and the interact prompt.
-const PROMPT_GAP := 34.0
-
-## Area id -> menu builder (see scripts/hub/menus).
-var _menus := {
+## Menu builders per hub area (see scripts/hub/menus).
+var MENUS := {
 	MetaProgress.AREA_LIBRARY: LibraryMenu.build,
 	MetaProgress.AREA_BUILDER_HOUSE: BuilderHouseMenu.build,
 	MetaProgress.AREA_RESEARCH_CENTER: ResearchCenterMenu.build,
@@ -19,161 +18,252 @@ var _menus := {
 	MetaProgress.AREA_SUMMONER_ALTAR: SummonerAltarMenu.build,
 	MetaProgress.AREA_GATE: GateMenu.build,
 }
-var _areas: Array[HubArea] = []
-var _nearby: HubArea
-## On-screen joystick and buttons, only on touch screens.
+## Rooms sit far below the street, out of the street camera's way.
+const ROOM_ORIGIN := Vector2(0, 4000)
+## Camera: how far ahead of the summoner it looks, and how fast it follows.
+const LOOK_AHEAD := 140.0
+const FOLLOW := 4.0
+## Ground line, from the top of the screen, on the street.
+const STREET_GROUND_Y := 600.0
+## A built place's rebuild animation starts when the summoner is this close.
+const REBUILD_DISTANCE := 640.0
+const FADE_SECONDS := 0.25
+const PROMPT_GAP := 12.0
+
+var _layout: StreetLayout
+var _room: HubRoom
+var _target: Dictionary = {}
+var _look := 0.0
+## On-screen buttons, only on touch screens.
 var _touch: TouchControls
 
+@onready var _street: HubStreet = %Street
+@onready var _backdrop: Node2D = %Backdrop
+@onready var _foreground: Node2D = %Foreground
 @onready var _summoner: Summoner = %Summoner
-@onready var _area_root: Node2D = %Areas
+@onready var _camera: Camera2D = %Camera
 @onready var _area_panel: AreaPanel = %AreaPanel
-@onready var _map_menu: PanelContainer = %MapMenu
-@onready var _map_buttons: VBoxContainer = %MapButtons
-@onready var _minimap: Minimap = %Minimap
-@onready var _village_map: VillageMap = %VillageMap
+@onready var _choice_dialog: ChoiceDialog = %ChoiceDialog
+@onready var _minimap: StreetStrip = %Minimap
+@onready var _map: Control = %Map
+@onready var _map_strip: StreetStrip = %MapStrip
 @onready var _essence_label: Label = %EssenceLabel
 @onready var _area_label: Label = %AreaLabel
 @onready var _prompt: PanelContainer = %Prompt
 @onready var _prompt_label: Label = %PromptLabel
 @onready var _hint_label: Label = %HintLabel
 @onready var _guide_label: Label = %GuideLabel
-@onready var _choice_dialog: ChoiceDialog = %ChoiceDialog
+@onready var _fade: ColorRect = %Fade
 
 
 func _ready() -> void:
-	for child in _area_root.get_children():
-		if child is HubArea:
-			_areas.append(child)
-			child.body_entered.connect(_on_area_entered.bind(child))
-			child.body_exited.connect(_on_area_exited.bind(child))
-	var area_positions: Array[Vector2] = []
-	for area in _areas:
-		if area.area_id != MetaProgress.AREA_SUMMONER_ALTAR:
-			area_positions.append(area.position)
-	_village_map.connect_areas(area_positions)
-	_summoner.walkable = VillageMap.is_walkable
-	_minimap.setup(_areas, _summoner, VillageMap.BOUNDS)
-	_minimap.tapped.connect(_on_minimap_tapped)
-	_map_menu.hide()
+	_layout = _street.layout
+	BuilderHouseMenu.layout = _layout
+	for strip in [_minimap, _map_strip]:
+		strip.layout = _layout
+	_map_strip.show_names = true
+	_map_strip.clickable = true
+	_minimap.tapped.connect(_toggle_map)
+	_map_strip.place_clicked.connect(_travel_to)
+	%MapClose.pressed.connect(_toggle_map)
+	_map.hide()
+	_fade.color.a = 0.0
+	# GDD: spawn right in front of the Gate.
+	_summoner.position = Vector2(_layout.center_of(_layout.place(MetaProgress.AREA_GATE)), 0)
+	_enter_street()
 	if TouchSupport.is_touch():
 		_touch = TouchControls.new()
-		_area_panel.get_parent().add_child(_touch)
-		# Below the area panel and dialogs so those cover it.
-		_touch.get_parent().move_child(_touch, _map_menu.get_index())
-		_touch.interact_pressed.connect(_on_touch_interact)
-		_area_panel.visibility_changed.connect(_update_touch_visibility)
-		_choice_dialog.visibility_changed.connect(_update_touch_visibility)
+		$UI.add_child(_touch)
+		$UI.move_child(_touch, _map.get_index())
+		_touch.interact_pressed.connect(_interact)
 	_area_panel.closed.connect(_on_panel_closed)
 	MetaProgress.essence_changed.connect(func(_amount: int) -> void: _update_labels())
 	MetaProgress.changed.connect(_update_labels)
 	_update_labels()
-	_update_hint()
 
 
-## Keeps the interact prompt above the nearby building on screen.
-func _process(_delta: float) -> void:
-	if not _prompt.visible or _nearby == null:
-		return
-	var top := _nearby.position - Vector2(0, _nearby.size.y / 2.0 + PROMPT_GAP)
-	var screen := get_viewport().get_canvas_transform() * top
-	_prompt.position = screen - Vector2(_prompt.size.x / 2.0, _prompt.size.y)
+func _process(delta: float) -> void:
+	var busy := _menu_open()
+	_summoner.can_move = not busy
+	if _touch:
+		_touch.visible = not busy
+	# Camera: follows with a little look-ahead in the walking direction.
+	_look = lerpf(_look, signf(_summoner.speed) * LOOK_AHEAD, minf(1.0, delta * 2.0))
+	_camera.position = _camera.position.lerp(_camera_goal(), minf(1.0, delta * FOLLOW))
+	_minimap.player_x = _summoner.position.x if _room == null else _street_x_of_room()
+	_minimap.queue_redraw()
+	if _room == null:
+		_area_label.text = _street.area_name_at(_summoner.position.x)
+		_check_rebuilds()
+	_update_target()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _area_panel.visible or _choice_dialog.visible:
 		return
-	if event.is_action_pressed(&"interact") and _nearby:
-		_open_area(_nearby)
+	if event.is_action_pressed(&"interact"):
+		_interact()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"open_map"):
-		_toggle_map_menu()
+		_toggle_map()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"ui_cancel") and _map.visible:
+		_toggle_map()
 		get_viewport().set_input_as_handled()
 
 
-func _on_touch_interact() -> void:
-	if _area_panel.visible or _choice_dialog.visible:
+func _menu_open() -> bool:
+	return _area_panel.visible or _choice_dialog.visible or _map.visible or _fade.color.a > 0.0
+
+
+func _camera_goal() -> Vector2:
+	if _room:
+		return _room.position + Vector2(HubRoom.WIDTH / 2.0, HubRoom.HEIGHT / 2.0 - HubRoom.FLOOR_Y)
+	var half := get_viewport_rect().size.x / 2.0
+	var x := clampf(_summoner.position.x + _look, half, maxf(half, _street.length() - half))
+	return Vector2(x, get_viewport_rect().size.y / 2.0 - STREET_GROUND_Y)
+
+
+## The nearest interact target in reach, shown with the prompt above it.
+func _update_target() -> void:
+	_target = {}
+	if not _menu_open():
+		var targets: Array[Dictionary] = _room.targets() if _room else _street.targets()
+		var best := INF
+		for target in targets:
+			var distance := absf(target.x - _summoner.position.x)
+			if distance <= target.reach and distance < best:
+				best = distance
+				_target = target
+	_prompt.visible = not _target.is_empty()
+	if _prompt.visible:
+		_prompt_label.text = "%s %s" % ["Interact:" if _touch else "[F]", _target.label]
+		_prompt.reset_size()
+		var screen := get_viewport().get_canvas_transform() * Vector2(_target.x, _target.top)
+		_prompt.position = screen - Vector2(_prompt.size.x / 2.0, _prompt.size.y + PROMPT_GAP)
+
+
+func _interact() -> void:
+	if _menu_open():
 		return
-	if _nearby:
-		_open_area(_nearby)
-	else:
-		_hint_label.text = "Walk up to a building first."
-
-
-func _on_minimap_tapped() -> void:
-	if not (_area_panel.visible or _choice_dialog.visible):
-		_toggle_map_menu()
-
-
-func _update_touch_visibility() -> void:
-	_touch.visible = not (_area_panel.visible or _choice_dialog.visible)
-
-
-func _open_area(area: HubArea) -> void:
-	if not area.is_unlocked():
-		_hint_label.text = "%s is locked. Build it at the Builder House." % area.display_name
+	if _target.is_empty():
+		_hint_label.text = "Walk up to a door or a station first."
 		return
-	# GDD: at the very start the player is guided to pick a leader first.
-	if area.area_id == MetaProgress.AREA_GATE and not MetaProgress.has_starting_leader():
-		_hint_label.text = "Choose your first leader at the Summoner Altar first."
+	_hint_label.text = ""
+	match _target.id:
+		&"leave":
+			_fade_then(_enter_street.bind(_room.area_id))
+		&"door":
+			var block: StreetBlock = _target.front.block
+			_fade_then(_enter_room.bind(block))
+		&"sign":
+			var block: StreetBlock = _target.front.block
+			_hint_label.text = "%s is in ruins. Rebuild it at the Builder House for ✦ %d Essence." % [block.display_name, MetaProgress.next_area_cost()]
+		&"station":
+			var area_id: StringName = _target.menu if _target.has("menu") else _target.front.block.area_id
+			_open_menu(area_id, _target.get("arg"))
+
+
+func _open_menu(area_id: StringName, arg: Variant = null) -> void:
+	# GDD: at the very start the player picks a leader before the first run.
+	if area_id == MetaProgress.AREA_GATE and not MetaProgress.has_starting_leader():
+		_hint_label.text = "Choose your first leader at the monolith in the Summoner Altar hall first."
 		return
-	_map_menu.hide()
-	_summoner.can_move = false
+	if area_id == MetaProgress.AREA_LIBRARY and arg != null:
+		LibraryMenu.selected = arg
+	if area_id == MetaProgress.AREA_SUMMONER_ALTAR:
+		SummonerAltarMenu.viewed = null
+	var block := _layout.place(area_id)
 	_prompt.hide()
-	_area_panel.open(area.display_name, _menus[area.area_id])
+	_area_panel.open(block.display_name if block else String(area_id), MENUS[area_id])
 
 
 func _on_panel_closed() -> void:
-	_summoner.can_move = true
+	if _room and _room.area_id == MetaProgress.AREA_SUMMONER_ALTAR:
+		_room.refresh_statues()
 	_update_labels()
-	_update_hint()
 
 
-func _toggle_map_menu() -> void:
-	_map_menu.visible = not _map_menu.visible
-	if not _map_menu.visible:
+## Fades out, runs `action` (move the summoner), fades back in.
+func _fade_then(action: Callable) -> void:
+	var tween := create_tween()
+	tween.tween_property(_fade, "color:a", 1.0, FADE_SECONDS)
+	tween.tween_callback(action)
+	tween.tween_property(_fade, "color:a", 0.0, FADE_SECONDS)
+
+
+## Into a one-screen room; the summoner starts at its door.
+func _enter_room(block: StreetBlock) -> void:
+	if _room == null:
+		_room = HubRoom.new()
+		_room.position = ROOM_ORIGIN
+		add_child(_room)
+		move_child(_room, _summoner.get_index())
+	_room.setup(block.area_id, block.display_name)
+	_room.show()
+	_set_street_visible(false)
+	_summoner.position = _room.position + Vector2(HubRoom.DOOR_X, 0)
+	_summoner.min_x = _room.position.x + 40.0
+	_summoner.max_x = _room.position.x + HubRoom.WIDTH - 40.0
+	_area_label.text = block.display_name
+	_snap_camera()
+
+
+func _snap_camera() -> void:
+	_look = 0.0
+	_camera.position = _camera_goal()
+
+
+## Back on the street, in front of `area_id` (its door), or where the summoner is.
+func _enter_street(area_id: StringName = &"") -> void:
+	if _room:
+		_room.hide()
+	_room = null
+	_set_street_visible(true)
+	_summoner.min_x = 40.0
+	_summoner.max_x = _street.length() - 40.0
+	if area_id != &"":
+		_summoner.position = Vector2(_layout.center_of(_layout.place(area_id)), 0)
+	_snap_camera()
+
+
+func _set_street_visible(on: bool) -> void:
+	for node in [_street, _backdrop, _foreground]:
+		node.visible = on
+
+
+## While indoors, the minimap shows the summoner at the room's door.
+func _street_x_of_room() -> float:
+	return _layout.center_of(_layout.place(_room.area_id))
+
+
+## GDD: built places play a short rebuild animation the first time the
+## summoner walks past.
+func _check_rebuilds() -> void:
+	for front in _street.fronts:
+		var block := front.block
+		if block.is_place() and MetaProgress.has_area(block.area_id) and not MetaProgress.rebuilt_shown.has(block.area_id) \
+				and absf(front.position.x - _summoner.position.x) < REBUILD_DISTANCE:
+			MetaProgress.mark_rebuilt_shown(block.area_id)
+			front.play_rebuild()
+
+
+func _toggle_map() -> void:
+	if _area_panel.visible or _choice_dialog.visible:
 		return
-	for child in _map_buttons.get_children():
-		child.queue_free()
-	for area in _areas:
-		if not area.is_unlocked():
-			continue
-		var button := Button.new()
-		button.text = area.display_name
-		button.pressed.connect(_teleport_to.bind(area))
-		_map_buttons.add_child(button)
+	_map.visible = not _map.visible
+	_map_strip.player_x = _minimap.player_x
+	_map_strip.queue_redraw()
 
 
-func _teleport_to(area: HubArea) -> void:
-	_summoner.position = area.position + Vector2(0, area.size.y / 2.0 + 30.0)
-	_map_menu.hide()
-
-
-func _on_area_entered(body: Node2D, area: HubArea) -> void:
-	if body == _summoner:
-		_nearby = area
-		_update_hint()
-
-
-func _on_area_exited(body: Node2D, area: HubArea) -> void:
-	if body == _summoner and _nearby == area:
-		_nearby = null
-		_update_hint()
-
-
-func _update_hint() -> void:
-	_hint_label.text = ""
-	_area_label.text = _nearby.display_name if _nearby else VILLAGE_NAME
-	_prompt.visible = _nearby != null and not (_area_panel.visible or _choice_dialog.visible)
-	if _nearby:
-		_prompt_label.text = "%s Use %s" % ["[Enter]" if _touch else "[F]", _nearby.display_name]
-		_prompt.reset_size()
+## Fast travel (GDD): fade out and appear in front of the place, locked or not.
+func _travel_to(block: StreetBlock) -> void:
+	_map.hide()
+	_fade_then(_enter_street.bind(block.area_id))
 
 
 func _update_labels() -> void:
 	_essence_label.text = "✦ Essence %d" % MetaProgress.essence
-	# GDD: at the very start the player is guided to pick a leader first.
+	# GDD: first visit, the guide sends the player to pick a free leader.
 	_guide_label.visible = not MetaProgress.has_starting_leader()
-	if _touch:
-		_guide_label.text = "Walk to the Summoner Altar on the island with the joystick and tap Enter to choose your first leader."
-	else:
-		_guide_label.text = "Walk to the Summoner Altar on the island (WASD) and press F to choose your first leader."
+	_guide_label.text = "Walk east to the Summoner Altar hall, enter it and %s at the monolith to pick your free first leader." % ("tap Interact" if _touch else "press F")

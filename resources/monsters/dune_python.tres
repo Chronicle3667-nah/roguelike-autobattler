@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_q5e2b"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_opoil"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_5xkhc"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/dune_python.png" id="6_md8mf"]
 
 [sub_resource type="Resource" id="Resource_i02x1"]
 script = ExtResource("1_1qadn")
@@ -46,12 +47,14 @@ monster_class = 4
 form = 2
 next_form = ExtResource("2_md8mf")
 summon_price = 2
+key = "Slowing spitter"
+sprite = ExtResource("6_md8mf")
 placeholder_shape = 4
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 720.0
 attack = 79.0
 speed = 55.0
-attack_speed = 1.1500000000000001
+attack_speed = 1.15
 passive = SubResource("Resource_1gf3q")
 skill = SubResource("Resource_6mppg")
 melee_attack = SubResource("Resource_i02x1")

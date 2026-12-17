@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_316rv"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_36osr"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_lk745"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/abyss_wyrm.png" id="5_316rv"]
 
 [sub_resource type="Resource" id="Resource_ss25y"]
 script = ExtResource("1_qpvmt")
@@ -41,6 +42,8 @@ element = 1
 monster_class = 3
 rarity = 2
 summon_price = 6
+key = "Wave caster healer"
+sprite = ExtResource("5_316rv")
 placeholder_shape = 3
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 1110.0

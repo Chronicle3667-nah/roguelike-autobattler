@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_xrpxr"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_5053g"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_s7nr5"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/pebble_tortoise.png" id="4_5053g"]
 
 [sub_resource type="Resource" id="Resource_tdgqy"]
 script = ExtResource("1_xrpxr")
@@ -30,6 +31,8 @@ monster_class = 4
 rarity = 2
 summon_price = 0
 summonable = false
+key = "Leader"
+sprite = ExtResource("4_5053g")
 placeholder_shape = 4
 placeholder_color = Color(0.71500003, 0.595, 0.445, 1)
 max_hp = 800.0

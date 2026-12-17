@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_uwrcc"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_r3dxa"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_iykln"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/gale_flyingfish.png" id="5_uwrcc"]
 
 [sub_resource type="Resource" id="Resource_qn2fb"]
 script = ExtResource("1_s7pko")
@@ -42,6 +43,8 @@ element = 2
 monster_class = 1
 form = 3
 summon_price = 3
+key = "Backline diver"
+sprite = ExtResource("5_uwrcc")
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 max_hp = 1460.0
 attack = 162.0

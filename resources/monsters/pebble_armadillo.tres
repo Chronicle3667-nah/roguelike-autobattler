@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_0meo5"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_n3e4e"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_noeb8"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/pebble_armadillo.png" id="6_2cy5i"]
 
 [sub_resource type="Resource" id="Resource_i14lx"]
 script = ExtResource("1_jhmg3")
@@ -41,6 +42,8 @@ id = &"pebble_armadillo"
 display_name = "Pebble Armadillo"
 element = 3
 next_form = ExtResource("2_2cy5i")
+key = "Stunning roller"
+sprite = ExtResource("6_2cy5i")
 placeholder_shape = 1
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 450.0

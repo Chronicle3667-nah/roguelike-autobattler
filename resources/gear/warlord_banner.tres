@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier3/warlord_banner.png" id="1_dmora"]
 [ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_qaejw"]
 [ext_resource type="Resource" path="res://resources/gear/talon.tres" id="2_dmora"]
 [ext_resource type="Resource" path="res://resources/gear/crystal.tres" id="3_83pn1"]
@@ -11,6 +12,7 @@ id = &"warlord_banner"
 display_name = "Warlord Banner"
 description = "When it casts its skill, allies within range gain +15% Attack for 4 s."
 tier = 3
+icon = ExtResource("1_dmora")
 recipe = Array[Resource]([ExtResource("1_qaejw"), ExtResource("2_dmora"), ExtResource("3_83pn1")])
 stat_percent = Dictionary[int, float]({
 6: 15.0

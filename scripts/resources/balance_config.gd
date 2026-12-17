@@ -111,7 +111,7 @@ extends Resource
 @export var beast_summon_stat_ratio: float = 0.4
 ## Leader ultimate bar: seconds to fill passively, and bonus per hit dealt / taken.
 ## (GDD: under review.)
-@export var ultimate_fill_seconds: float = 30.0
+@export var ultimate_fill_seconds: float = 40.0
 @export var ultimate_fill_per_hit: float = 0.01
 ## GDD: default burn (percent of Attack per second) for skills that burn without a number.
 @export var skill_burn_percent: float = 10.0
@@ -155,9 +155,23 @@ extends Resource
 ## GDD: Library "Essence bonus" perk (+20% Summoner Essence, one level).
 @export var essence_bonus_perk_costs: PackedInt32Array = PackedInt32Array([15])
 @export var essence_bonus_percent: float = 20.0
+## GDD: Library "Free mutation reroll" perk: cost of each +1 free reroll level (max 3).
+@export var mutation_reroll_perk_costs: PackedInt32Array = PackedInt32Array([4, 6, 8])
+
 ## GDD: Blacksmith starting capacity.
 @export var base_blacksmith_capacity: int = 3
 ## GDD: Research Center starting capacity.
 @export var base_research_capacity: int = 3
 ## GDD: Research Center capacity cost per monster by rarity (Common, Rare, Mythical).
 @export var research_cost_by_rarity: PackedInt32Array = PackedInt32Array([1, 2, 3])
+
+@export_group("Mutation")
+## GDD: Gold for the 1st and 2nd mutation in one shop (max = this many per shop).
+@export var mutation_prices: PackedInt32Array = PackedInt32Array([8, 12])
+## GDD: monsters offered by a shop mutation and by the Unstable Lab event.
+@export var mutation_offers: int = 3
+@export var unstable_lab_offers: int = 2
+## GDD: each Training raises the inherited passive's numbers by this percent (up to +30%).
+@export var mutation_training_percent: float = 10.0
+## Not in the GDD ("some elites"): chance an elite is mutated, from act 2.
+@export var mutant_elite_chance: float = 0.3

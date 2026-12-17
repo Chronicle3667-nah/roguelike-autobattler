@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_v50qh"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_cuxqd"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_evs2l"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/sky_lung_dragon.png" id="5_v50qh"]
 
 [sub_resource type="Resource" id="Resource_xexko"]
 script = ExtResource("1_xmgoq")
@@ -42,6 +43,8 @@ monster_class = 3
 rarity = 1
 form = 2
 summon_price = 4
+key = "Bouncing caster"
+sprite = ExtResource("5_v50qh")
 placeholder_shape = 3
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 max_hp = 1150.0

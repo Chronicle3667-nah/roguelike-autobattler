@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_ln86w"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_6to2m"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_d0qqu"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/torrent_emperor.png" id="5_ln86w"]
 
 [sub_resource type="Resource" id="Resource_in1wg"]
 script = ExtResource("1_50cbm")
@@ -42,6 +43,8 @@ element = 1
 monster_class = 2
 form = 3
 summon_price = 3
+key = "Knockback opener"
+sprite = ExtResource("5_ln86w")
 placeholder_shape = 2
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 1460.0

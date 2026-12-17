@@ -1,0 +1,104 @@
+class_name StreetStrip
+extends Control
+## The whole hub street as one strip, west to east, drawn from the same
+## StreetLayout as the street itself (GDD Hub: the minimap, the map and the
+## Builder House share the list). Locked places are grey and dashed.
+## Optional: the summoner's dot, names under places, clickable places.
+
+signal place_clicked(block: StreetBlock)
+signal tapped
+
+const LOCKED := Color(0.4, 0.41, 0.46)
+const GROUND := Color(0.42, 0.35, 0.27)
+
+var layout: StreetLayout
+## Summoner x on the street (< 0 = not shown).
+var player_x := -1.0
+## Area id drawn with a gold outline.
+var selected: StringName = &""
+var show_names := false
+## Places are clickable (map, Builder House); otherwise any click taps.
+var clickable := false
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	resized.connect(queue_redraw)
+
+
+func _scale() -> float:
+	return size.x / layout.length()
+
+
+## Top of the tallest front sits at this height from the bottom (names need
+## room under the street when shown).
+func _ground_y() -> float:
+	return size.y - (36.0 if show_names else 6.0)
+
+
+func _block_rect(index: int) -> Rect2:
+	var span: Vector2 = layout.spans()[index]
+	var block := layout.blocks[index]
+	var tallest := 0.0
+	for each in layout.blocks:
+		tallest = maxf(tallest, each.size.y)
+	var height := block.size.y / tallest * (_ground_y() - 4.0)
+	return Rect2(span.x * _scale(), _ground_y() - height, (span.y - span.x) * _scale(), height)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed):
+		return
+	accept_event()
+	if not clickable:
+		tapped.emit()
+		return
+	for i in layout.blocks.size():
+		var block := layout.blocks[i]
+		if block.is_place() and _block_rect(i).grow(4).has_point(event.position):
+			place_clicked.emit(block)
+			return
+
+
+func _draw() -> void:
+	if layout == null:
+		return
+	var font := get_theme_default_font()
+	draw_rect(Rect2(0, _ground_y(), size.x, 4), GROUND)
+	var place_index := 0
+	for i in layout.blocks.size():
+		var block := layout.blocks[i]
+		var rect := _block_rect(i)
+		var locked := block.is_place() and not MetaProgress.has_area(block.area_id)
+		var color := LOCKED if locked else block.color
+		if not block.is_place():
+			color = color.darkened(0.25)
+		draw_rect(rect, color)
+		if locked:
+			_dashed(rect, Color(0.8, 0.8, 0.85))
+		if block.area_id != &"" and block.area_id == selected:
+			draw_rect(rect.grow(2), Color("#f2c14e"), false, 3.0)
+		if show_names and block.is_place():
+			var label := block.display_name
+			var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			# Two rows of names, so neighbours never overlap.
+			var at := Vector2(rect.get_center().x - width / 2.0, size.y - (18.0 if place_index % 2 == 0 else 2.0))
+			place_index += 1
+			draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.75, 0.76, 0.8) if locked else Color.WHITE)
+	if player_x >= 0.0:
+		var at := Vector2(player_x * _scale(), _ground_y() - 5)
+		draw_circle(at, 5.0, Color(0.85, 0.65, 1.0))
+		draw_arc(at, 5.0, 0, TAU, 16, Color.BLACK, 1.5)
+
+
+func _dashed(rect: Rect2, color: Color) -> void:
+	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+	for i in 4:
+		var from: Vector2 = corners[i]
+		var to: Vector2 = corners[(i + 1) % 4]
+		var length := from.distance_to(to)
+		var at := 0.0
+		while at < length:
+			draw_line(from.lerp(to, at / length), from.lerp(to, minf(at + 4.0, length) / length), color, 1.0)
+			at += 7.0

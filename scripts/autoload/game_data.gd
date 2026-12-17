@@ -6,6 +6,7 @@ const MONSTER_DIR := "res://resources/monsters/"
 const LEADER_DIR := "res://resources/leaders/"
 const SYNERGY_DIR := "res://resources/synergies/"
 const GEAR_DIR := "res://resources/gear/"
+const ITEM_DIR := "res://resources/items/"
 
 ## GDD: base odds per rarity (Common, Rare, Mythical), for the Gate, shops and rewards.
 const RARITY_ODDS: Array[float] = [0.70, 0.27, 0.03]
@@ -22,6 +23,7 @@ var monsters: Array[MonsterData] = []
 var leaders: Array[LeaderData] = []
 var synergies: Array[SynergyData] = []
 var gear: Array[GearData] = []
+var items: Array[ItemData] = []
 
 ## MonsterData -> the form it evolved from.
 var _previous_form: Dictionary = {}
@@ -38,6 +40,8 @@ func _ready() -> void:
 		synergies.append(res as SynergyData)
 	for res in _load_dir(GEAR_DIR):
 		gear.append(res as GearData)
+	for res in _load_dir(ITEM_DIR):
+		items.append(res as ItemData)
 	_index_monsters()
 
 
@@ -76,6 +80,13 @@ func leader_by_id(id: StringName) -> LeaderData:
 	for leader in leaders:
 		if leader.id == id:
 			return leader
+	return null
+
+
+func item_of_kind(kind: ItemData.Kind) -> ItemData:
+	for item in items:
+		if item.kind == kind:
+			return item
 	return null
 
 

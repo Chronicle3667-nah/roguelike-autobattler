@@ -16,6 +16,9 @@ extends Resource
 ## False for leader forms and boss-only monsters: keeps them out of the
 ## Summoning Gate, rewards and shops.
 @export var summonable: bool = true
+## GDD readability Key line: role + standout effect in a few words
+## ("Frontline burner"), shown in gold at the top of cards and the inspect panel.
+@export var key: String = ""
 
 @export_group("Visuals")
 @export var sprite: Texture2D

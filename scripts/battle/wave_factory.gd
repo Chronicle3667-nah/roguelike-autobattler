@@ -11,9 +11,10 @@ const THEME_CHANCE := 0.5
 
 
 ## `depth` = nodes deep into the run (0 at the first node of act 1).
-static func build(encounter: Encounter, act: int, depth: int, theme: GameEnums.Element, rng: RandomNumberGenerator) -> Array[WaveData]:
+## `mutant`: a mutant elite node; its elite carries another monster's passive.
+static func build(encounter: Encounter, act: int, depth: int, theme: GameEnums.Element, rng: RandomNumberGenerator, mutant := false) -> Array[WaveData]:
 	var waves: Array[WaveData] = []
-	var ctx := {"act": act, "depth": depth, "theme": theme, "rng": rng, "final": encounter == Encounter.FINAL_BOSS}
+	var ctx := {"act": act, "depth": depth, "theme": theme, "rng": rng, "final": encounter == Encounter.FINAL_BOSS, "mutant": mutant}
 	match encounter:
 		Encounter.NORMAL:
 			for i in 3:
@@ -85,6 +86,9 @@ static func _wave(ctx: Dictionary, wave_index: int, elite: bool, boss: bool) -> 
 	if elite:
 		var spawn := _make_spawn(_roll_strong(ctx.theme, rng))
 		spawn.is_elite = true
+		# GDD: from act 2, some elites are mutated (decided per map node).
+		if ctx.mutant:
+			_mutate(spawn.instance, rng)
 		spawns.append(spawn)
 	if boss:
 		var spawn := _make_spawn(_roll_strong(ctx.theme, rng))
@@ -186,6 +190,16 @@ static func _roll_strong(theme: GameEnums.Element, rng: RandomNumberGenerator) -
 	if not themed.is_empty():
 		return themed[rng.randi() % themed.size()]
 	return options[rng.randi() % options.size()]
+
+
+## Gives an enemy a mutation: the passive of another monster of its form.
+static func _mutate(instance: MonsterInstance, rng: RandomNumberGenerator) -> void:
+	var options: Array[MonsterData] = []
+	for monster in GameData.monsters:
+		if monster.summonable and monster.passive and monster != instance.data and monster.form == instance.data.form:
+			options.append(monster)
+	if not options.is_empty():
+		instance.mutation = options[rng.randi() % options.size()]
 
 
 ## Backline specialists go to the back row, everyone else to the front.

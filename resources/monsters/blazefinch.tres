@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_woewf"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_f7e6p"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_3swr0"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/blazefinch.png" id="6_2umus"]
 
 [sub_resource type="Resource" id="Resource_sx7ke"]
 script = ExtResource("1_16jgb")
@@ -43,12 +44,14 @@ monster_class = 2
 form = 2
 next_form = ExtResource("2_2umus")
 summon_price = 2
+key = "Backline burner"
+sprite = ExtResource("6_2umus")
 placeholder_shape = 2
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 720.0
 attack = 79.0
 speed = 55.0
-attack_speed = 1.1500000000000001
+attack_speed = 1.15
 passive = SubResource("Resource_t3qys")
 skill = SubResource("Resource_ry3yf")
 melee_attack = SubResource("Resource_sx7ke")

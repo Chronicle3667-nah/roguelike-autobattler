@@ -13,6 +13,7 @@ func setup(gear: GearData, owner_unit: MonsterInstance, can_drag: bool) -> void:
 	unit = owner_unit
 	draggable = can_drag and gear != null
 	text = gear.display_name if gear else "empty"
+	GearIcon.apply(self, gear, 1)
 	disabled = gear == null
 	focus_mode = Control.FOCUS_NONE
 	add_theme_font_size_override(&"font_size", 12)
@@ -22,8 +23,5 @@ func setup(gear: GearData, owner_unit: MonsterInstance, can_drag: bool) -> void:
 func _get_drag_data(_at_position: Vector2) -> Variant:
 	if not draggable:
 		return null
-	var preview := Label.new()
-	preview.text = piece.display_name
-	preview.add_theme_color_override(&"font_color", Color("#f2c14e"))
-	set_drag_preview(preview)
+	set_drag_preview(GearIcon.drag_preview(piece))
 	return {"type": "equipped_gear", "unit": unit, "piece": piece}

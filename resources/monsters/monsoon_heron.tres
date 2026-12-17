@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_iodv8"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_e3yi2"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_a4cs2"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/monsoon_heron.png" id="5_iodv8"]
 
 [sub_resource type="Resource" id="Resource_mt4ng"]
 script = ExtResource("1_exmgn")
@@ -43,6 +44,8 @@ monster_class = 2
 rarity = 1
 form = 2
 summon_price = 4
+key = "Regen healer"
+sprite = ExtResource("5_iodv8")
 placeholder_shape = 2
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 1350.0

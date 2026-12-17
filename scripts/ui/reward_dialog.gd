@@ -47,6 +47,7 @@ func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full
 			button.custom_minimum_size = CARD_SIZE
 			button.text = "%s\nGear · tier %d\n\n%s" % [option.display_name, option.tier, MonsterInfo.stats_text(option)]
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			GearIcon.apply(button, option, 3, true)
 			button.tooltip_text = MonsterInfo.describe_gear(option)
 			button.pressed.connect(_on_pick.bind(option))
 			column.add_child(button)

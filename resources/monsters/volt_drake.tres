@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_acqtn"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_qyv2c"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_b8d7a"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/volt_drake.png" id="6_n41wo"]
 
 [sub_resource type="Resource" id="Resource_mfykh"]
 script = ExtResource("1_lkubn")
@@ -42,6 +43,8 @@ monster_class = 3
 form = 2
 next_form = ExtResource("2_n41wo")
 summon_price = 2
+key = "Skill spammer"
+sprite = ExtResource("6_n41wo")
 placeholder_shape = 3
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 770.0

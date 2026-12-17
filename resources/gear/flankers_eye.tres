@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/flankers_eye.png" id="1_ctqkr"]
 [ext_resource type="Resource" path="res://resources/gear/talon.tres" id="1_emtqg"]
 [ext_resource type="Resource" path="res://resources/gear/lens.tres" id="2_ctqkr"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_on4qf"]
@@ -10,6 +11,7 @@ id = &"flankers_eye"
 display_name = "Flanker's Eye"
 description = "Targets the lowest-HP enemy in range instead of the nearest."
 tier = 2
+icon = ExtResource("1_ctqkr")
 recipe = Array[Resource]([ExtResource("1_emtqg"), ExtResource("2_ctqkr")])
 stat_flat = Dictionary[int, float]({
 3: 10.0,

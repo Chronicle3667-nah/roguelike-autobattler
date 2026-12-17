@@ -2,7 +2,8 @@ class_name MonsterVisual
 extends Node2D
 ## Draws a monster in the world: its sprite (animated when it has
 ## SpriteFrames), or a coloured placeholder shape whose size grows with the
-## evolution form. Sprites face right; flip_h faces left.
+## evolution form. Sprites face right; flip_h faces left. `aura` adds the
+## purple mutation aura around a static sprite.
 
 enum Shape { CIRCLE, SQUARE, TRIANGLE, DIAMOND, HEXAGON }
 
@@ -13,12 +14,25 @@ var data: MonsterData
 var flip_h := false:
 	set(value):
 		flip_h = value
+		# The aura shader grows the quad from its UVs, so a static sprite is
+		# mirrored by its scale instead of flip_h (which would flip the UVs).
 		if _sprite:
-			_sprite.flip_h = value
+			_sprite.scale.x = -1.0 if value else 1.0
 		if _animated:
 			_animated.flip_h = value
 
+var aura := false:
+	set(value):
+		aura = value
+		if _sprite:
+			_sprite.material = MutationMark.aura_material() if aura else null
+
 var _sprite: Sprite2D
+
+## Per texture: offset (in texture pixels) that moves the visible pixels'
+## centre onto the canvas centre. Sprites are drawn small at the bottom of
+## their 32x32 canvas, so slots centre them by what is actually drawn.
+static var _center_offsets: Dictionary = {}
 var _animated: AnimatedSprite2D
 
 
@@ -41,7 +55,9 @@ func set_monster(monster: MonsterData) -> void:
 	elif monster.sprite:
 		_sprite = Sprite2D.new()
 		_sprite.texture = monster.sprite
-		_sprite.flip_h = flip_h
+		_sprite.offset = center_offset(monster.sprite)
+		_sprite.scale.x = -1.0 if flip_h else 1.0
+		_sprite.material = MutationMark.aura_material() if aura else null
 		add_child(_sprite)
 	queue_redraw()
 
@@ -64,6 +80,24 @@ func _draw() -> void:
 	if data == null or data.sprite or data.sprite_frames:
 		return
 	draw_placeholder(self, data, Vector2.ZERO, 1.0)
+
+
+static func center_offset(texture: Texture2D) -> Vector2:
+	if not _center_offsets.has(texture):
+		var offset := Vector2.ZERO
+		var image := texture.get_image()
+		if image:
+			var used := image.get_used_rect()
+			if used.has_area():
+				offset = Vector2(image.get_size()) / 2.0 - (Vector2(used.position) + Vector2(used.size) / 2.0)
+		_center_offsets[texture] = offset
+	return _center_offsets[texture]
+
+
+## `rect` (where the whole canvas would be drawn) moved so the sprite's
+## visible pixels sit at its centre. Same scale; only the position changes.
+static func centered_rect(texture: Texture2D, rect: Rect2) -> Rect2:
+	return Rect2(rect.position + center_offset(texture) * rect.size.x / texture.get_width(), rect.size)
 
 
 ## Shared placeholder drawing, also used by UI icons.

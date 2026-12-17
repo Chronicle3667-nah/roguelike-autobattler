@@ -1,98 +1,48 @@
 class_name TouchControls
 extends Control
-## On-screen hub controls for touch screens (GDD mobile controls): a virtual
-## joystick (bottom left) that drives the move_* actions, and an Enter button
-## (bottom right) standing in for F. The map opens by tapping the minimap.
+## On-screen hub controls for touch screens (GDD Controls, hub mobile): ◀ ▶
+## bottom left, Run (hold) next to Interact bottom right. The buttons press
+## the same input actions as the keyboard. The map opens from the minimap.
 
 signal interact_pressed
 
-const STICK_RADIUS := 90.0
-const KNOB_RADIUS := 38.0
-## Distance from the bottom-left corner to the joystick centre.
-const STICK_MARGIN := Vector2(150, 150)
-const DEAD_ZONE := 0.15
-
-var interact_button: Button
-
-var _stick_index := -1
-var _stick_vector := Vector2.ZERO
+const BUTTON_SIZE := Vector2(80, 80)
+const MARGIN := 24.0
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	interact_button = _make_button("Enter", Vector2(-170, -150))
-	interact_button.pressed.connect(interact_pressed.emit)
-	resized.connect(queue_redraw)
+	_hold_button("◀", &"move_left", Vector2(MARGIN, -MARGIN - BUTTON_SIZE.y), Control.PRESET_BOTTOM_LEFT)
+	_hold_button("▶", &"move_right", Vector2(MARGIN * 1.5 + BUTTON_SIZE.x, -MARGIN - BUTTON_SIZE.y), Control.PRESET_BOTTOM_LEFT)
+	_hold_button("Run", &"run", Vector2(-MARGIN * 1.5 - BUTTON_SIZE.x * 2.3, -MARGIN - BUTTON_SIZE.y), Control.PRESET_BOTTOM_RIGHT)
+	var interact := _button("F\nInteract", Vector2(-MARGIN - BUTTON_SIZE.x * 1.3, -MARGIN - BUTTON_SIZE.y), Control.PRESET_BOTTOM_RIGHT, 1.3)
+	interact.theme_type_variation = &"GreenButton"
+	interact.pressed.connect(interact_pressed.emit)
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
-			_release_stick())
+			for action in [&"move_left", &"move_right", &"run"]:
+				Input.action_release(action))
 
 
-func _make_button(text: String, offset_from_corner: Vector2) -> Button:
+func _button(text: String, offset: Vector2, preset: Control.LayoutPreset, width_scale := 1.0) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override(&"font_size", 24)
-	button.custom_minimum_size = Vector2(110, 80)
-	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	button.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	button.offset_left = offset_from_corner.x
-	button.offset_top = offset_from_corner.y
-	button.offset_right = offset_from_corner.x + 110
-	button.offset_bottom = offset_from_corner.y + 80
+	button.set_anchors_preset(preset)
+	var size_px := Vector2(BUTTON_SIZE.x * width_scale, BUTTON_SIZE.y)
+	button.offset_left = offset.x
+	button.offset_top = offset.y
+	button.offset_right = offset.x + size_px.x
+	button.offset_bottom = offset.y + size_px.y
 	button.modulate = Color(1, 1, 1, 0.85)
 	add_child(button)
 	return button
 
 
-func _stick_center() -> Vector2:
-	return Vector2(STICK_MARGIN.x, size.y - STICK_MARGIN.y)
-
-
-func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
-		return
-	if event is InputEventScreenTouch:
-		if event.pressed and _stick_index == -1 and event.position.distance_to(_stick_center()) <= STICK_RADIUS * 1.4:
-			_stick_index = event.index
-			_update_stick(event.position)
-			get_viewport().set_input_as_handled()
-		elif not event.pressed and event.index == _stick_index:
-			_release_stick()
-			get_viewport().set_input_as_handled()
-	elif event is InputEventScreenDrag and event.index == _stick_index:
-		_update_stick(event.position)
-		get_viewport().set_input_as_handled()
-
-
-func _update_stick(touch_pos: Vector2) -> void:
-	_stick_vector = ((touch_pos - _stick_center()) / STICK_RADIUS).limit_length(1.0)
-	_apply(&"move_left", -_stick_vector.x)
-	_apply(&"move_right", _stick_vector.x)
-	_apply(&"move_up", -_stick_vector.y)
-	_apply(&"move_down", _stick_vector.y)
-	queue_redraw()
-
-
-func _apply(action: StringName, amount: float) -> void:
-	if amount > DEAD_ZONE:
-		Input.action_press(action, amount)
-	else:
-		Input.action_release(action)
-
-
-func _release_stick() -> void:
-	_stick_index = -1
-	_stick_vector = Vector2.ZERO
-	for action in [&"move_left", &"move_right", &"move_up", &"move_down"]:
-		Input.action_release(action)
-	queue_redraw()
-
-
-func _draw() -> void:
-	var center := _stick_center()
-	draw_circle(center, STICK_RADIUS, Color(0, 0, 0, 0.25))
-	draw_arc(center, STICK_RADIUS, 0, TAU, 48, Color(1, 1, 1, 0.5), 3.0)
-	draw_circle(center + _stick_vector * STICK_RADIUS, KNOB_RADIUS, Color(1, 1, 1, 0.55))
+## A button that holds an input action while pressed (walk, run).
+func _hold_button(text: String, action: StringName, offset: Vector2, preset: Control.LayoutPreset) -> void:
+	var button := _button(text, offset, preset, 1.3 if action == &"run" else 1.0)
+	button.button_down.connect(Input.action_press.bind(action))
+	button.button_up.connect(Input.action_release.bind(action))

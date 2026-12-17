@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_0fup7"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_48vbx"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_tt1ro"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/hellfire_komodo.png" id="5_0fup7"]
 
 [sub_resource type="Resource" id="Resource_pqugx"]
 script = ExtResource("1_uv0d5")
@@ -42,6 +43,8 @@ monster_class = 4
 rarity = 1
 form = 2
 summon_price = 4
+key = "Burn finisher"
+sprite = ExtResource("5_0fup7")
 placeholder_shape = 4
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 1620.0

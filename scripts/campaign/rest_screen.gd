@@ -36,7 +36,7 @@ func _search() -> void:
 	var lines := PackedStringArray()
 	for piece in choices:
 		names.append(piece.display_name)
-		lines.append("%s: %s %s" % [piece.display_name, MonsterInfo.stats_text(piece), piece.description])
+		lines.append("%s: %s %s" % [piece.display_name, MonsterInfo.stats_text(piece), Readable.plain(piece.description)])
 	var answer := await _choice_dialog.ask("Search the camp", "\n".join(lines), names)
 	await GearIntake.receive(choices[answer], _choice_dialog)
 	RunState.complete_node()

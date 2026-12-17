@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_7y3i6"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_s8dc5"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_nawxv"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/tidecaller_orca.png" id="4_s8dc5"]
 
 [sub_resource type="Resource" id="Resource_wrmcb"]
 script = ExtResource("1_7y3i6")
@@ -30,6 +31,8 @@ rarity = 2
 form = 3
 summon_price = 0
 summonable = false
+key = "Backline fighter leader"
+sprite = ExtResource("4_s8dc5")
 placeholder_color = Color(0.4375, 0.64, 0.9625, 1)
 max_hp = 2070.0
 attack = 228.0

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_63lbf"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_hu12x"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_2p7bt"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/gale_fox.png" id="6_u5hnh"]
 
 [sub_resource type="Resource" id="Resource_prcwg"]
 script = ExtResource("1_5ei41")
@@ -43,6 +44,8 @@ element = 2
 form = 2
 next_form = ExtResource("2_u5hnh")
 summon_price = 2
+key = "Fast striker"
+sprite = ExtResource("6_u5hnh")
 placeholder_shape = 1
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 max_hp = 810.0

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Resource" path="res://resources/gear/heart.tres" id="1_d2nix"]
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier3/healers_chalice.png" id="1_ta0id"]
 [ext_resource type="Resource" path="res://resources/gear/lens.tres" id="2_ta0id"]
 [ext_resource type="Resource" path="res://resources/gear/crystal.tres" id="3_adv70"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="4_qb2ny"]
@@ -11,6 +12,7 @@ id = &"healers_chalice"
 display_name = "Healer's Chalice"
 description = "Heals it gives also grant a shield of 10% max HP."
 tier = 3
+icon = ExtResource("1_ta0id")
 recipe = Array[Resource]([ExtResource("1_d2nix"), ExtResource("2_ta0id"), ExtResource("3_adv70")])
 stat_percent = Dictionary[int, float]({
 6: 15.0

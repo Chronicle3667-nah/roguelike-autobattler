@@ -153,7 +153,10 @@ func try_cast_ultimate(skill: SkillData) -> bool:
 	if not running or leader_unit == null or not leader_unit.alive or leader_unit.ultimate_progress < 1.0:
 		return false
 	leader_unit.ultimate_progress = 0.0
+	# Damage numbers of the ultimate are gold (GDD readability).
+	leader_unit.casting_ultimate = true
 	SkillCaster.cast(leader_unit, skill)
+	leader_unit.casting_ultimate = false
 	return true
 
 
@@ -486,17 +489,19 @@ func spawn_burst(at: Vector2, radius: float, color: Color) -> void:
 	_effects.append({"type": "circle", "a": at, "radius": radius, "time": 0.25, "color": color})
 
 
-func show_number(at: Vector2, amount: float, color: Color) -> void:
+## Floating number (GDD readability: colored by attack kind; `prefix` /
+## `suffix` for "+" heals, "!" ultimates and "(shield)" numbers).
+func show_number(at: Vector2, amount: float, color: Color, font_size := 12, prefix := "", suffix := "") -> void:
 	if amount < 0.5:
 		return
-	show_text(at, str(roundi(amount)), color)
+	show_text(at, prefix + str(roundi(amount)) + suffix, color, font_size)
 
 
-func show_text(at: Vector2, text: String, color: Color) -> void:
+func show_text(at: Vector2, text: String, color: Color, font_size := 12) -> void:
 	var label := Label.new()
 	label.text = text
 	label.modulate = color
-	label.add_theme_font_size_override(&"font_size", 12)
+	label.add_theme_font_size_override(&"font_size", font_size)
 	label.add_theme_constant_override(&"outline_size", 4)
 	label.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	label.position = at + Vector2(randf_range(-14, 4), -40)

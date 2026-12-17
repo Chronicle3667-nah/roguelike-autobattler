@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_a3dik"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_uoxnn"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_xpbqy"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/ancient_shell_sage.png" id="4_uoxnn"]
 
 [sub_resource type="Resource" id="Resource_po6dv"]
 script = ExtResource("1_a3dik")
@@ -31,6 +32,8 @@ rarity = 2
 form = 3
 summon_price = 0
 summonable = false
+key = "Frontline support leader"
+sprite = ExtResource("4_uoxnn")
 placeholder_shape = 4
 placeholder_color = Color(0.71500003, 0.595, 0.445, 1)
 max_hp = 2590.0

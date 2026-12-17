@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_w4mhh"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_ytoq1"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_6srqu"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/riverback.png" id="6_04p1x"]
 
 [sub_resource type="Resource" id="Resource_jos7j"]
 script = ExtResource("1_wybde")
@@ -47,6 +48,8 @@ monster_class = 4
 form = 2
 next_form = ExtResource("2_04p1x")
 summon_price = 2
+key = "Shield tank"
+sprite = ExtResource("6_04p1x")
 placeholder_shape = 4
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 max_hp = 1260.0

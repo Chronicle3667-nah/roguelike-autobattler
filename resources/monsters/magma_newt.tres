@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_d072q"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_820p7"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_bodps"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/magma_newt.png" id="6_jd0xf"]
 
 [sub_resource type="Resource" id="Resource_boi6k"]
 script = ExtResource("1_vpaf8")
@@ -41,6 +42,8 @@ id = &"magma_newt"
 display_name = "Magma Newt"
 monster_class = 4
 next_form = ExtResource("2_jd0xf")
+key = "Thorns tank"
+sprite = ExtResource("6_jd0xf")
 placeholder_shape = 4
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 700.0

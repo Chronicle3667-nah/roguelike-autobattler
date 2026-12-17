@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/vital_plume.png" id="1_dxw5x"]
 [ext_resource type="Resource" path="res://resources/gear/heart.tres" id="1_p02yn"]
 [ext_resource type="Resource" path="res://resources/gear/feather.tres" id="2_dxw5x"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_ai57i"]
@@ -10,6 +11,7 @@ id = &"vital_plume"
 display_name = "Vital Plume"
 description = "Each attack heals it for 2% max HP."
 tier = 2
+icon = ExtResource("1_dxw5x")
 recipe = Array[Resource]([ExtResource("1_p02yn"), ExtResource("2_dxw5x")])
 stat_percent = Dictionary[int, float]({
 4: 10.0

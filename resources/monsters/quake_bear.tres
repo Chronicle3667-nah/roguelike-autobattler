@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_r81n7"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_6hhyh"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_mf4pi"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/quake_bear.png" id="5_r81n7"]
 
 [sub_resource type="Resource" id="Resource_omyom"]
 script = ExtResource("1_jf6fe")
@@ -43,6 +44,8 @@ element = 3
 rarity = 1
 form = 2
 summon_price = 4
+key = "Crowd brawler"
+sprite = ExtResource("5_r81n7")
 placeholder_shape = 1
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 1620.0

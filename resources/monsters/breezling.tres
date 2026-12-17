@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_56yyv"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_1uxly"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_7odwo"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/breezling.png" id="6_gcj1n"]
 
 [sub_resource type="Resource" id="Resource_v1vws"]
 script = ExtResource("1_pxlpe")
@@ -42,6 +43,8 @@ display_name = "Breezling"
 element = 2
 monster_class = 2
 next_form = ExtResource("2_gcj1n")
+key = "Rapid shooter"
+sprite = ExtResource("6_gcj1n")
 placeholder_shape = 2
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 max_hp = 400.0

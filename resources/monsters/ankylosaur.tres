@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_at532"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_ltxwb"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_7ure0"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/ankylosaur.png" id="5_at532"]
 
 [sub_resource type="Resource" id="Resource_58ybd"]
 script = ExtResource("1_wtv0b")
@@ -46,6 +47,8 @@ monster_class = 4
 rarity = 1
 form = 2
 summon_price = 4
+key = "Tail stunner"
+sprite = ExtResource("5_at532")
 placeholder_shape = 4
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 1890.0

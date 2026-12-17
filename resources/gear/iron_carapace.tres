@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_b8jnr"]
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/iron_carapace.png" id="1_j3d6d"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="2_j3d6d"]
 
 [resource]
@@ -9,6 +10,7 @@ id = &"iron_carapace"
 display_name = "Iron Carapace"
 description = "Blocks the first hit it takes each wave, and an extra +8% Defense."
 tier = 2
+icon = ExtResource("1_j3d6d")
 recipe = Array[Resource]([ExtResource("1_b8jnr"), ExtResource("1_b8jnr")])
 stat_flat = Dictionary[int, float]({
 1: 24.0

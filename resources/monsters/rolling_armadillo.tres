@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_6g4ny"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_02jfg"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_cmkma"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/rolling_armadillo.png" id="6_sokhr"]
 
 [sub_resource type="Resource" id="Resource_vkpeo"]
 script = ExtResource("1_s7hdl")
@@ -43,6 +44,8 @@ element = 3
 form = 2
 next_form = ExtResource("2_sokhr")
 summon_price = 2
+key = "Stunning roller"
+sprite = ExtResource("6_sokhr")
 placeholder_shape = 1
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 810.0

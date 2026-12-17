@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Resource" path="res://resources/gear/heart.tres" id="1_bxlo1"]
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/medics_monocle.png" id="1_usikc"]
 [ext_resource type="Resource" path="res://resources/gear/lens.tres" id="2_usikc"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_spsoy"]
 
@@ -10,6 +11,7 @@ id = &"medics_monocle"
 display_name = "Medic's Monocle"
 description = "Heals and shields it gives are 20% stronger."
 tier = 2
+icon = ExtResource("1_usikc")
 recipe = Array[Resource]([ExtResource("1_bxlo1"), ExtResource("2_usikc")])
 stat_flat = Dictionary[int, float]({
 2: 150.0,

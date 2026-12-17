@@ -7,7 +7,8 @@ extends Node2D
 signal unit_hovered(unit: MonsterInstance)
 signal unit_clicked(unit: MonsterInstance)
 signal sell_requested(unit: MonsterInstance)
-signal gear_dropped(gear: GearData, unit: MonsterInstance)
+## `gear` is a GearData, or an ItemData (Twist Serum, Graft Stone).
+signal gear_dropped(gear: Resource, unit: MonsterInstance)
 signal board_changed
 
 ## Distance the pointer must move before a press becomes a drag.
@@ -24,7 +25,7 @@ var _enemy_tokens: Array[MonsterToken] = []
 var _pressed_unit: MonsterInstance
 var _press_position := Vector2.ZERO
 var _dragging := false
-var _drag_gear: GearData
+var _drag_gear: Resource
 var _drag_ghost: Node2D
 var _hovered: MonsterInstance
 ## Touch: holding a monster without moving shows its info (desktop hover).
@@ -128,7 +129,7 @@ func enemy_at(world_pos: Vector2) -> MonsterInstance:
 	return null
 
 
-func begin_gear_drag(gear: GearData) -> void:
+func begin_gear_drag(gear: Resource) -> void:
 	if not interactive:
 		return
 	_drag_gear = gear
@@ -136,8 +137,12 @@ func begin_gear_drag(gear: GearData) -> void:
 	_drag_ghost.z_index = 10
 	add_child(_drag_ghost)
 	_drag_ghost.draw.connect(func() -> void:
-		_drag_ghost.draw_circle(Vector2.ZERO, 8, Color(0.9, 0.75, 0.3))
-		_drag_ghost.draw_string(ThemeDB.fallback_font, Vector2(10, 4), gear.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12))
+		var sprite := GearIcon.texture(gear, 2) if gear is GearData else null
+		if sprite:
+			_drag_ghost.draw_texture(sprite, -sprite.get_size() / 2.0)
+		else:
+			_drag_ghost.draw_circle(Vector2.ZERO, 8, MutationMark.COLOR if gear is ItemData else Color(0.9, 0.75, 0.3))
+		_drag_ghost.draw_string(ThemeDB.fallback_font, Vector2(18, 4), gear.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12))
 	_drag_ghost.position = get_global_mouse_position()
 	_drag_ghost.queue_redraw()
 
@@ -166,6 +171,7 @@ func _input(event: InputEvent) -> void:
 			if not _dragging and event.position.distance_to(_press_position) > DRAG_THRESHOLD:
 				_dragging = true
 				unit_hovered.emit(null)
+				queue_redraw()
 			if _dragging:
 				_tokens[_pressed_unit].position = get_global_mouse_position()
 				_tokens[_pressed_unit].z_index = 5
@@ -206,6 +212,7 @@ func _release_unit(screen_pos: Vector2) -> void:
 	var was_dragging := _dragging
 	_pressed_unit = null
 	_dragging = false
+	queue_redraw()
 	if _tokens.has(unit):
 		_tokens[unit].z_index = 0
 	if not was_dragging:
@@ -230,6 +237,7 @@ func _cancel_drag() -> void:
 		_tokens[_pressed_unit].z_index = 0
 	_pressed_unit = null
 	_dragging = false
+	queue_redraw()
 
 
 func _draw() -> void:
@@ -246,6 +254,7 @@ func _draw() -> void:
 		for i in Roster.FIELD_ROW_SIZE:
 			_draw_slot(BoardLayout.slot_position(GameEnums.Zone.FRONT, i, team), radius, Color(0.9, 0.5, 0.3, 0.5))
 			_draw_slot(BoardLayout.slot_position(GameEnums.Zone.BACK, i, team), radius, Color(0.4, 0.7, 1.0, 0.5))
+	_draw_wanted_row(radius)
 	for i in roster.bench_size:
 		_draw_slot(BoardLayout.slot_position(GameEnums.Zone.BENCH, i), radius, Color(0.7, 0.7, 0.7, 0.4))
 	_draw_slot(BoardLayout.slot_position(GameEnums.Zone.LEADER_BENCH, 0), radius, Color(1, 0.85, 0.3, 0.6))
@@ -261,6 +270,23 @@ func _draw() -> void:
 	var benched := roster.units.filter(func(u: MonsterInstance) -> bool: return u.zone == GameEnums.Zone.BENCH).size()
 	draw_string(font, Vector2(bench_x, BoardLayout.BENCH_Y + label_dy), "BENCH %d/%d" % [benched, roster.bench_size], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.8, 0.8, 0.8))
 	draw_string(font, Vector2(field.position.x, 12), "Enemy side above", HORIZONTAL_ALIGNMENT_CENTER, field.size.x, 10, Color(1, 1, 1, 0.35))
+
+
+## GDD readability: while a monster is dragged, the row its passive wants
+## glows faintly.
+func _draw_wanted_row(radius: float) -> void:
+	if not _dragging or _pressed_unit == null or _pressed_unit.data.passive == null:
+		return
+	var row := _pressed_unit.data.passive.preferred_row
+	if row == GameEnums.Row.NONE:
+		return
+	var zone := GameEnums.Zone.FRONT if row == GameEnums.Row.FRONT else GameEnums.Zone.BACK
+	var first := BoardLayout.slot_position(zone, 0, GameEnums.Team.PLAYER)
+	var last := BoardLayout.slot_position(zone, Roster.FIELD_ROW_SIZE - 1, GameEnums.Team.PLAYER)
+	var color := Color(Readable.ROW_FRONT[1] if row == GameEnums.Row.FRONT else Readable.ROW_BACK[1])
+	var band := Rect2(Vector2(minf(first.x, last.x) - radius - 6.0, first.y - radius - 6.0), Vector2(absf(last.x - first.x) + radius * 2.0 + 12.0, radius * 2.0 + 12.0))
+	draw_rect(band, Color(color, 0.16))
+	draw_rect(band, Color(color, 0.5), false, 2.0)
 
 
 func _draw_slot(center: Vector2, radius: float, color: Color) -> void:

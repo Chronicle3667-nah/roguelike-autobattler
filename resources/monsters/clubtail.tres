@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_o5uke"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_lnq00"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_jwcxj"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/clubtail.png" id="6_jppdn"]
 
 [sub_resource type="Resource" id="Resource_un1en"]
 script = ExtResource("1_8nlrr")
@@ -47,6 +48,8 @@ monster_class = 4
 rarity = 1
 next_form = ExtResource("2_jppdn")
 summon_price = 3
+key = "Tail stunner"
+sprite = ExtResource("6_jppdn")
 placeholder_shape = 4
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 1050.0

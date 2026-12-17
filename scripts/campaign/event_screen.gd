@@ -1,11 +1,11 @@
 extends Control
 ## Event node. Picks one of the MVP event types (names are GDD placeholders):
 ## Treasure, Evolution, Recruit, Ambush, Special shop, Forge, Trade-off altar,
-## Salvage camp, Blessing and Wandering tamer. Also shows the Treasure node.
+## Salvage camp, Blessing, Wandering tamer and Unstable Lab. Also shows the Treasure node.
 ## GDD layout: event art on the left; title, text and choice buttons on the
 ## right, with the Team & backpack button under the choices.
 
-enum EventType { TREASURE, EVOLUTION, RECRUIT, AMBUSH, SPECIAL_SHOP, FORGE, TRADE_OFF_ALTAR, SALVAGE_CAMP, BLESSING, WANDERING_TAMER }
+enum EventType { TREASURE, EVOLUTION, RECRUIT, AMBUSH, SPECIAL_SHOP, FORGE, TRADE_OFF_ALTAR, SALVAGE_CAMP, BLESSING, WANDERING_TAMER, UNSTABLE_LAB }
 
 const TREASURE_PIECES := 2
 const RECRUIT_CHOICES := 3
@@ -58,6 +58,8 @@ func _ready() -> void:
 			_blessing()
 		EventType.WANDERING_TAMER:
 			_wandering_tamer()
+		EventType.UNSTABLE_LAB:
+			_unstable_lab()
 
 
 func _treasure() -> void:
@@ -132,6 +134,7 @@ func _offer_gear_pick(text: String, choices: Array[GearData]) -> void:
 			_clear_options()
 			await GearIntake.receive(piece, _choice_dialog)
 			RunState.complete_node())
+		GearIcon.apply(button, piece, 2)
 		button.tooltip_text = MonsterInfo.describe_gear(piece)
 
 
@@ -143,6 +146,7 @@ func _clear_options() -> void:
 ## GDD Forge: trade 2 components for a random tier 2 piece, or reroll one
 ## piece into another of the same tier.
 func _forge() -> void:
+	_clear_options()
 	_title.text = "Forge"
 	_description.text = "A smith offers to work your gear. Choose one."
 	var components := RunState.gear_inventory.filter(func(g: GearData) -> bool: return g.tier == 1)
@@ -154,45 +158,62 @@ func _forge() -> void:
 
 
 func _forge_pick_first() -> void:
-	_pick_inventory("Pick the first component to trade.", func(g: GearData) -> bool: return g.tier == 1, func(first: GearData) -> void:
-		_pick_inventory("Pick the second component.", func(g: GearData) -> bool: return g.tier == 1 and g != first or (g == first and RunState.gear_inventory.count(first) > 1), func(second: GearData) -> void:
-			var result := RunState.forge_trade(first, second)
-			_finish("The smith hands you a %s." % result.display_name if result else "The trade failed.")))
+	_show_picker("Pick 2 components from your backpack. You get a random tier 2 piece.", false, 2,
+		func(g: GearData) -> bool: return g.tier == 1,
+		func(picked: Array) -> String: return "Trade %s + %s" % [picked[0].display_name, picked[1].display_name],
+		func(picked: Array) -> void:
+			var result := RunState.forge_trade(picked[0], picked[1])
+			_finish("The smith hands you a %s." % result.display_name if result else "The trade failed."),
+		_forge)
 
 
 func _forge_pick_reroll() -> void:
-	_pick_inventory("Pick the piece to reroll.", func(_g: GearData) -> bool: return true, func(piece: GearData) -> void:
-		var result := RunState.forge_reroll(piece)
-		_finish("Your %s became a %s." % [piece.display_name, result.display_name] if result else "Nothing happened."))
+	_show_picker("Pick the piece to reroll into another of the same tier.", false, 1,
+		func(_g: GearData) -> bool: return true,
+		func(picked: Array) -> String: return "Reroll %s" % picked[0].display_name,
+		func(picked: Array) -> void:
+			var result := RunState.forge_reroll(picked[0])
+			_finish("Your %s became a %s." % [picked[0].display_name, result.display_name] if result else "Nothing happened."),
+		_forge)
 
 
 ## GDD Trade-off altar: sacrifice a monster for a gear pick. Common gives a
 ## tier 2 pick (1 of 3); Rare or Mythical gives a tier 3 pick (1 of 3).
 func _trade_off_altar() -> void:
+	_clear_options()
 	_title.text = "Trade-off Altar"
 	_description.text = "Sacrifice a monster for gear. Commons give a tier 2 pick, Rares and Mythicals a tier 3 pick. Its gear returns to you."
-	for unit in RunState.roster.units:
-		if unit.is_leader:
-			continue
-		var tier := 2 if unit.data.rarity == GameEnums.Rarity.COMMON else 3
-		var button := _add_option("Sacrifice %s (tier %d pick)" % [unit.data.display_name, tier], func() -> void:
-			RunState.sacrifice(unit)
-			_offer_gear_pick("Pick 1 tier %d piece." % tier, GameData.gear_choices(RunState.rng, tier, GameData.balance.gear_pick_choices)))
-		button.tooltip_text = MonsterInfo.describe(unit.data, unit)
+	var sacrifice := _add_option("Sacrifice a monster", func() -> void:
+		_show_picker("Pick the monster to sacrifice.", true, 1,
+			func(u: MonsterInstance) -> bool: return not u.is_leader,
+			func(picked: Array) -> String: return "Sacrifice %s (tier %d pick)" % [picked[0].data.display_name, _altar_tier(picked[0])],
+			func(picked: Array) -> void:
+				var tier := _altar_tier(picked[0])
+				RunState.sacrifice(picked[0])
+				_offer_gear_pick("Pick 1 tier %d piece." % tier, GameData.gear_choices(RunState.rng, tier, GameData.balance.gear_pick_choices)),
+			_trade_off_altar))
+	sacrifice.disabled = RunState.roster.units.all(func(u: MonsterInstance) -> bool: return u.is_leader)
 	_add_option("Leave", RunState.complete_node)
+
+
+static func _altar_tier(unit: MonsterInstance) -> int:
+	return 2 if unit.data.rarity == GameEnums.Rarity.COMMON else 3
 
 
 ## GDD Salvage camp: break one tier 2 or 3 piece back into its components.
 func _salvage_camp() -> void:
+	_clear_options()
 	_title.text = "Salvage Camp"
 	_description.text = "Break one tier 2 or 3 piece back into its components (unequipped pieces only)."
-	for piece in RunState.gear_inventory.duplicate():
-		if piece.tier < 2 or piece.recipe.is_empty():
-			continue
-		var button := _add_option("Break %s into %s" % [piece.display_name, MonsterInfo.recipe_text(piece)], func() -> void:
-			RunState.salvage_gear(piece)
-			_finish("You get back: %s." % MonsterInfo.recipe_text(piece)))
-		button.tooltip_text = MonsterInfo.describe_gear(piece)
+	var can_break := func(g: GearData) -> bool: return g.tier >= 2 and not g.recipe.is_empty()
+	var salvage := _add_option("Break a piece", func() -> void:
+		_show_picker("Pick the piece to break.", false, 1, can_break,
+			func(picked: Array) -> String: return "Break %s" % picked[0].display_name,
+			func(picked: Array) -> void:
+				RunState.salvage_gear(picked[0])
+				_finish("You get back: %s." % MonsterInfo.recipe_text(picked[0])),
+			_salvage_camp))
+	salvage.disabled = not RunState.gear_inventory.any(can_break)
 	_add_option("Leave", RunState.complete_node)
 
 
@@ -214,30 +235,180 @@ func _blessing() -> void:
 ## GDD Wandering tamer: trade a monster for a random monster of the same
 ## rarity, one form higher. Form 3 monsters and Mythicals can't be traded.
 func _wandering_tamer() -> void:
+	_clear_options()
 	_title.text = "Wandering Tamer"
 	_description.text = "A tamer offers to trade one of your monsters for a random monster of the same rarity, one form higher. Form 3 monsters and Mythicals can't be traded. Its gear returns to you."
-	for unit in RunState.roster.units:
-		if not RunState.can_tamer_trade(unit):
-			continue
-		var button := _add_option("Trade %s (Form %d)" % [unit.data.display_name, unit.data.form], func() -> void:
-			var result := RunState.tamer_trade(unit)
-			_finish("The tamer hands you a %s." % result.display_name))
-		button.tooltip_text = MonsterInfo.describe(unit.data, unit)
+	var trade := _add_option("Trade a monster", func() -> void:
+		_show_picker("Pick the monster to trade.", true, 1, RunState.can_tamer_trade,
+			func(picked: Array) -> String: return "Trade %s %s" % [picked[0].data.display_name, MonsterInfo.form_stars_text(picked[0].data)],
+			func(picked: Array) -> void:
+				var result := RunState.tamer_trade(picked[0])
+				_finish("The tamer hands you a %s." % result.display_name),
+			_wandering_tamer))
+	trade.disabled = not RunState.roster.units.any(RunState.can_tamer_trade)
 	_add_option("Leave", RunState.complete_node)
 
 
-## Lists inventory pieces passing `filter`; `on_pick` gets the chosen one.
-func _pick_inventory(text: String, filter: Callable, on_pick: Callable) -> void:
+## GDD Unstable Lab: a free mutation, but only 2 offers and no rerolls.
+func _unstable_lab() -> void:
+	_clear_options()
+	_title.text = "Unstable Lab"
+	_description.text = "A free mutation: sacrifice 2 monsters (not the leader) for 1 of %d monsters from their traits. It inherits one of their passives, 50 / 50. No rerolls." % GameData.balance.unstable_lab_offers
+	var choose := _add_option("Choose 2 monsters", func() -> void:
+		_show_picker("Pick 2 monsters to sacrifice.", true, 2,
+			func(u: MonsterInstance) -> bool: return not u.is_leader,
+			func(picked: Array) -> String:
+				return "Mutate" if not Mutation.candidates(picked[0].data, picked[1].data).is_empty() else "",
+			func(picked: Array) -> void:
+				_clear_options()
+				var result := await MutationFlow.run(picked[0], picked[1], GameData.balance.unstable_lab_offers, 0, self, _choice_dialog)
+				_finish("%s crawls out of the vat, carrying %s's passive." % [result.data.display_name, result.mutation.display_name]),
+			_unstable_lab, _lab_preview))
+	choose.disabled = RunState.roster.units.filter(func(u: MonsterInstance) -> bool: return not u.is_leader).size() < 2
+	_add_option("Leave", RunState.complete_node)
+
+
+## Trait pool and the 50 / 50 passive preview of the picked pair.
+static func _lab_preview(picked: Array) -> String:
+	var first: MonsterData = picked[0].data
+	var second: MonsterData = picked[1].data
+	var lines: PackedStringArray = [Mutation.pool_text(first, second)]
+	for source in [first, second]:
+		lines.append("50%%: %s's passive - %s" % [source.display_name, source.passive.display_name if source.passive else "none"])
+	if Mutation.candidates(first, second).is_empty():
+		lines.append("No monster has these traits. Pick another pair.")
+	return "\n".join(lines)
+
+
+## GDD event picker: the choice area turns into a picker of the backpack
+## (`team` false) or the team, with Back and Confirm. `allowed` greys out
+## what can't be picked; `confirm_text` names the Confirm button for the
+## picked entries ("" keeps it disabled); `preview` (optional) shows text
+## under the picker once `count` entries are picked.
+func _show_picker(text: String, team: bool, count: int, allowed: Callable, confirm_text: Callable, on_confirm: Callable, back: Callable, preview := Callable()) -> void:
 	_clear_options()
 	_description.text = text
-	var seen := {}
-	for piece in RunState.gear_inventory:
-		if seen.has(piece) or not filter.call(piece):
-			continue
-		seen[piece] = true
-		var button := _add_option(piece.display_name, on_pick.bind(piece))
+	var entries: Array = RunState.roster.units.duplicate() if team else RunState.gear_inventory.duplicate()
+	var picked: Array[int] = []
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = &"CardPanel"
+	_options.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 8)
+	panel.add_child(box)
+	var header := Label.new()
+	header.text = "YOUR TEAM" if team else "YOUR BACKPACK"
+	header.theme_type_variation = &"HeaderLabel"
+	box.add_child(header)
+	var hint := Label.new()
+	hint.text = "Pick %d" % count
+	hint.theme_type_variation = &"MutedLabel"
+	box.add_child(hint)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override(&"h_separation", 6)
+	grid.add_theme_constant_override(&"v_separation", 6)
+	box.add_child(grid)
+	var preview_label := RichTextLabel.new()
+	preview_label.bbcode_enabled = true
+	preview_label.fit_content = true
+	preview_label.scroll_active = false
+	preview_label.custom_minimum_size.x = 360.0
+	preview_label.add_theme_color_override(&"default_color", MutationMark.COLOR)
+	preview_label.hide()
+	box.add_child(preview_label)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 10)
+	var back_button := Button.new()
+	back_button.text = "Back"
+	back_button.custom_minimum_size = Vector2(120, 40)
+	back_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back_button.pressed.connect(back)
+	row.add_child(back_button)
+	var confirm := Button.new()
+	confirm.theme_type_variation = &"GreenButton"
+	confirm.custom_minimum_size = Vector2(220, 40)
+	confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	confirm.size_flags_stretch_ratio = 2.0
+	row.add_child(confirm)
+	_options.add_child(row)
+	var buttons: Array[Button] = []
+	var update := func() -> void:
+		var chosen := picked.map(func(i: int) -> Variant: return entries[i])
+		var label: String = confirm_text.call(chosen) if picked.size() == count else ""
+		confirm.text = label if label != "" else "Confirm"
+		confirm.disabled = label == ""
+		preview_label.visible = preview.is_valid() and picked.size() == count
+		if preview_label.visible:
+			preview_label.text = preview.call(chosen)
+		for i in buttons.size():
+			buttons[i].set_pressed_no_signal(picked.has(i))
+	for i in entries.size():
+		var button := _picker_entry(entries[i], team)
+		button.disabled = not allowed.call(entries[i])
+		if button.disabled:
+			button.modulate.a = 0.35
+		button.toggled.connect(func(on: bool) -> void:
+			if on and not picked.has(i):
+				picked.append(i)
+				if picked.size() > count:
+					picked.pop_front()
+			elif not on:
+				picked.erase(i)
+			update.call())
+		buttons.append(button)
+		grid.add_child(button)
+	confirm.pressed.connect(func() -> void:
+		var chosen := picked.map(func(i: int) -> Variant: return entries[i])
+		on_confirm.call(chosen))
+	update.call()
+
+
+## One toggle in the picker: a gear piece by name, or a monster portrait.
+func _picker_entry(entry: Variant, team: bool) -> Button:
+	var button := Button.new()
+	button.toggle_mode = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.theme_type_variation = &"SlotButton"
+	# Picked entries get a gold frame.
+	var picked_style := StyleBoxFlat.new()
+	picked_style.bg_color = Color(0.95, 0.76, 0.31, 0.15)
+	picked_style.border_color = Color("#f2c14e")
+	picked_style.set_border_width_all(2)
+	picked_style.set_corner_radius_all(4)
+	for state in [&"pressed", &"hover_pressed"]:
+		button.add_theme_stylebox_override(state, picked_style)
+	if team:
+		var unit: MonsterInstance = entry
+		button.custom_minimum_size = Vector2(72, 72)
+		button.tooltip_text = MonsterInfo.describe(unit.data, unit)
+		var icon := MonsterIcon.new()
+		icon.monster = unit.data
+		icon.mutated = unit.is_mutated()
+		icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+		icon.offset_left = 10
+		icon.offset_top = 8
+		icon.offset_right = -10
+		icon.offset_bottom = -12
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(icon)
+		if unit.is_leader:
+			var mark := Label.new()
+			mark.text = "👑"
+			mark.add_theme_font_size_override(&"font_size", 11)
+			mark.position = Vector2(3, 1)
+			mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			button.add_child(mark)
+	else:
+		var piece: GearData = entry
+		button.custom_minimum_size = Vector2(72, 70)
+		button.text = piece.display_name
+		GearIcon.apply(button, piece, 2, true)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD
+		button.add_theme_font_size_override(&"font_size", 11)
+		button.add_theme_color_override(&"font_color", GearPanel.TIER_COLORS[piece.tier - 1])
 		button.tooltip_text = MonsterInfo.describe_gear(piece)
-	_add_option("Leave", RunState.complete_node)
+	return button
 
 
 func _finish(text: String) -> void:

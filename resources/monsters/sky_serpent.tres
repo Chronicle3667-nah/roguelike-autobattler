@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_ukxob"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_o0csa"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_k637q"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/sky_serpent.png" id="5_ukxob"]
 
 [sub_resource type="Resource" id="Resource_nhaph"]
 script = ExtResource("1_tuqwh")
@@ -44,6 +45,8 @@ element = 2
 monster_class = 4
 rarity = 2
 summon_price = 6
+key = "Cyclone tank"
+sprite = ExtResource("5_ukxob")
 placeholder_shape = 4
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 max_hp = 1560.0

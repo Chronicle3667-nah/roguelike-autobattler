@@ -93,6 +93,8 @@ enum Effect {
 @export var display_name: String = ""
 @export_multiline var description: String = ""
 @export_range(1, 3) var tier: int = 1
+## 16x16 pixel sprite, drawn at integer scale with nearest filtering.
+@export var icon: Texture2D
 ## Components (GearData) this gear is crafted from (empty for tier 1).
 ## Typed as Resource because a script cannot reference itself in a typed array
 ## without leaking (Godot cyclic script reference).

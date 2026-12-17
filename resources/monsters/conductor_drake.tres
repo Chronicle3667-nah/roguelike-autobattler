@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_j6vxx"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_dye8h"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_3nm2p"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/conductor_drake.png" id="6_y1pqt"]
 
 [sub_resource type="Resource" id="Resource_to6b8"]
 script = ExtResource("1_pru4e")
@@ -46,6 +47,8 @@ monster_class = 3
 form = 2
 next_form = ExtResource("2_y1pqt")
 summon_price = 2
+key = "Skill sponge tank"
+sprite = ExtResource("6_y1pqt")
 placeholder_shape = 3
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 1260.0

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_6fv4s"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_78nx6"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_upbch"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/water/bubblefin.png" id="6_rlf0n"]
 
 [sub_resource type="Resource" id="Resource_6lrli"]
 script = ExtResource("1_gi66k")
@@ -41,6 +42,8 @@ display_name = "Bubblefin"
 element = 1
 monster_class = 1
 next_form = ExtResource("2_rlf0n")
+key = "Backline healer"
+sprite = ExtResource("6_rlf0n")
 placeholder_color = Color(0.25, 0.52, 0.95, 1)
 attack = 32.0
 speed = 55.0

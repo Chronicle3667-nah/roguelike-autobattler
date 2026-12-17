@@ -57,6 +57,7 @@ static func build(panel: AreaPanel) -> void:
 		for piece in GameData.gear_of_tier(tier):
 			var button := Button.new()
 			button.text = piece.display_name
+			GearIcon.apply(button, piece, 2)
 			button.toggle_mode = true
 			button.button_pressed = piece == selected
 			button.focus_mode = Control.FOCUS_NONE
@@ -77,10 +78,14 @@ static func _detail(panel: AreaPanel, right: VBoxContainer, bar: CapacityBar, us
 	info.bbcode_enabled = true
 	info.fit_content = true
 	info.add_theme_font_size_override(&"normal_font_size", 13)
-	var text := "[b]%s[/b]  [color=#9aa1b9]Tier %d[/color]\n[color=#f2c14e]%s[/color]\n%s" % [selected.display_name, selected.tier, MonsterInfo.stats_text(selected), selected.description]
+	var text := "[b]%s[/b]  [color=#9aa1b9]Tier %d[/color]\n%s\n%s" % [selected.display_name, selected.tier, MonsterInfo.stats_bbcode(selected), Readable.format(selected.description)]
 	if not selected.recipe.is_empty() or selected.recipe_any_three_same:
 		text += "\n[color=#9aa1b9]Recipe: %s[/color]" % MonsterInfo.recipe_text(selected)
 	info.text = text
+	var sprite := TextureRect.new()
+	sprite.texture = GearIcon.texture(selected, 3)
+	sprite.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	right.add_child(sprite)
 	right.add_child(info)
 	var cost := selected.capacity_cost()
 	var take := Button.new()
@@ -115,6 +120,7 @@ static func _taken(panel: AreaPanel, right: VBoxContainer) -> void:
 			continue
 		var button := Button.new()
 		button.text = piece.display_name
+		GearIcon.apply(button, piece, 2)
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(func() -> void:
 			picks.remove_at(i)

@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/arcane_core.png" id="1_1jlol"]
 [ext_resource type="Resource" path="res://resources/gear/crystal.tres" id="1_drymy"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="2_1jlol"]
 
@@ -9,6 +10,7 @@ id = &"arcane_core"
 display_name = "Arcane Core"
 description = "Skill bar fills an extra 15% faster and skill damage +10%."
 tier = 2
+icon = ExtResource("1_1jlol")
 recipe = Array[Resource]([ExtResource("1_drymy"), ExtResource("1_drymy")])
 stat_percent = Dictionary[int, float]({
 6: 45.0

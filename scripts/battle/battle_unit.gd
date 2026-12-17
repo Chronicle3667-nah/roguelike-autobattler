@@ -23,6 +23,10 @@ const HUNTERS_BOW_ATTACK_SPEED := 10.0
 const CHAIN_RADIUS := 90.0
 const CHAIN_DAMAGE := 0.5
 const BAR_WIDTH := 34.0
+## Position effects whose value is a count, not a strength: the Training
+## bonus on an inherited passive (GDD Mutation) leaves these unchanged.
+const COUNT_EFFECTS: Array[PassiveData.PositionEffect] = [PassiveData.PositionEffect.FAST_OPENING,
+	PassiveData.PositionEffect.LEAP_EVERY_N, PassiveData.PositionEffect.BLOCK_FIRST_HITS, PassiveData.PositionEffect.SKILL_CHAINS]
 ## Stats raised by "+X% all stats".
 const ALL_STATS: Array[GameEnums.Stat] = [GameEnums.Stat.ATTACK, GameEnums.Stat.DEFENSE, GameEnums.Stat.HP,
 	GameEnums.Stat.SPEED, GameEnums.Stat.ATTACK_SPEED]
@@ -37,6 +41,11 @@ var is_summon := false
 var arena: Arena
 ## True while fighting from the passive's preferred row (position part active).
 var in_position := false
+## [PassiveData, scale] for its own passive and its inherited one (GDD
+## Mutation); scale multiplies the inherited passive's numbers (Training).
+var base_passives: Array = []
+## [PassiveData.PositionEffect, value] of each passive fighting from its row.
+var position_effects: Array = []
 
 ## Stats after passive base part, gear, synergies, leader bonuses and
 ## elite multipliers. Dynamic bonuses (buffs, stacks, auras, Draconic) apply on top.
@@ -76,6 +85,8 @@ var _stun_time := 0.0
 ## Seconds of stun immunity left; counts down once the stun has ended.
 var _stun_immunity := 0.0
 var _buffs: Array[Dictionary] = []  # {stat, value, time}
+## True while this (leader) unit casts its ultimate: its numbers are gold.
+var casting_ultimate := false
 var _statuses: Dictionary = {}  # SkillData.Status -> {value, time}
 var _taunt_source: BattleUnit
 var _taunt_time := 0.0
@@ -107,13 +118,31 @@ func setup(unit: MonsterInstance, unit_team: GameEnums.Team, unit_row: GameEnums
 	row = unit_row
 	arena = owner_arena
 	in_position = data.passive != null and data.passive.preferred_row != GameEnums.Row.NONE and data.passive.preferred_row == row
+	_collect_passives()
 	_visual = MonsterVisual.new()
 	_visual.scale = Vector2.ONE * SPRITE_SCALE * (1.35 if is_boss else (1.15 if is_elite else 1.0))
 	if is_summon:
 		_visual.scale *= 0.65
 	_visual.flip_h = team == GameEnums.Team.ENEMY
+	_visual.aura = unit.is_mutated()
 	add_child(_visual)
 	_visual.set_monster(data)
+
+
+func _collect_passives() -> void:
+	base_passives.clear()
+	position_effects.clear()
+	if data.passive:
+		base_passives.append([data.passive, 1.0])
+	var inherited := instance.mutation_passive()
+	if inherited:
+		base_passives.append([inherited, instance.mutation_scale()])
+	for entry in base_passives:
+		var passive: PassiveData = entry[0]
+		if passive.position_effect == PassiveData.PositionEffect.NONE or passive.preferred_row != row:
+			continue
+		var scale: float = 1.0 if COUNT_EFFECTS.has(passive.position_effect) else entry[1]
+		position_effects.append([passive.position_effect, passive.position_value * scale])
 
 
 ## Computes base stats. `team_forms` are the leader stages whose team
@@ -127,14 +156,15 @@ func apply_stats(tiers: Dictionary, team_forms: Array[LeaderFormData], stat_mult
 		flat[s] = 0.0
 	var all_percent := 0.0
 	var defense_multiplier := 1.0
-	var passive := data.passive
-	if passive:
+	for entry in base_passives:
+		var passive: PassiveData = entry[0]
+		var scale: float = entry[1]
 		for s in passive.base_stats:
 			if s == GameEnums.Stat.RANGE:
-				flat[s] += passive.base_stats[s]
+				flat[s] += passive.base_stats[s] * scale
 			else:
-				percent[s] += passive.base_stats[s]
-		all_percent += passive.base_all_stats
+				percent[s] += passive.base_stats[s] * scale
+		all_percent += passive.base_all_stats * scale
 	for form in team_forms:
 		if not form.applies_to(instance, row):
 			continue
@@ -490,15 +520,16 @@ func take_damage(amount: float, source: BattleUnit, kind := HitKind.EFFECT, igno
 	reduced *= 1.0 - GearRules.damage_reduction(self, kind) / 100.0
 	absorbed += after_defense - reduced
 	var dealt := reduced
+	var blocked := 0.0
 	if shield > 0.0:
-		var blocked := minf(shield, dealt)
+		blocked = minf(shield, dealt)
 		shield -= blocked
 		dealt -= blocked
 		absorbed += blocked
 	arena.report_absorbed(self, absorbed)
 	hp -= dealt
 	arena.report_damage(source, after_defense, self)
-	arena.show_number(position, reduced, Color(1, 0.6, 0.2) if kind == HitKind.BURN else Color.WHITE)
+	_show_damage_number(dealt, blocked, kind, source)
 	if kind != HitKind.BURN:
 		_flash()
 		ultimate_progress = minf(ultimate_progress + GameData.balance.ultimate_fill_per_hit, 1.0)
@@ -508,6 +539,29 @@ func take_damage(amount: float, source: BattleUnit, kind := HitKind.EFFECT, igno
 			return after_defense
 		_die(source)
 	return after_defense
+
+
+## GDD readability damage colors: Melee white, Ranged sky blue, Skill pink,
+## Ultimate gold and larger with "!", burn small orange; what a shield
+## absorbed shows as "(n)" in pale grey-blue.
+func _show_damage_number(dealt: float, blocked: float, kind: HitKind, source: BattleUnit) -> void:
+	var color := Color.WHITE
+	var font_size := 12
+	var suffix := ""
+	match kind:
+		HitKind.RANGED:
+			color = Readable.kind_color(Readable.Kind.RANGED)
+		HitKind.SKILL:
+			color = Readable.kind_color(Readable.Kind.SKILL)
+		HitKind.BURN:
+			color = Readable.DOT_COLOR
+			font_size = 10
+	if source and source.casting_ultimate:
+		color = Readable.kind_color(Readable.Kind.ULTIMATE)
+		font_size = 16
+		suffix = "!"
+	arena.show_number(position, dealt, color, font_size, "", suffix)
+	arena.show_number(position + Vector2(12, 6), blocked, Readable.SHIELD_COLOR, 11, "(", ")")
 
 
 ## Thorn-like reactions and "when hit" passives.
@@ -539,7 +593,7 @@ func heal(amount: float, healer: BattleUnit = null) -> void:
 	hp += healed
 	if healed > 0.5:
 		arena.report_heal(self, healed, healer)
-		arena.show_number(position, healed, Color(0.4, 1.0, 0.4))
+		arena.show_number(position, healed, Readable.HEAL_COLOR, 12, "+")
 		if healer:
 			var heal_shield := team_value(LeaderFormData.TeamEffect.HEALS_SHIELD)
 			heal_shield += healer.instance.gear_effect_value(GearData.Effect.HEAL_SHIELD)
@@ -592,8 +646,9 @@ func is_burning() -> bool:
 ## Extra seconds this unit's burns last (leader passive, Boiling Depths).
 func burn_extension() -> float:
 	var extra := team_value(LeaderFormData.TeamEffect.LONGER_BURNS)
-	if data.passive and data.passive.base_effect == PassiveData.BaseEffect.LONGER_BURNS:
-		extra += 2.0
+	for entry in base_passives:
+		if entry[0].base_effect == PassiveData.BaseEffect.LONGER_BURNS:
+			extra += 2.0
 	return extra
 
 
@@ -676,6 +731,32 @@ func _flash() -> void:
 	tween.tween_property(_visual, "modulate", Color.WHITE, 0.15)
 
 
+## Icons of the effects active on this unit, in a row above its bars
+## (GDD readability). The first time an icon shows, its name floats up too.
+func _draw_status_icons(at: Vector2) -> void:
+	var keys: Array[StringName] = []
+	if is_burning():
+		keys.append(&"burn")
+	if is_stunned():
+		keys.append(&"stun")
+	for buff in _buffs:
+		if buff.stat == GameEnums.Stat.SPEED and buff.value < 0.0:
+			keys.append(&"slow")
+			break
+	if shield > 0.0:
+		keys.append(&"shield")
+	if has_status(SkillData.Status.CHAIN_ATTACKS):
+		keys.append(&"chain")
+	if has_status(SkillData.Status.BURN_ATTACKERS) or has_status(SkillData.Status.SHOCK_ATTACKERS):
+		keys.append(&"thorns")
+	for i in keys.size():
+		var style: Array = Readable.STATUS[keys[i]]
+		# 16 px pixel icon drawn at 10 px over the unit, nearest filtering.
+		draw_texture_rect(Readable.icon_texture(style[0]), Rect2(at + Vector2(i * 11, -9), Vector2(10, 10)), false)
+		if GameSettings.mark_icon_seen(style[2]):
+			arena.show_text(position + Vector2(0, -12), style[2], Color(style[1]), 11)
+
+
 func _draw() -> void:
 	if not alive:
 		return
@@ -687,9 +768,11 @@ func _draw() -> void:
 	if shield > 0.0:
 		draw_rect(Rect2(left, top - 2, BAR_WIDTH * clampf(shield / max_hp, 0, 1), 2), Color(0.85, 0.85, 1.0))
 	draw_rect(Rect2(left, top + 5, BAR_WIDTH, 2), Color(0.1, 0.1, 0.1))
-	draw_rect(Rect2(left, top + 5, BAR_WIDTH * clampf(skill_progress, 0, 1), 2), Color(0.4, 0.7, 1.0))
+	draw_rect(Rect2(left, top + 5, BAR_WIDTH * clampf(skill_progress, 0, 1), 2), Readable.stat_color(GameEnums.Stat.SKILL_RATE))
+	_draw_status_icons(Vector2(left, top - 4))
 	if arena.leader_unit == self and arena.ultimate_enabled():
 		var ult_color := Color(1, 0.85, 0.2) if ultimate_progress >= 1.0 else Color(0.7, 0.55, 0.15)
 		draw_rect(Rect2(left, top + 8, BAR_WIDTH * ultimate_progress, 2), ult_color)
-	if _stun_time > 0.0:
-		draw_string(ThemeDB.fallback_font, Vector2(-6, top - 4), "zz", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.YELLOW)
+	if instance.is_mutated():
+		var reach := 16.0 * absf(_visual.scale.x)
+		MutationMark.draw_icon(self, Vector2(-reach - 4.0, -reach + 10.0), 12)

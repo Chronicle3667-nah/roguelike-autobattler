@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_llt5p"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_x8pyw"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_6uw1e"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/coal_drake.png" id="6_rd3yx"]
 
 [sub_resource type="Resource" id="Resource_15vka"]
 script = ExtResource("1_yovmv")
@@ -45,6 +46,8 @@ monster_class = 3
 form = 2
 next_form = ExtResource("2_rd3yx")
 summon_price = 2
+key = "Rage bruiser"
+sprite = ExtResource("6_rd3yx")
 placeholder_shape = 3
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 1080.0

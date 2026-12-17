@@ -1,0 +1,88 @@
+[gd_resource type="Resource" script_class="StreetLayout" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/street_layout.gd" id="1_layout"]
+[ext_resource type="Script" path="res://scripts/resources/street_block.gd" id="2_block"]
+
+[sub_resource type="Resource" id="Block_0"]
+script = ExtResource("2_block")
+kind = 0
+area_id = &"builder_house"
+display_name = "Builder House"
+size = Vector2(400, 420)
+color = Color(0.55, 0.4, 0.25, 1)
+
+[sub_resource type="Resource" id="Block_1"]
+script = ExtResource("2_block")
+kind = 3
+size = Vector2(240, 270)
+color = Color(0.3, 0.42, 0.36, 1)
+
+[sub_resource type="Resource" id="Block_2"]
+script = ExtResource("2_block")
+kind = 0
+area_id = &"library"
+display_name = "Library"
+size = Vector2(400, 430)
+color = Color(0.3, 0.4, 0.65, 1)
+
+[sub_resource type="Resource" id="Block_3"]
+script = ExtResource("2_block")
+kind = 3
+size = Vector2(150, 330)
+color = Color(0.42, 0.36, 0.3, 1)
+
+[sub_resource type="Resource" id="Block_4"]
+script = ExtResource("2_block")
+kind = 0
+area_id = &"research_center"
+display_name = "Research Center"
+size = Vector2(420, 440)
+color = Color(0.3, 0.55, 0.4, 1)
+
+[sub_resource type="Resource" id="Block_5"]
+script = ExtResource("2_block")
+kind = 2
+area_id = &"gate"
+display_name = "Summoning Gate"
+size = Vector2(340, 400)
+color = Color(0.55, 0.12, 0.18, 1)
+
+[sub_resource type="Resource" id="Block_6"]
+script = ExtResource("2_block")
+kind = 3
+size = Vector2(170, 350)
+color = Color(0.36, 0.3, 0.42, 1)
+
+[sub_resource type="Resource" id="Block_7"]
+script = ExtResource("2_block")
+kind = 0
+area_id = &"summoner_altar"
+display_name = "Summoner Altar"
+size = Vector2(460, 460)
+color = Color(0.36, 0.25, 0.53, 1)
+
+[sub_resource type="Resource" id="Block_8"]
+script = ExtResource("2_block")
+kind = 1
+area_id = &"blacksmith"
+display_name = "Blacksmith"
+size = Vector2(280, 270)
+color = Color(0.48, 0.32, 0.22, 1)
+
+[sub_resource type="Resource" id="Block_9"]
+script = ExtResource("2_block")
+kind = 3
+size = Vector2(260, 260)
+color = Color(0.3, 0.38, 0.42, 1)
+
+[sub_resource type="Resource" id="Block_10"]
+script = ExtResource("2_block")
+kind = 1
+area_id = &"shop"
+display_name = "Shop"
+size = Vector2(280, 270)
+color = Color(0.6, 0.48, 0.2, 1)
+
+[resource]
+script = ExtResource("1_layout")
+blocks = Array[ExtResource("2_block")]([SubResource("Block_0"), SubResource("Block_1"), SubResource("Block_2"), SubResource("Block_3"), SubResource("Block_4"), SubResource("Block_5"), SubResource("Block_6"), SubResource("Block_7"), SubResource("Block_8"), SubResource("Block_9"), SubResource("Block_10")])

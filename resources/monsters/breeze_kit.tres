@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_sdaa1"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_3vs5a"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_v0j8n"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/wind/breeze_kit.png" id="6_s58kv"]
 
 [sub_resource type="Resource" id="Resource_ik4dg"]
 script = ExtResource("1_x648v")
@@ -41,6 +42,8 @@ id = &"breeze_kit"
 display_name = "Breeze Kit"
 element = 2
 next_form = ExtResource("2_s58kv")
+key = "Fast striker"
+sprite = ExtResource("6_s58kv")
 placeholder_shape = 1
 placeholder_color = Color(0.55, 0.9, 0.6, 1)
 max_hp = 450.0

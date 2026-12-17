@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/twin_claws.png" id="1_7v66c"]
 [ext_resource type="Resource" path="res://resources/gear/claw.tres" id="1_khu88"]
 [ext_resource type="Resource" path="res://resources/gear/feather.tres" id="2_7v66c"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_p52m5"]
@@ -10,6 +11,7 @@ id = &"twin_claws"
 display_name = "Twin Claws"
 description = "Every 3rd attack hits twice."
 tier = 2
+icon = ExtResource("1_7v66c")
 recipe = Array[Resource]([ExtResource("1_khu88"), ExtResource("2_7v66c")])
 stat_percent = Dictionary[int, float]({
 0: 10.0,

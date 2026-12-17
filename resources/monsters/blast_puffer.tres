@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_bhw4l"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_rqfvf"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_06wxd"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/blast_puffer.png" id="5_bhw4l"]
 
 [sub_resource type="Resource" id="Resource_n76jt"]
 script = ExtResource("1_fx1vn")
@@ -45,6 +46,8 @@ display_name = "Blast Puffer"
 monster_class = 1
 form = 3
 summon_price = 3
+key = "Exploding tank"
+sprite = ExtResource("5_bhw4l")
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 2270.0
 attack = 91.0

@@ -1,7 +1,8 @@
 class_name ChoiceDialog
 extends Control
-## A modal message with a row of choice buttons. Optionally shows two
-## columns side by side (bbcode; used for the evolution comparison view).
+## A modal message with a row of choice buttons. Optionally shows columns
+## side by side (bbcode; the evolution comparison view, or one column per
+## monster offered by a mutation).
 ## The last option named "Cancel" is drawn as a plain button; a first
 ## option that confirms (Evolve, Train, Continue...) is drawn green.
 
@@ -14,6 +15,13 @@ signal chosen(index: int)
 @onready var _right: RichTextLabel = %RightColumn
 @onready var _buttons: HFlowContainer = %Buttons
 
+## Column cards added past the two in the scene (removed on the next ask).
+var _extra_columns: Array[Control] = []
+## Big sprites on top of the columns and the ➜ between them (form compares).
+var _column_icons: Array[Control] = []
+
+const SPRITE_SCALE := 3
+
 
 func _ready() -> void:
 	hide()
@@ -21,14 +29,36 @@ func _ready() -> void:
 
 ## Shows the dialog and returns the chosen option index once picked.
 ## `highlight` = index of the option drawn as the green confirm button (-1: none).
-func ask(title: String, body: String, options: PackedStringArray, columns: PackedStringArray = PackedStringArray(), highlight := -1) -> int:
+## `column_monsters` (optional): one monster per column, drawn big above
+## it, with a ➜ between the first two (Evolve / Training compares).
+func ask(title: String, body: String, options: PackedStringArray, columns: PackedStringArray = PackedStringArray(), highlight := -1, column_monsters: Array = []) -> int:
+	for node in _column_icons:
+		# Put a wrapped label back into its card before dropping the wrapper.
+		if node is VBoxContainer:
+			var label: Node = node.get_child(1)
+			node.remove_child(label)
+			node.get_parent().add_child(label)
+		node.get_parent().remove_child(node)
+		node.queue_free()
+	_column_icons.clear()
 	_title.text = title
 	_body.text = body
 	_body.visible = body != ""
-	_columns.visible = columns.size() == 2
-	if columns.size() == 2:
+	for extra in _extra_columns:
+		extra.queue_free()
+	_extra_columns.clear()
+	_columns.visible = columns.size() >= 2
+	if columns.size() >= 2:
 		_left.text = columns[0]
 		_right.text = columns[1]
+		for i in range(2, columns.size()):
+			# Copy the right card (panel + label) for each extra column.
+			var card: Control = _right.get_parent().duplicate()
+			(card.get_child(0) as RichTextLabel).text = columns[i]
+			_columns.add_child(card)
+			_extra_columns.append(card)
+		if column_monsters.size() >= 2:
+			_add_column_sprites(column_monsters)
 	for child in _buttons.get_children():
 		child.queue_free()
 	for i in options.size():
@@ -41,6 +71,32 @@ func ask(title: String, body: String, options: PackedStringArray, columns: Packe
 		_buttons.add_child(button)
 	show()
 	return await chosen
+
+
+func _add_column_sprites(monsters: Array) -> void:
+	var labels: Array[RichTextLabel] = [_left, _right]
+	for i in range(2, _columns.get_child_count()):
+		var extra := _columns.get_child(i)
+		if extra is PanelContainer and extra.get_child(0) is RichTextLabel:
+			labels.append(extra.get_child(0))
+	for i in mini(labels.size(), monsters.size()):
+		# The card holds one label; put a VBox (sprite + label) in its place.
+		var label := labels[i]
+		var card := label.get_parent()
+		var box := VBoxContainer.new()
+		card.remove_child(label)
+		card.add_child(box)
+		box.add_child(MonsterIcon.big(monsters[i], SPRITE_SCALE))
+		box.add_child(label)
+		_column_icons.append(box)
+	if monsters.size() == 2:
+		var arrow := Label.new()
+		arrow.text = "➜"
+		arrow.add_theme_font_size_override(&"font_size", 28)
+		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_columns.add_child(arrow)
+		_columns.move_child(arrow, 1)
+		_column_icons.append(arrow)
 
 
 func _on_pressed(index: int) -> void:

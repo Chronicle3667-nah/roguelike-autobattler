@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_k7yt0"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_r242x"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_1anl7"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/marina_fry.png" id="4_r242x"]
 
 [sub_resource type="Resource" id="Resource_l7mh4"]
 script = ExtResource("1_k7yt0")
@@ -29,6 +30,8 @@ monster_class = 1
 rarity = 2
 summon_price = 0
 summonable = false
+key = "Leader"
+sprite = ExtResource("4_r242x")
 placeholder_color = Color(0.4375, 0.64, 0.9625, 1)
 max_hp = 800.0
 attack = 64.0

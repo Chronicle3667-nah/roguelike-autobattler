@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_ahwvw"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_0rbip"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_b1a1q"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/lava_salamander.png" id="6_6mjlg"]
 
 [sub_resource type="Resource" id="Resource_twprp"]
 script = ExtResource("1_nptvi")
@@ -43,6 +44,8 @@ monster_class = 4
 form = 2
 next_form = ExtResource("2_6mjlg")
 summon_price = 2
+key = "Thorns tank"
+sprite = ExtResource("6_6mjlg")
 placeholder_shape = 4
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 1260.0

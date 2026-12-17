@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_mnvnn"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_ibp6g"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_eudwx"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/smolder_drakelet.png" id="6_2uht0"]
 
 [sub_resource type="Resource" id="Resource_wbysy"]
 script = ExtResource("1_dbsv0")
@@ -43,6 +44,8 @@ id = &"smolder_drakelet"
 display_name = "Smolder Drakelet"
 monster_class = 3
 next_form = ExtResource("2_2uht0")
+key = "Rage bruiser"
+sprite = ExtResource("6_2uht0")
 placeholder_shape = 3
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 600.0

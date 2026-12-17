@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_pb7ud"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_5pnci"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_s1pq2"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/sand_tortoise.png" id="4_5pnci"]
 
 [sub_resource type="Resource" id="Resource_axpkr"]
 script = ExtResource("1_pb7ud")
@@ -32,6 +33,8 @@ rarity = 2
 form = 2
 summon_price = 0
 summonable = false
+key = "Backline leader"
+sprite = ExtResource("4_5pnci")
 placeholder_shape = 4
 placeholder_color = Color(0.71500003, 0.595, 0.445, 1)
 max_hp = 1220.0

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_b8bae"]
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier3/class_emblem.png" id="1_xk3s1"]
 [ext_resource type="Resource" path="res://resources/gear/heart.tres" id="2_xk3s1"]
 [ext_resource type="Resource" path="res://resources/gear/talon.tres" id="3_hdsw1"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="4_vijwf"]
@@ -11,6 +12,7 @@ id = &"class_emblem_beast"
 display_name = "Beast Emblem"
 description = "The monster also counts as Beast for synergies."
 tier = 3
+icon = ExtResource("1_xk3s1")
 recipe = Array[Resource]([ExtResource("1_b8bae"), ExtResource("2_xk3s1"), ExtResource("3_hdsw1")])
 stat_flat = Dictionary[int, float]({
 1: 8.0,

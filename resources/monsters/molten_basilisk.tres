@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_3bi1i"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_vhvf7"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_d71mj"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/fire/molten_basilisk.png" id="5_3bi1i"]
 
 [sub_resource type="Resource" id="Resource_nw1ut"]
 script = ExtResource("1_vy1bd")
@@ -41,6 +42,8 @@ display_name = "Molten Basilisk"
 monster_class = 4
 form = 3
 summon_price = 3
+key = "Thorns tank"
+sprite = ExtResource("5_3bi1i")
 placeholder_shape = 4
 placeholder_color = Color(0.92, 0.36, 0.2, 1)
 max_hp = 2270.0

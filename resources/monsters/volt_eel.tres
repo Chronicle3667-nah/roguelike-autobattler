@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3_j8m41"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="4_tyx3j"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="5_yuf8t"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/volt_eel.png" id="6_7ltr1"]
 
 [sub_resource type="Resource" id="Resource_dm2oa"]
 script = ExtResource("1_wmdp0")
@@ -44,6 +45,8 @@ monster_class = 1
 form = 2
 next_form = ExtResource("2_7ltr1")
 summon_price = 2
+key = "Chain caster"
+sprite = ExtResource("6_7ltr1")
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 770.0
 attack = 86.0

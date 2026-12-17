@@ -38,6 +38,8 @@ static func generate(act_index: int, rng: RandomNumberGenerator, balance: Balanc
 				new_node.row = r
 				new_node.column = column
 				new_node.type = map._roll_type(r, row_count, rng)
+				# GDD: from act 2, some elites are mutated.
+				new_node.mutant = new_node.type == MapNode.Type.ELITE and act_index >= 1 and rng.randf() < balance.mutant_elite_chance
 				grid[key] = new_node
 			var node: MapNode = grid[key]
 			if previous and not previous.next.has(node):

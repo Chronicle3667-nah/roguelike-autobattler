@@ -23,6 +23,7 @@ func _ready() -> void:
 	for piece in GameData.gear_of_tier(1):
 		var button := Button.new()
 		button.text = piece.display_name
+		GearIcon.apply(button, piece, 2)
 		button.toggle_mode = true
 		button.button_group = group
 		button.focus_mode = Control.FOCUS_NONE
@@ -59,11 +60,11 @@ func show_piece(piece: GearData) -> void:
 			var rest := result.recipe.duplicate()
 			rest.erase(piece)
 			for part in rest:
-				other.append(part.display_name)
-			lines.append("+ %s  =  [color=%s]%s[/color]\n[color=%s]%s %s[/color]" % [" + ".join(other), GOLD, _result_name(result), MUTED, MonsterInfo.stats_text(result), _result_effect(result)])
+				other.append(GearIcon.bb(part) + part.display_name)
+			lines.append("+ %s  =  %s[color=%s]%s[/color]\n[color=%s]%s %s[/color]" % [" + ".join(other), GearIcon.bb(result), GOLD, _result_name(result), MUTED, MonsterInfo.stats_bbcode(result), Readable.format(_result_effect(result))])
 		lines.append("+ 2 more %s  =  [color=%s]Element Emblem[/color]\n[color=%s]Choose an element when crafting; counts as that element.[/color]" % [piece.display_name, GOLD, MUTED])
 	else:
-		lines.append("[b]%s[/b]  [color=%s](tier %d)[/color]\n%s = %s\n[color=%s]%s %s[/color]" % [piece.display_name, MUTED, piece.tier, MonsterInfo.recipe_text(piece), piece.display_name, MUTED, MonsterInfo.stats_text(piece), piece.description])
+		lines.append("[b]%s[/b]  [color=%s](tier %d)[/color]\n%s = %s\n[color=%s]%s %s[/color]" % [piece.display_name, MUTED, piece.tier, MonsterInfo.recipe_text(piece), piece.display_name, MUTED, MonsterInfo.stats_bbcode(piece), Readable.format(piece.description)])
 		tier_2.append(piece)
 	var tier_3: PackedStringArray = []
 	for result in GameData.gear_of_tier(3):
@@ -71,7 +72,7 @@ func show_piece(piece: GearData) -> void:
 			continue
 		for part in result.recipe:
 			if tier_2.has(part):
-				tier_3.append("%s  =  [color=%s]%s[/color]\n[color=%s]%s[/color]" % [MonsterInfo.recipe_text(result), GOLD, result.display_name, MUTED, result.description])
+				tier_3.append("%s  =  %s[color=%s]%s[/color]\n[color=%s]%s[/color]" % [MonsterInfo.recipe_text(result), GearIcon.bb(result), GOLD, result.display_name, MUTED, Readable.format(result.description)])
 				break
 	if not tier_3.is_empty():
 		lines.append("\n[b]Tier 3 that uses these[/b]")

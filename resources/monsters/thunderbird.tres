@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_nmg8a"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_gdkoy"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_i0wru"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/thunderbird.png" id="5_nmg8a"]
 
 [sub_resource type="Resource" id="Resource_l82a2"]
 script = ExtResource("1_wqcih")
@@ -41,6 +42,8 @@ element = 4
 monster_class = 2
 form = 3
 summon_price = 3
+key = "Chain shooter"
+sprite = ExtResource("5_nmg8a")
 placeholder_shape = 2
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 1300.0

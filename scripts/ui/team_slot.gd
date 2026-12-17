@@ -8,6 +8,8 @@ const GEAR_COLOR := Color("#f2c14e")
 var unit: MonsterInstance
 var board: TeamBoard
 var row_color := Color("#41496a")
+## Draws the sprite (with the mutation aura and badge when mutated).
+var _icon: MonsterIcon
 
 
 func setup(slot_unit: MonsterInstance, owner_board: TeamBoard, color: Color) -> void:
@@ -18,10 +20,31 @@ func setup(slot_unit: MonsterInstance, owner_board: TeamBoard, color: Color) -> 
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if unit and board.show_tooltips:
 		tooltip_text = MonsterInfo.describe(unit.data, unit)
+	modulate.a = 0.35 if unit and board.dimmed.is_valid() and board.dimmed.call(unit) else 1.0
+	if unit:
+		_icon = MonsterIcon.new()
+		_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_icon.monster = unit.data
+		_icon.mutated = unit.is_mutated()
+		add_child(_icon)
+		_place_icon()
 	mouse_entered.connect(func() -> void:
 		if unit:
 			board.unit_hovered.emit(unit))
 	queue_redraw()
+
+
+## Sprite area: 62% of the slot, a little above centre (room for gear marks).
+func _place_icon() -> void:
+	var side := size.x * 0.62 if size.x > 0.0 else custom_minimum_size.x * 0.62
+	var slot_size := size if size.x > 0.0 else custom_minimum_size
+	_icon.position = slot_size / 2.0 - Vector2(0, 3) - Vector2.ONE * side / 2.0
+	_icon.size = Vector2.ONE * side
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and _icon:
+		_place_icon()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -35,12 +58,6 @@ func _draw() -> void:
 	draw_rect(rect, Color(row_color, 0.8), false, 1.5)
 	if unit == null:
 		return
-	var center := size / 2.0 - Vector2(0, 3)
-	var side := size.x * 0.62
-	if unit.data.sprite:
-		draw_texture_rect(unit.data.sprite, Rect2(center - Vector2.ONE * side / 2.0, Vector2.ONE * side), false)
-	else:
-		MonsterVisual.draw_placeholder(self, unit.data, center, side / 26.0)
 	for i in unit.gear.size():
 		draw_rect(Rect2(size.x / 2.0 - 10 + i * 8, size.y - 7, 5, 4), GEAR_COLOR)
 	if unit.is_leader:

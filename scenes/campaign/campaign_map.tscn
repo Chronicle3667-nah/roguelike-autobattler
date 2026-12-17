@@ -1,9 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/campaign/campaign_map.gd" id="1_map"]
 [ext_resource type="Script" path="res://scripts/campaign/map_canvas.gd" id="2_canvas"]
 [ext_resource type="PackedScene" path="res://scenes/ui/team_view.tscn" id="3_team"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_panel.tscn" id="4_pause"]
+[ext_resource type="Texture2D" path="res://Sprites/UI/icons/backpack.png" id="icon_backpack"]
+[ext_resource type="Texture2D" path="res://Sprites/UI/icons/pause.png" id="icon_pause"]
 
 [node name="CampaignMap" type="Control"]
 layout_mode = 3
@@ -78,17 +80,18 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="TeamButton" type="Button" parent="TopBar/Row"]
+icon = ExtResource("icon_backpack")
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "Team & backpack"
 
 [node name="PauseButton" type="Button" parent="TopBar/Row"]
+icon = ExtResource("icon_pause")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 focus_mode = 0
-text = "II"
 
 [node name="NodePanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true

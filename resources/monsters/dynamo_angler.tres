@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_e6tw0"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_m3ppn"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_605d0"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/dynamo_angler.png" id="5_e6tw0"]
 
 [sub_resource type="Resource" id="Resource_8arkt"]
 script = ExtResource("1_cvrce")
@@ -43,6 +44,8 @@ monster_class = 1
 rarity = 1
 form = 2
 summon_price = 4
+key = "Pulling stunner"
+sprite = ExtResource("5_e6tw0")
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 1150.0
 attack = 130.0

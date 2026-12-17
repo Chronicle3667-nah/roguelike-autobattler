@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier3/class_emblem.png" id="1_asxin"]
 [ext_resource type="Resource" path="res://resources/gear/hide.tres" id="1_cescm"]
 [ext_resource type="Resource" path="res://resources/gear/heart.tres" id="2_asxin"]
 [ext_resource type="Resource" path="res://resources/gear/talon.tres" id="3_yygl5"]
@@ -11,6 +12,7 @@ id = &"class_emblem_aquatic"
 display_name = "Aquatic Emblem"
 description = "The monster also counts as Aquatic for synergies."
 tier = 3
+icon = ExtResource("1_asxin")
 recipe = Array[Resource]([ExtResource("1_cescm"), ExtResource("2_asxin"), ExtResource("3_yygl5")])
 stat_flat = Dictionary[int, float]({
 1: 8.0,

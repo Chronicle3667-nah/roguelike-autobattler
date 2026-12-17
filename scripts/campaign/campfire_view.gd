@@ -39,6 +39,6 @@ func _draw() -> void:
 		var spot := center + Vector2(cos(angle) * 200.0, sin(angle) * 130.0)
 		var data := team[i].data
 		if data.sprite:
-			draw_texture_rect(data.sprite, Rect2(spot - Vector2(24, 24), Vector2(48, 48)), false)
+			draw_texture_rect(data.sprite, MonsterVisual.centered_rect(data.sprite, Rect2(spot - Vector2(24, 24), Vector2(48, 48))), false)
 		else:
 			MonsterVisual.draw_placeholder(self, data, spot, ICON_SCALE)

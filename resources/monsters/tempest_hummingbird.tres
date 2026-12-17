@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_2lj72"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_x64ac"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_ttsdo"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/tempest_hummingbird.png" id="5_2lj72"]
 
 [sub_resource type="Resource" id="Resource_f82yh"]
 script = ExtResource("1_mwmgi")
@@ -42,12 +43,14 @@ monster_class = 2
 rarity = 1
 form = 2
 summon_price = 4
+key = "Bolt shooter"
+sprite = ExtResource("5_2lj72")
 placeholder_shape = 2
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 1080.0
 attack = 119.0
 speed = 55.0
-attack_speed = 1.1500000000000001
+attack_speed = 1.15
 passive = SubResource("Resource_q01mc")
 skill = SubResource("Resource_1yg51")
 melee_attack = SubResource("Resource_f82yh")

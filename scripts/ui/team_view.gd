@@ -34,10 +34,12 @@ func open() -> void:
 	for child in _backpack.get_children():
 		child.queue_free()
 	for piece in RunState.gear_inventory:
-		var chip := Label.new()
+		var chip := Button.new()
+		chip.flat = true
+		chip.focus_mode = Control.FOCUS_NONE
 		chip.text = piece.display_name
+		GearIcon.apply(chip, piece, 2)
 		chip.tooltip_text = MonsterInfo.describe_gear(piece)
-		chip.mouse_filter = Control.MOUSE_FILTER_STOP
 		chip.add_theme_color_override(&"font_color", GearPanel.TIER_COLORS[piece.tier - 1])
 		chip.add_theme_font_size_override(&"font_size", 13)
 		_backpack.add_child(chip)
@@ -61,4 +63,13 @@ static func _status_text() -> String:
 		lines.append("%s  %d  (tier %d)" % [entry.synergy.display_name, entry.count, entry.tier + 1])
 	if not any:
 		lines.append("[color=#9aa1b9]None[/color]")
+	# Consumable items (used from a monster's actions in Preparation).
+	if not RunState.items.is_empty():
+		lines.append("")
+		lines.append("[b]Items[/b]")
+		for kind in ItemData.Kind.values():
+			var count := RunState.item_count(kind)
+			if count > 0:
+				var item := GameData.item_of_kind(kind)
+				lines.append("%s ×%d  [color=#9aa1b9]%s[/color]" % [item.display_name, count, Readable.plain(item.description)])
 	return "\n".join(lines)

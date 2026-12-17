@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UI Theme Suggestions</title>
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--text:#1d1f24;--muted:#636874;--line:#e2e3e0;--accent:#5b4bdb;--accent-soft:#ecebff;--ok:#1f7a4d;--ok-soft:#e3f4ea;--bad:#b3261e;--bad-soft:#fbe7e5}
+@media (prefers-color-scheme:dark){:root{--bg:#15161a;--panel:#1d1f24;--text:#e7e8ea;--muted:#9a9fab;--line:#2e3038;--accent:#9d92ff;--accent-soft:#2a2750;--ok:#6fd19f;--ok-soft:#183326;--bad:#ff8a80;--bad-soft:#3a1d1b}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0}header .sub{color:var(--muted);font-size:13px}
+.counts{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px}.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ok{border-color:var(--ok);color:var(--ok)}.btn.ok.sel{background:var(--ok);color:#fff}
+.btn.bad{border-color:var(--bad);color:var(--bad)}.btn.bad.sel{background:var(--bad);color:#fff}
+main{max-width:1180px;margin:0 auto;padding:16px 16px 60px}
+.banner{background:var(--accent-soft);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:14px}
+.banner b{color:var(--accent)}
+h2.sec{font-size:17px;margin:26px 0 10px}
+.theme{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:18px;scroll-margin-top:64px}
+.theme.chosen{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok-soft)}.theme.scratched{opacity:.55}
+.theme h3{font-size:18px;margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rec{font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:0 8px}
+.tag{color:var(--muted);font-size:13.5px;margin:2px 0 12px}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.sw{display:flex;flex-direction:column;align-items:center;font-size:10.5px;color:var(--muted);width:58px}
+.sw i{display:block;width:58px;height:30px;border-radius:6px;border:1px solid var(--line)}
+.pc{font-size:13px;display:grid;grid-template-columns:78px 1fr;gap:4px 8px;margin-top:8px}.pc b{color:var(--muted);font-weight:600}
+.foot{display:flex;gap:8px;align-items:flex-start;margin-top:12px;flex-wrap:wrap}
+.foot textarea{flex:1;min-width:220px;min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;padding:6px 8px}
+.st{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px}.st.ok{color:var(--ok);background:var(--ok-soft)}.st.bad{color:var(--bad);background:var(--bad-soft)}
+
+/* ---------- Mock game screen (uses per-theme vars) ---------- */
+.mock{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--t-bg);font-family:var(--t-font);color:var(--t-text);font-size:11px;image-rendering:pixelated}
+.mock *{image-rendering:pixelated}
+.pnl{position:absolute;background:var(--t-panel);border:var(--t-bw) solid var(--t-border);box-shadow:inset 0 0 0 var(--t-iw) var(--t-trim),var(--t-shadow);border-radius:var(--t-rad);clip-path:var(--t-clip)}
+.pnl .hd{font-size:9.5px;color:var(--t-muted);text-transform:uppercase;letter-spacing:.06em;padding:4px 6px 2px}
+.board{position:absolute;left:21%;top:13%;width:52%;height:54%;background:var(--t-board);border-radius:4px}
+.row{position:absolute;left:4%;width:92%;display:grid;grid-template-columns:repeat(6,1fr);gap:3%}
+.slot{aspect-ratio:1;border:2px solid var(--t-slot);border-radius:var(--t-srad);display:flex;align-items:center;justify-content:center;background:var(--t-slotbg)}
+.slot img{width:86%;height:86%}
+.bench{position:absolute;left:21%;top:69%;width:52%;height:9%;display:grid;grid-template-columns:repeat(8,1fr);gap:1.5%}
+.bench .slot{aspect-ratio:auto;height:100%}
+.pill{position:absolute;left:30%;top:2.2%;width:40%;height:7%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:10px}
+.ctl{position:absolute;right:1%;top:2.2%;width:13%;height:7%;display:flex;align-items:center;justify-content:space-around}
+.syn{position:absolute;left:1%;top:13%;width:18.5%;height:38%}
+.synr{display:flex;align-items:center;gap:4px;padding:2px 6px;font-size:9.5px}
+.synr .ic{width:10px;height:10px;border-radius:2px;flex:0 0 auto}
+.synr .pips{margin-left:auto;letter-spacing:1px;color:var(--t-accent)}
+.synr.dim{opacity:.5}
+.bag{position:absolute;left:1%;top:53%;width:18.5%;height:25%}
+.bagg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:2px 6px}
+.bagg span{aspect-ratio:1;border:1px solid var(--t-slot);border-radius:2px;background:var(--t-slotbg)}
+.bagg span.f{background:var(--t-accent);opacity:.8}
+.insp{position:absolute;right:1%;top:13%;width:24.5%;height:65%;background:var(--t-ipanel,var(--t-panel));color:var(--t-itext,var(--t-text))}
+.kit .tip{background:var(--t-ipanel,var(--t-panel));color:var(--t-itext,var(--t-text))}
+.card .pr{color:var(--t-cgold,var(--t-gold))}
+.insp .por{margin:4px 6px;height:28%;border:2px solid var(--t-slot);background:var(--t-slotbg);display:flex;align-items:center;justify-content:center;border-radius:var(--t-srad)}
+.insp .por img{height:92%}
+.insp .ln{font-size:9.5px;padding:1px 6px;display:flex;justify-content:space-between}
+.insp .ln b{color:var(--t-accent);font-weight:600}
+.bar{height:5px;margin:3px 6px;background:var(--t-bartrack);border:1px solid var(--t-border)}
+.bar i{display:block;height:100%}
+.gate{position:absolute;left:1%;top:81%;width:98%;height:17.5%;display:flex;align-items:stretch;gap:1%;padding:1%}
+.lead{width:13%;display:flex;align-items:center;gap:4px;font-size:9.5px}
+.lead img{height:80%;border:2px solid var(--t-accent);background:var(--t-slotbg)}
+.card{flex:1;position:relative;background:var(--t-card);border:2px solid var(--t-cardb);border-radius:var(--t-srad);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.card img{height:58%}
+.card .pr{font-size:9px;color:var(--t-gold)}
+.card .rb{position:absolute;left:0;right:0;bottom:0;height:3px}
+.gr{width:12%;display:flex;flex-direction:column;gap:2px;font-size:9px;min-height:0}
+.gr .tb{font-size:8.5px;border-width:1px;min-height:0;padding:0}
+.lead{min-width:0}.lead>div{font-size:8.5px;line-height:1.2}
+.tb{display:flex;align-items:center;justify-content:center;background:var(--t-btn);color:var(--t-btntx);border:2px solid var(--t-btnb);border-radius:var(--t-brad);box-shadow:var(--t-btnsh);font-size:9.5px;font-weight:700;letter-spacing:.02em}
+.gr .tb{flex:1}
+.go{position:absolute;right:1%;top:69%;width:24.5%;height:9%;display:flex;gap:4%}
+.go .tb{flex:1}
+.go .tb.main{background:var(--t-go);color:var(--t-gotx);border-color:var(--t-gob)}
+.gold{color:var(--t-gold);font-weight:700}
+.ico{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--t-gold);box-shadow:inset -1px -1px 0 rgba(0,0,0,.35);vertical-align:-1px}
+
+/* component strip */
+.kit{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 0;padding:12px;border-radius:8px;background:var(--t-bg);font-family:var(--t-font);color:var(--t-text);font-size:12px}
+.kit .pnl{position:relative;width:120px;height:62px;padding:6px 8px}
+.kit .tb{padding:6px 12px;min-width:74px}
+.kit .tb.dis{opacity:.45;filter:grayscale(.8)}
+.kit .tb.hov{filter:brightness(1.18)}
+.kit .card{flex:0 0 auto;width:56px;height:70px}
+.kit .bars{width:90px}
+.kit .bars .bar{margin:4px 0}
+.kit .tip{position:relative;width:150px;height:auto;padding:6px 8px;font-size:11px;line-height:1.35}
+.kit .tip b{color:var(--t-accent)}
+.kl{font-size:10.5px;color:var(--t-muted);width:100%;margin-top:-4px}
+
+/* shared choices */
+.choice{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.choice h3{font-size:15.5px;margin:0 0 4px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:8px}
+.opt{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.opt.sel{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok-soft)}
+.opt .on{font-weight:650;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.opt .d{font-size:13px;color:var(--muted)}
+.opt .pick{margin-top:auto}
+.fs{padding:8px 10px;border-radius:6px;background:#1b1d26;color:#eee6d2;font-size:15px}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);width:min(560px,92vw)}
+dialog textarea{width:100%;min-height:240px;font:12.5px ui-monospace,Consolas,monospace;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>UI Theme Suggestions</h1><span class="sub">Roguelike Autobattler · pick a look before any UI art is generated</span>
+  <div class="counts"><span id="count"></span><button class="btn" onclick="resetAll()">Reset</button><button class="btn primary" onclick="copyDecisions()">Copy decisions</button></div>
+</header>
+<main>
+<div class="banner">
+  Five visual themes for the game's interface (panels, buttons, cards, bars, icons). Each one shows its <b>palette</b>, the <b>Preparation screen</b> from the approved layout redrawn in that style with your real 32×32 monsters, and a <b>component strip</b> (panel, button states, Gate card, HP/skill bars, inspect tooltip).
+  The mockups are drawn with plain web styling to show colors and mood; the real assets will be pixel art made with PixelLab in the same 32×32 style as the griffin.
+  Pick one theme (or <i>Keep</i> two and say how to mix them in the note), then make the shared choices at the bottom and press <b>Copy decisions</b>.
+</div>
+
+<div class="banner" style="background:var(--ok-soft)"><b style="color:var(--ok)">New:</b> you kept Summoner's Slate and Summoner's Codex, so the first two cards are two ways to mix them, drawn with a pixel-style font. Pick one of the mixes (or add a note).</div><div id="themes"></div>
+
+<h2 class="sec">Shared choices (apply to any theme)</h2>
+<div id="choices"></div>
+
+<h2 class="sec">What happens after you pick</h2>
+<div class="choice">
+  The chosen palette goes straight into PixelLab as a fixed color list, so every generated frame, button and icon uses exactly these colors and matches the monsters.
+  First jobs (agreed order): <b>1.</b> icon set (~40 icons in one job) · <b>2.</b> UI frame kit (panel, buttons, Gate card, slot, bar frames, tooltip; cut into 9-slice pieces for Godot) · <b>3.</b> spare for redos or the leader portrait frame.
+  Nothing here changes the GDD until you confirm a theme.
+</div>
+</main>
+
+<dialog id="dlg"><p style="margin-top:0">Paste this into the chat.</p><textarea id="out" readonly></textarea><p style="text-align:right;margin-bottom:0"><button class="btn" onclick="navigator.clipboard.writeText(document.getElementById('out').value)">Copy</button> <button class="btn" onclick="document.getElementById('dlg').close()">Close</button></p></dialog>
+
+<script>
+const IMG={griffin:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEMElEQVR4nO1XW2xURRj+z2W7FAo2QO0NHgAhRWGh1pimAVtoaU0N1gSI+mBMfCGS+CCQyItPJhqffMT0oYkQNaTES4MBNi2lFEvlInVpuMRbohYrlhYobVl2zxnz/acznXN2t2X7QmL6J5MzO2fm/77/OmeJ5uQxizGrQ1ZIZHonnERWOo3ZgC4ueyHjvjs3TpOTdAzsNw2XXGEyKcu2+LzpuORaJu/Bb3s6UHkIkngY971rj16i1/cdSDkDQMMyxaLSdRS/O+idHbslYvXPqT2R6EU1t6ezVgft6e5X8/pdO1PO5BYsp+HrZwjA9wb6GTy/vHaKcOwk1UVWMri0PoWAtFgC66C6RFuPppCY+PfPKavcJLUdaaO6+grfnh1rSjkEjrZm61YDGKChnJBypy7dpy6lJcQEbv/Osb5/MyYONxXS0KfbqfSTJs96q48qvv+DxkcGaLS7ipbW/CASQrAXTN1yKxSm6tpydhEGFOoD73QvADQosBBSuTGXnyI+RmuPnWPwzo/L6GLPME38VKgwDcpS4Klw3lIywwuV5blLVvATrv+sqVCB9/ZN0Gtf3eQ5PLulZgNXgBQY6ffxDALWTiLO1twfvE6heQsIpSZFVw5wEBn/+kUGr9q8jslJYJmI5qMCezmSYGUYeUVllHgw5gHHRzn7gznz5PrV/Czp9HJBD5H6TY8ADmAkoF4VyAEGFyZnPEoPJN789p8UHSACT0BGjm6jkGGo/mJMBw6r4XIAywTs6rjs24NyRPxPftdDDS9VMQn0gKvvzuMwvPxGxLf/1pWfmdATr3ZMnwOWbQlYjcrYvLVCxQ1EgtWAJAQ4WjQ8sWDZ01Teks850HY45tMLUnoojEzgcC0STO9aQe/AWnvhYrWGTggSOcueovFr5+ngs38zCd0TINRY7VDB3iFCL0jbij1Qx9ex0oHPX/u8b32KCvG7t388T5c33vG5HyLB2RO61UgOPUGyAYeECorZ+od//aJIIBRB9+ti80HDEH2Tt1V77DfaPzAk9CtTB0e8EWedwEhvG1cCBDdkcnSYcrRzei6gSqT1fvaT1mMA6GxXTMArsgdgLHmmltcxL27YzQNr0RMX1DnMsSbff/FKEY9M3jUyuXrqZvSaj5RN1REqbtjNc7gaHyAQ6S2QKKp7i9cG21u4PUOSpp32a8nOREAqtEJh/rJxkl5KSnAoRzjkF08mPQhlXkmEWpubUaoiuNekGQQHJsmogwCHfHPoc99dwAoNl96pWU8Dxw96BITJ4PJdUEzKQizbUoqhbH5umKIfrFKtFWE7fqyXDry3RzdAzfEumAdmNgRkGKQl6JD17/+qbsHgZYQ2rsvVLxvpxIerfd+aWQnYd3y0Rtztqkyb0VCMKsAe13XVXjgCQ68qecaYDQk809byZBUg86VXpNdm+x9kTv7/8h8lelSQL5hvcAAAAABJRU5ErkJggg==",dragon:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEi0lEQVR4nN1W32tcVRD+zubu3my0Md3dajemjVIMxrbZUBqjMQk01kqksNUN9EHFmhQfRETBX+Cvf0CCzUNfYoX4XNG4ghU1gpVKVITYhxQTCD6YarqbYh/MbjbZkZm9Zzn37l2zG3wQDwz33nPnnPlm5ps5B/g/jNzRRmLZzlr1bwMJtm8gkAhAPb++fRtBBfZGi98o/98cs1w6T9sWFd++mYpX4kSXInQ7ILINf0C8mQHCbxOiiZAfWFp5uYF+7QgJCBZUARL4JwQHA5sYD0sE6Zn9d/mCoGwIlI6AppowCZvGw4oNI7qqsOeTKLCQw+iRG6BCM47ZFjg6dUVh0tmU3x+Ld5ORHhnHGpRESnsqMhGS1Egappqo2YkQFZplL96zZgBrCUs2/C4iiwgtN9FgcqSCHwzkJUD02PDJQAk8e8wgdJqWFnaY3zUNWcCeMcsPq1I07n1oyJeo+j9LeH+fSVRSKkge3tQHgL1hEOwZh/XuA100enrMRVTT29aOTtGxbFvWcFRSw/3yXZvldKRkPB0xc0/7bil5uTMalafzr7yMpX+4xwWk/Y49Ovcu79VWGMyPDzpC2JkroqsxgOWMwuD1PArk2qesf/xEErfGYljJZPDpx9PlPQaTI/L8Zvq8rLM4pHRtA+G5DS8Y2ax4JV6eUAv50stqDqlTa7hnKIW5rz70Rb64uITEwU68/945X4AVYzysiJnsBdDsNBApKU5JOiJEdHo/PTrylIsDXDW8hrnx+puv+ZGtOgEpXepYVTAKH9gAA2IAbOhQb68rr7rmmRcM4PiJZO2MPxlAuW36ApgIiXFdFQxGlyQTTXQcwmrD9QAgXuw0nOo6XI5Oh9Nl6dMXpEI4Dcz+d8+8UxVEwPUVBVpjJT0nlC7jk7CRf+svzPatoufUGtQbAfDxG1TA91/M4FBvrwiP69msVMATTz6Oa5kMRk+PyR7VABBNhOSlbaAIPsX+vBSRlJjKz6o8Gr/MqftX8+pHIqjgDTn718+U1v40O4ulxUUxxmV44bMLmLs8j12xGOLxXdgyAhSx0XBuQ+19DkAWeKHFNn+rAkFxZLiTWbYNpYJy8WDZHLMkEs07mkT56JEBqPU8lq/+jp8vz+Ps2UlfAC6COT0a9EOy4qKh9Vi4vXJuOc+6G+p5Jt3A0MNlXnD+GbCnXCsioNgLPtvl0lC4CNXW6FLUl4nUcD/67uvBb1dX8MBAPw4kDleg/PbrmfI7e//qKy/io/NTYsfHKdeQ2vZ6z3PTj7SXvWR26/rnSLDXXHo8p+c5CtwHOEJ3xm+rvRTBXc+5tXCJMSH1fOLBlADgcOqj1RQ2ro0xSDM92OaFlMwaZ69YPMYFOM97uqJXfIflnWCmO96gNb5b5vg0a+3oxMWZz73qrpxm/1j2zku1dHV3c4lSvVd0Ms9zDqdut34HjNl+vf+MyKCeW7HSiPe17ZXOtvzLvOJaNwC6PA5aLVU3czpk7VwwhqAvX0qNOe+3vTthEs+1B5PTuBHVNUgfOFssFpBa/EAY8zVfyaAX16jLXJDhuar9d8ff3t/SHiv3bIMAAAAASUVORK5CYII=",tortoise:"data:image/png;base64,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",thunder:"data:image/png;base64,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",beast:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFaElEQVR4nO1Wf0zUZRj/vAcIiPLTk1OIcQeIJGr+gFQUUDHFcKLl2EBZmqs0XTXrH7dy/dPmCNualcXCZsVmqK1BRc0gcZiIyUAEEfkhA/REQPA4xDt82/Pcfc+787jU/1p+tnfv9/u+z/v8ft7nBZ7iv4iJXp7SSwiXg/aI5o35M6TzGWXYr4vHEUqzyTwGL08PXouMCONZ7T2B55qWdnSXv45jbxfbzkUFqXhO+GoLdNEf4+fv30Nqdh6MUop/VYAs4tnTA+vSkh7aP1FWyfOSuGj03R7E1x+s4v+MnUU4uiKUv+ckqXn+sVSPn+4aUd00bFEi9wCMJrPwHNdiIeS6NcnQ9w1CGoZxqa6J10MCA9A7eg8dnd3YnJmGYE04Pj30DbzImoAwyMFuFvBiTh7TTz+lxx9745G7JwrIbwXiHOWoxjXf0wMlJ6twq6sHcT4CSzWBPAj9t/rhP9EXv5aftXgKQGLCXGy0Cj1YUIbSz7N5BMZE45Vj7ei5DvT7CqxfuRYniksB85h7BYwms6DR1tuPI7UtvNZ0V6K5+wZiwzQ8hoYM6Opo473Lza0o2x6J5TuKsCx+JoehvtGEvPc3wOAXjd2FF5G6OQ2nGy5jZbjm0XJAwZ4dWyW5OXaaGlPCp3NIKOakHOVGSVkl/P0noSjBD9p0LWa9exaRugj21MzYKISGBNh4TfSxJOzR0go2UgUnOJcPIf+Lw6woCa+qqWPhziBv5Jbr+dtPAFNDgli4NkyN8t8qER6p472VIRNswunfpQf2xoTIj1r6hKuKMEkpNAGTJYWAyo5yITNqGnYtNDGdZtok1Ff1sjL9Hh7QqYNRsicKX1YNQi/DkOF9G1uO1zItKfGQAgULpsrFC/wQtmUtgpZ9JsarEEpSQuK8eI5/qNGAT1IspUdI2qZF+OazWLE6Gd6jA7w26h3E4VLOPhQCEk7l8tffw3AHSiAlSc/VNiAn+2U0msFWtw7cZ+GU9d4Au7/ToGLhFP+EuGiHO0XYu33fhzP4+06zAQeKeuAcBifQtWq7GckTl87XoWJ7pI2AwuE3JxERmwqh1kbwWvoLK/jeUMKpcsWZYugOlA9Z6SlsycY1ySycMGvhXDQPTUFRxRBiUjW8phptRNd3i9Db3snCmyuL8cvu5TZenvaMyW2Ed07pUWey1KmrnpCVYWFgvHuPZ6XMyMVv/XAS++apcSS/FRsyQtmbhM7ibYjZVIjTeYtw9doDfsKBuRAyWABd910LJ8vJYpeK+UxAdf0VLr+r5+uQGxUMrb8HX8Etf97gcNy4blFmXkEHu589ZM+ECsk8edK4ble6oLPgU2cusHDFG0mrk1HQ2o/2oTH2xM22Ed6jmUJkD5Uzw5Ql80F17iw8RhfBCXfxSoeDcOoHY3cMSA7wdljPWJ+GM0HP4GB9L1cGJTXNdAco1hMccoA2SsoqJTWW4L4B2dh6jQkVy03S8ZIkq+lComZF6GjrxPNzLJVEoKrYtSoBPQDyLtRw01J6gEsFYCU4V9sgrbUqqe0q9701Z2xa0B75o8ba2QhtzR3QxVpKcVgC+3+v4W9b+ExmPNGzC9a11MTnJIVIeX4pdPbnstJT5NYNqxyeafTv/BwjuG3HFBJl2O8NGUcePMnMYw4xpf9n749w01GQO1uHsUE959AjK+AKxOBwli8LIZdmqgz4NmuhpTdYQZ3QZ/gaXkrXIFCAW3jwnT4cWCZxs3Kn7W35RPASQt7aN1uOHH/V5nr7lzBhrpeQ5WkaHu35i6VaJSStNbymlXTdVx/KkfYKPxZIGDEdOP2mWyb7l4YyHQlmWqd8sldYPJ4KD57nyoPCHY093NE/xf8b/wCKwoNfRwbPJQAAAABJRU5ErkJggg=="};
+const EL={fire:"#eb5c33",water:"#4085f2",wind:"#8ce699",earth:"#9e7542",thunder:"#f5db40"};
+
+const THEMES=[
+{id:"mixA",name:"Mix A · Stone & Seal",rec:1,tag:"One kit for every screen: Slate stone frames with gold trim, but cards, tooltips and the inspect panel are Codex parchment pages, and buttons are red wax seals.",
+ pal:[["Night",'#14151c'],["Slate",'#2a2c38'],["Edge",'#0b0c11'],["Gold",'#d4a845'],["Gold dark",'#8a6424'],["Page",'#efe1bf'],["Page shade",'#d6c193'],["Ink",'#231b17'],["Wax red",'#a8322d'],["Arcane",'#8e6cff']],
+ v:{bg:'#14151c',panel:'#2a2c38',border:'#0b0c11',trim:'#8a6424',bw:'3px',iw:'2px',shadow:'0 3px 0 #07080b',rad:'3px',clip:'polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px)',text:'#efe6cf',muted:'#a49d8a',board:'#1d2029',slot:'#4a4d63',slotbg:'#191b23',srad:'2px',gold:'#f2c94c',bartrack:'#0b0c11',font:"'Courier New',monospace",accent:'#a8322d',card:'#e6d4a8',cardb:'#8a6424',cgold:'#8c5d0f',ipanel:'#efe1bf',itext:'#231b17',
+  btn:'#a8322d',btntx:'#fff1df',btnb:'#5e1814',brad:'4px',btnsh:'0 2px 0 #3a0e0b',go:'#4f7a3a',gotx:'#f5ffe9',gob:'#2b4520'},
+ pros:"Battle stays dark and readable (board, HUD, Gate bar), while reading surfaces (cards, tooltips, inspect) get the storybook parchment. One frame kit covers everything, so it fits in the planned 1 generation job.",
+ cons:"Parchment cards are bright; the 6 Gate cards draw a lot of attention at the bottom of the screen.",
+ fit:"Summoner's ritual stone plus the summoner's codex pages: monsters you read about appear on journal pages."},
+{id:"mixB",name:"Mix B · Split by screen",tag:"Battle, preparation and the hub HUD use Summoner's Slate; menus and run screens (codex, recipes, events, shop, rest, run summary, pause) use Summoner's Codex. Top: battle look. Strip below: menu look.",
+ pal:[["Night",'#14151c'],["Slate",'#2a2c38'],["Gold",'#d4a845'],["Gold dark",'#8a6424'],["Page",'#efe1bf'],["Page shade",'#d6c193'],["Ink",'#3d302a'],["Wax red",'#a8322d'],["Leaf green",'#4f7a3a']],
+ v:{bg:'#14151c',panel:'#2a2c38',border:'#0b0c11',trim:'#8a6424',bw:'3px',iw:'2px',shadow:'0 3px 0 #07080b',rad:'3px',clip:'polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px)',text:'#efe6cf',muted:'#a49d8a',board:'#1d2029',slot:'#4a4d63',slotbg:'#191b23',srad:'2px',gold:'#f2c94c',bartrack:'#0b0c11',font:"'Courier New',monospace",accent:'#d4a845',card:'#33364a',cardb:'#8a6424',btn:'#3d4052',btntx:'#f3e2b0',btnb:'#d4a845',brad:'2px',btnsh:'0 2px 0 #07080b',go:'#3f7a3a',gotx:'#effbe6',gob:'#a7e07a'},
+ kitFrom:"journal",
+ pros:"Each theme is used where it shines: dark for fighting, storybook for reading and choosing. Menus feel like opening the summoner's journal.",
+ cons:"Two full frame kits to generate (about 2 jobs instead of 1). Switching from dark battle to bright menus is a bigger jump between screens.",
+ fit:"Clear split between action (stone) and story/management (codex)."},
+{id:"slate",name:"Summoner's Slate",rec:1,tag:"Dark carved stone with gold trim and a soft violet arcane glow. A summoner's ritual chamber.",
+ pal:[["Night",'#14151c'],["Slate",'#2a2c38'],["Slate light",'#3d4052'],["Edge",'#0b0c11'],["Gold",'#d4a845'],["Gold dark",'#8a6424'],["Arcane",'#8e6cff'],["Parchment text",'#efe6cf']],
+ v:{bg:'#14151c',panel:'#2a2c38',border:'#0b0c11',trim:'#8a6424',bw:'3px',iw:'2px',shadow:'0 3px 0 #07080b',rad:'3px',clip:'polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px)',
+  text:'#efe6cf',muted:'#a49d8a',accent:'#d4a845',board:'#1d2029',slot:'#4a4d63',slotbg:'#191b23',srad:'2px',card:'#33364a',cardb:'#8a6424',gold:'#f2c94c',
+  btn:'#3d4052',btntx:'#f3e2b0',btnb:'#d4a845',brad:'2px',btnsh:'0 2px 0 #07080b',go:'#3f7a3a',gotx:'#effbe6',gob:'#a7e07a',bartrack:'#0b0c11',font:'"Trebuchet MS",system-ui,sans-serif'},
+ pros:"Dark panels keep the board, monsters and floating numbers easy to read in battle. Gold trim makes buttons and prices obvious. Closest to the current UI, so less rework.",
+ cons:"Dark fantasy is a common look; needs the violet glow and good icons to feel like its own game.",
+ fit:"Summoners, altars and gates: matches the Summoner Altar and Summoning Gate. Works on phone screens (high contrast)."},
+{id:"timber",name:"Lakeside Timber",tag:"Warm wood frames with parchment panels and teal lake accents. Cozy, like the village notice board.",
+ pal:[["Deep wood",'#2e1d12'],["Wood",'#6b4528'],["Wood light",'#9a6a3c'],["Parchment",'#ecd9ad'],["Parchment shade",'#c9b07c'],["Ink",'#3a2716'],["Lake teal",'#2f9c96'],["Brass",'#d9a441']],
+ v:{bg:'#24402e',panel:'#ecd9ad',border:'#2e1d12',trim:'#9a6a3c',bw:'3px',iw:'3px',shadow:'0 3px 0 #1a120b',rad:'2px',clip:'none',
+  text:'#3a2716',muted:'#7a5f3d',accent:'#2f9c96',board:'#3d6b46',slot:'#c9b07c',slotbg:'#355d3d',srad:'2px',card:'#e2cc98',cardb:'#6b4528',gold:'#a56a12',
+  btn:'#6b4528',btntx:'#f5e6c3',btnb:'#2e1d12',brad:'3px',btnsh:'0 3px 0 #2e1d12',go:'#2f9c96',gotx:'#f2fffd',gob:'#1b5c58',bartrack:'#c9b07c',font:'Georgia,"Palatino Linotype",serif'},
+ pros:"Friendly and distinct; ties the battle UI to the lakeside hub. Parchment is great for long tooltip text.",
+ cons:"Bright parchment pulls attention from the board during battle and makes the screen feel busy. Dark text on light panels clashes with white damage numbers.",
+ fit:"Best match for the hub and menus; weaker for the battle screen."},
+{id:"night",name:"Arcane Night",tag:"Deep navy glass panels with thin glowing lines; each element colors its own cards and synergies.",
+ pal:[["Abyss",'#0b1022'],["Navy",'#151d3a'],["Navy light",'#24305a'],["Line",'#4f62b8'],["Glow cyan",'#62d6ff'],["Star white",'#e8f0ff'],["Muted",'#8b95c4'],["Gold",'#ffd166']],
+ v:{bg:'#0b1022',panel:'rgba(21,29,58,.92)',border:'#4f62b8',trim:'rgba(98,214,255,.18)',bw:'1px',iw:'1px',shadow:'0 0 10px rgba(98,214,255,.18)',rad:'6px',clip:'none',
+  text:'#e8f0ff',muted:'#8b95c4',accent:'#62d6ff',board:'#111833',slot:'#2c3a73',slotbg:'#0e1430',srad:'5px',card:'#151d3a',cardb:'#4f62b8',gold:'#ffd166',
+  btn:'#24305a',btntx:'#e8f0ff',btnb:'#62d6ff',brad:'6px',btnsh:'0 0 6px rgba(98,214,255,.35)',go:'#1f8a5c',gotx:'#eafff4',gob:'#62f0a8',bartrack:'#0b1022',font:'"Segoe UI",system-ui,sans-serif'},
+ pros:"Clean and modern; the five element colors pop against navy, so synergies and Gate cards read instantly.",
+ cons:"Thin glowing lines are hard to do as chunky 32×32 pixel art; can look like a mobile gacha game and clash with the retro monsters.",
+ fit:"Good for readability; weakest match for the pixel-art style."},
+{id:"crystal",name:"Elemental Crystal",tag:"Dark stone frames set with faceted crystals; a crystal takes the element color of whatever it holds.",
+ pal:[["Night",'#121318'],["Stone",'#262830'],["Stone light",'#3a3d49'],["Crystal pale",'#cfe9ff'],["Fire",'#eb5c33'],["Water",'#4085f2'],["Wind",'#8ce699'],["Earth",'#9e7542'],["Thunder",'#f5db40']],
+ v:{bg:'#121318',panel:'#262830',border:'#0a0a0e',trim:'#4a4e5e',bw:'3px',iw:'1px',shadow:'0 3px 0 #060609',rad:'2px',clip:'polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)',
+  text:'#eaf2ff',muted:'#9aa1b5',accent:'#9fd8ff',board:'#1b1d24',slot:'#4a4e5e',slotbg:'#17181e',srad:'2px',card:'#2c2f39',cardb:'#4a4e5e',gold:'#f5db40',
+  btn:'#3a3d49',btntx:'#eaf2ff',btnb:'#9fd8ff',brad:'2px',btnsh:'0 2px 0 #060609',go:'#3a7d4d',gotx:'#eafff0',gob:'#8ce699',bartrack:'#0a0a0e',font:'"Trebuchet MS",system-ui,sans-serif'},
+ pros:"The five elements become part of the frame itself: Gate cards, synergy rows and tooltips are color-coded at a glance. Unique identity.",
+ cons:"Needs one frame variant per element (5x more pieces), so it costs more PixelLab generations. Can get colorful and noisy with 6 cards of mixed elements.",
+ fit:"Strongest link to the element and synergy system; most expensive to produce."},
+{id:"journal",name:"Summoner's Codex",tag:"Ink and parchment pages from a summoner's field journal, with red wax seals and hand-drawn borders.",
+ pal:[["Ink dark",'#231b17'],["Ink",'#3d302a'],["Page",'#efe1bf'],["Page shade",'#d6c193'],["Wax red",'#a8322d'],["Sepia",'#8a6a44'],["Leaf green",'#4f7a3a'],["Gold leaf",'#c99a3a']],
+ v:{bg:'#2a211c',panel:'#efe1bf',border:'#3d302a',trim:'#d6c193',bw:'2px',iw:'4px',shadow:'2px 3px 0 rgba(0,0,0,.45)',rad:'1px',clip:'none',
+  text:'#231b17',muted:'#6b5440',accent:'#a8322d',board:'#3a2e27',slot:'#8a6a44',slotbg:'#30261f',srad:'1px',card:'#e6d4a8',cardb:'#3d302a',gold:'#8c5d0f',
+  btn:'#a8322d',btntx:'#fff1df',btnb:'#5e1814',brad:'50px',btnsh:'0 2px 0 #5e1814',go:'#4f7a3a',gotx:'#f5ffe9',gob:'#2b4520',bartrack:'#d6c193',font:'Georgia,"Book Antiqua",serif'},
+ pros:"Very distinct storybook feel; the codex and Research Center feel natural. Wax-seal buttons are fun and readable.",
+ cons:"Light pages over a dark battlefield are visually heavy; hand-drawn lines are hard to keep consistent across many generated pieces.",
+ fit:"Great for menus, codex and run summary; heavier on the battle screen."}
+];
+
+const CHOICES=[
+{id:"font",t:"Font",o:[
+ {id:"pixel",n:"Pixel font everywhere",d:"Fully retro (e.g. a free pixel font such as m5x7 or Pixel Operator). Matches the sprites; long tooltip text is harder to read on phones.",s:'font-family:"Courier New",monospace;letter-spacing:.04em'},
+ {id:"mix",n:"Pixel headings + clean text",rec:1,d:"Pixel font for numbers, titles and buttons; a clean readable font for tooltips and descriptions. Best of both on PC and mobile.",s:'font-family:"Trebuchet MS",sans-serif'},
+ {id:"clean",n:"Clean font everywhere",d:"Easiest to read and localize; the UI looks less like a pixel game.",s:'font-family:"Segoe UI",sans-serif'}]},
+{id:"scale",t:"Pixel scale of UI art",o:[
+ {id:"2x",n:"Chunky (2× scale)",rec:1,d:"UI pixels are the same size as monster pixels on the board. Consistent look; frames feel bold.",s:""},
+ {id:"1x",n:"Fine (1× scale)",d:"Thinner frames and more detail; UI pixels are smaller than monster pixels, which can look mismatched.",s:""}]},
+{id:"icons",t:"Icon style",o:[
+ {id:"color",n:"Full color with dark outline",rec:1,d:"Same treatment as the monsters: colored, shaded, 1-pixel dark outline. Easiest to read.",s:""},
+ {id:"mono",n:"One-color silhouettes",d:"Icons in a single theme color (gold or white). Cleaner, but elements and stats are told apart only by shape.",s:""}]}
+];
+
+const KEY="uiThemeDecisions";const LS={get(){try{return localStorage.getItem(KEY)}catch(e){return null}},set(v){try{localStorage.setItem(KEY,v)}catch(e){}}};let D=JSON.parse(LS.get()||"{}");D.t=D.t||{};D.c=D.c||{};D.n=D.n||{};
+function save(){LS.set(JSON.stringify(D));render()}
+
+function vars(v){let s="";for(const k in v){s+=`--t-${k}:${v[k]};`}return s}
+function mock(th){
+ const v=th.v,el=th.id=="crystal";
+ const cards=[["griffin","wind",3,0],["dragon","fire",4,1],["tortoise","earth",3,0],["thunder","thunder",5,2],["beast","fire",3,0],["griffin","wind",3,1]];
+ const rcol=["#b8b8b8","#4f8cff","#ffbf33"];
+ const front=["","beast","","griffin","",""],back=["","","dragon","","tortoise",""];
+ const slots=a=>a.map(x=>`<div class="slot">${x?`<img src="${IMG[x]}">`:""}</div>`).join("");
+ return `<div class="mock" style="${vars(v)}">
+ <div class="pnl pill"><span style="color:#e2546a">♥ 3</span><span>Act 1 › Row 3 · Battle</span><span>Wave 1/3</span></div>
+ <div class="ctl"><span class="tb" style="padding:1px 5px">1×</span><span class="tb" style="padding:1px 5px">⏸</span></div>
+ <div class="pnl syn"><div class="hd">Synergies</div>
+  <div class="synr"><span class="ic" style="background:${EL.fire}"></span>Fire<span class="pips">●●○</span></div>
+  <div class="synr"><span class="ic" style="background:${EL.wind}"></span>Wind<span class="pips">●○</span></div>
+  <div class="synr"><span class="ic" style="background:${EL.earth}"></span>Earth<span class="pips">●○</span></div>
+  <div class="synr dim"><span class="ic" style="background:${EL.thunder}"></span>Thunder<span class="pips">○○</span></div>
+  <div class="synr dim"><span class="ic" style="background:#888"></span>Avian<span class="pips">○○</span></div></div>
+ <div class="pnl bag"><div class="hd">Gear 3/8 · 📜</div><div class="bagg"><span class="f"></span><span class="f"></span><span class="f"></span><span></span><span></span><span></span><span></span><span></span></div></div>
+ <div class="board"><div class="row" style="top:8%">${slots(front)}</div><div class="row" style="top:54%">${slots(back)}</div></div>
+ <div class="bench">${["thunder","","","","","","",""].map(x=>`<div class="slot">${x?`<img src="${IMG[x]}" style="height:90%;width:auto">`:""}</div>`).join("")}</div>
+ <div class="pnl insp"><div class="hd">Inspect</div><div class="por"><img src="${IMG.dragon}"></div>
+  <div class="ln"><span>Fire Dragon</span><b>Rare</b></div><div class="ln"><span>Fire · Draconic</span><span>Back</span></div>
+  <div class="bar"><i style="width:80%;background:#4cc46a"></i></div><div class="bar"><i style="width:45%;background:#5aa8ff"></i></div>
+  <div class="ln"><span>ATK 42</span><span>DEF 18</span></div><div class="ln"><span>Skill</span><b>Fireball</b></div></div>
+ <div class="go"><span class="tb">👁 Enemy</span><span class="tb main">Begin battle</span></div>
+ <div class="pnl gate"><div class="lead"><img src="${IMG.griffin}"><div>Lv 3<br><span class="tb" style="padding:1px 4px;margin-top:2px">▲ 4<span class="ico" style="margin-left:2px"></span></span></div></div>
+  ${cards.map(c=>`<div class="card" style="${el?`border-color:${EL[c[1]]}`:""}"><img src="${IMG[c[0]]}"><span class="pr"><span class="ico"></span> ${c[2]}</span><span class="rb" style="background:${rcol[c[3]]}"></span></div>`).join("")}
+  <div class="gr"><span class="gold" style="text-align:center"><span class="ico"></span> 12</span><span class="tb">⟳ Refresh</span><span class="tb">🔒 Lock</span></div></div>
+ </div>`}
+function kit(th){const v=th.kitFrom?THEMES.find(x=>x.id==th.kitFrom).v:th.v;return `<div class="kit" style="${vars(v)}">
+ <div class="pnl">Panel<br><span style="color:var(--t-muted);font-size:10.5px">window / menu</span></div>
+ <span class="tb">Button</span><span class="tb hov">Hover</span><span class="tb dis">Disabled</span>
+ <div class="card" style="${th.id=="crystal"?"border-color:"+EL.wind:""}"><img src="${IMG.griffin}" style="height:50%"><span class="pr"><span class="ico"></span> 3</span><span class="rb" style="background:#b8b8b8"></span></div>
+ <div class="bars"><div class="bar"><i style="width:70%;background:#4cc46a"></i></div><div class="bar"><i style="width:40%;background:#5aa8ff"></i></div><div class="bar"><i style="width:55%;background:#e05050"></i></div></div>
+ <div class="pnl tip"><b>Gale Wing</b><br>Wind · Avian · Rare<br><span style="color:var(--t-muted)">Every 3rd attack hits twice.</span></div>
+ </div>`}
+
+function render(){
+ const box=document.getElementById("themes");box.innerHTML="";
+ THEMES.forEach(th=>{const st=D.t[th.id];const el=document.createElement("section");
+  el.className="theme"+(st=="pick"?" chosen":st=="scratch"?" scratched":"");el.id=th.id;
+  el.innerHTML=`<h3>${th.name} ${th.rec?'<span class="rec">Recommended</span>':""} ${st=="pick"?'<span class="st ok">Picked</span>':st=="keep"?'<span class="st ok">Keep</span>':st=="scratch"?'<span class="st bad">Scratched</span>':""}</h3>
+  <div class="tag">${th.tag}</div>
+  <div class="grid"><div>${mock(th)}${kit(th)}</div>
+  <div><div class="pal">${th.pal.map(p=>`<div class="sw"><i style="background:${p[1]}"></i>${p[0]}<br>${p[1]}</div>`).join("")}</div>
+  <div class="pc"><b>Pros</b><span>${th.pros}</span><b>Cons</b><span>${th.cons}</span><b>GDD fit</b><span>${th.fit}</span></div></div></div>
+  <div class="foot"><button class="btn ok ${st=="pick"?"sel":""}" onclick="setT('${th.id}','pick')">Pick this theme</button>
+  <button class="btn ok ${st=="keep"?"sel":""}" onclick="setT('${th.id}','keep')">Keep (mix)</button>
+  <button class="btn bad ${st=="scratch"?"sel":""}" onclick="setT('${th.id}','scratch')">Scratch</button>
+  <textarea placeholder="Note (e.g. 'this, but with the teal from Lakeside Timber')" oninput="D.n['${th.id}']=this.value;LS.set(JSON.stringify(D))">${D.n[th.id]||""}</textarea></div>`;
+  box.appendChild(el)});
+ const cb=document.getElementById("choices");cb.innerHTML="";
+ CHOICES.forEach(c=>{const el=document.createElement("div");el.className="choice";
+  el.innerHTML=`<h3>${c.t}</h3><div class="opts">${c.o.map(o=>`<div class="opt ${D.c[c.id]==o.id?"sel":""}"><div class="on">${o.n} ${o.rec?'<span class="rec">Recommended</span>':""}</div>
+  ${c.id=="font"?`<div class="fs" style='${o.s}'>Fire Dragon · ATK 42 · Begin battle</div>`:""}<div class="d">${o.d}</div>
+  <div class="pick"><button class="btn ok ${D.c[c.id]==o.id?"sel":""}" onclick="setC('${c.id}','${o.id}')">${D.c[c.id]==o.id?"Chosen":"Choose"}</button></div></div>`).join("")}</div>`;
+  cb.appendChild(el)});
+ const picked=THEMES.filter(t=>D.t[t.id]=="pick").length,kept=THEMES.filter(t=>D.t[t.id]=="keep").length;
+ document.getElementById("count").textContent=`${picked} picked · ${kept} kept · ${Object.keys(D.c).length}/${CHOICES.length} choices`;
+}
+function setT(id,s){if(s=="pick"){for(const k in D.t)if(D.t[k]=="pick")delete D.t[k]}D.t[id]=D.t[id]==s?undefined:s;save()}
+function setC(id,o){D.c[id]=o;save()}
+function resetAll(){if(confirm("Clear all picks and notes?")){D={t:{},c:{},n:{}};save()}}
+function copyDecisions(){
+ let s="UI theme decisions:\n";
+ THEMES.forEach(t=>{const st=D.t[t.id];if(st||D.n[t.id])s+=`- ${t.name}: ${st=="pick"?"PICKED":st=="keep"?"keep (mix)":st=="scratch"?"scratched":"no pick"}${D.n[t.id]?" | note: "+D.n[t.id]:""}\n`});
+ CHOICES.forEach(c=>{const o=c.o.find(x=>x.id==D.c[c.id]);s+=`- ${c.t}: ${o?o.n:"not chosen"}\n`});
+ document.getElementById("out").value=s;document.getElementById("dlg").showModal();
+}
+render();
+</script>
+</body>
+</html>

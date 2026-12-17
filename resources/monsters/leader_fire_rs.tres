@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/attack_data.gd" id="1_b2sa1"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2_xn6xm"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="3_ejoho"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/leaders/ignis_hearth_spirit.png" id="4_xn6xm"]
 
 [sub_resource type="Resource" id="Resource_2pus7"]
 script = ExtResource("1_b2sa1")
@@ -29,6 +30,8 @@ rarity = 2
 form = 3
 summon_price = 0
 summonable = false
+key = "Backline support leader"
+sprite = ExtResource("4_xn6xm")
 placeholder_shape = 1
 placeholder_color = Color(0.94, 0.52, 0.4, 1)
 max_hp = 2590.0

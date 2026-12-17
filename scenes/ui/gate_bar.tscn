@@ -1,7 +1,10 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/gate_bar.gd" id="1_gate"]
 [ext_resource type="Script" path="res://scripts/ui/monster_icon.gd" id="2_icon"]
+[ext_resource type="Texture2D" path="res://Sprites/UI/icons/refresh.png" id="icon_refresh"]
+[ext_resource type="Texture2D" path="res://Sprites/UI/icons/lock.png" id="icon_lock"]
+[ext_resource type="Texture2D" path="res://Sprites/UI/icons/upgrade.png" id="icon_upgrade"]
 
 [node name="GateBar" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 136)
@@ -58,6 +61,7 @@ theme_type_variation = &"MutedLabel"
 theme_override_font_sizes/font_size = 11
 
 [node name="UpgradeButton" type="Button" parent="Row/LeaderPanel/LeaderRow/LeaderInfo"]
+icon = ExtResource("icon_upgrade")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
@@ -126,6 +130,7 @@ theme_type_variation = &"GoldLabel"
 horizontal_alignment = 1
 
 [node name="RefreshButton" type="Button" parent="Row/RightStack"]
+icon = ExtResource("icon_refresh")
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
@@ -133,6 +138,7 @@ focus_mode = 0
 tooltip_text = "Reroll the 6 summonable monsters."
 
 [node name="LockButton" type="Button" parent="Row/RightStack"]
+icon = ExtResource("icon_lock")
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3

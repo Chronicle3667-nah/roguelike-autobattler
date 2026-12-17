@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_k744y"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_uf1c2"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_x5jad"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/earth/dune_viper.png" id="5_k744y"]
 
 [sub_resource type="Resource" id="Resource_rekxc"]
 script = ExtResource("1_kra6f")
@@ -44,6 +45,8 @@ element = 3
 monster_class = 4
 form = 3
 summon_price = 3
+key = "Slowing spitter"
+sprite = ExtResource("5_k744y")
 placeholder_shape = 4
 placeholder_color = Color(0.62, 0.46, 0.26, 1)
 max_hp = 1300.0

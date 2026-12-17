@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="2_w03ml"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="3_asle4"]
 [ext_resource type="Script" path="res://scripts/resources/skill_data.gd" id="4_tineu"]
+[ext_resource type="Texture2D" path="res://Sprites/Monsters/thunder/lightning_rod_dragon.png" id="5_w03ml"]
 
 [sub_resource type="Resource" id="Resource_nj0hu"]
 script = ExtResource("1_fl1fc")
@@ -44,6 +45,8 @@ element = 4
 monster_class = 3
 form = 3
 summon_price = 3
+key = "Skill sponge tank"
+sprite = ExtResource("5_w03ml")
 placeholder_shape = 3
 placeholder_color = Color(0.96, 0.86, 0.25, 1)
 max_hp = 2270.0

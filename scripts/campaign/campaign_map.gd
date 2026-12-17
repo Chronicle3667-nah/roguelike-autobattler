@@ -80,6 +80,9 @@ func _open_node_panel(node: MapNode) -> void:
 	var waves := _canvas.wave_count(node)
 	_waves_label.text = "Row %d · %s" % [node.row + 1, "%d waves" % waves if waves > 0 else "no battle"]
 	_rewards_label.text = REWARDS[node.type]
+	if node.mutant:
+		_type_label.modulate = MutationMark.COLOR
+		_rewards_label.text += "\n\n%s The last wave holds a mutant elite.\nElite drop: Twist Serum or Graft Stone. The elite carries another monster's passive." % MutationMark.ICON
 	var reachable := RunState.act_map.available_nodes().has(node)
 	_go_button.disabled = not reachable
 	_go_button.text = "Go" if reachable else ("Visited" if node.visited else "Not reachable yet")

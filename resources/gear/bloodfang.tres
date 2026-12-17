@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Resource" path="res://resources/gear/claw.tres" id="1_ur7dp"]
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier2/bloodfang.png" id="1_vnsd1"]
 [ext_resource type="Resource" path="res://resources/gear/heart.tres" id="2_vnsd1"]
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="3_m7wwp"]
 
@@ -10,6 +11,7 @@ id = &"bloodfang"
 display_name = "Bloodfang"
 description = "Heals for 15% of the damage it deals."
 tier = 2
+icon = ExtResource("1_vnsd1")
 recipe = Array[Resource]([ExtResource("1_ur7dp"), ExtResource("2_vnsd1")])
 stat_percent = Dictionary[int, float]({
 0: 10.0

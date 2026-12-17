@@ -2,75 +2,47 @@
 
 [ext_resource type="Script" path="res://scripts/campaign/shop_station.gd" id="1_station"]
 
-[node name="ShopStation" type="PanelContainer"]
-theme_type_variation = &"CardPanel"
+[node name="ShopStation" type="VBoxContainer"]
+size_flags_vertical = 3
+theme_override_constants/separation = 8
 script = ExtResource("1_station")
 
-[node name="VBox" type="VBoxContainer" parent="."]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Title" type="Label" parent="VBox"]
+[node name="Summary" type="RichTextLabel" parent="."]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
-theme_type_variation = &"HeaderLabel"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
 
-[node name="Hint" type="Label" parent="VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-theme_type_variation = &"MutedLabel"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
-
-[node name="Compare" type="HBoxContainer" parent="VBox"]
+[node name="Compare" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Before" type="RichTextLabel" parent="VBox/Compare"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_font_sizes/normal_font_size = 11
-theme_override_font_sizes/bold_font_size = 13
-bbcode_enabled = true
-
-[node name="After" type="RichTextLabel" parent="VBox/Compare"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_font_sizes/normal_font_size = 11
-theme_override_font_sizes/bold_font_size = 13
-bbcode_enabled = true
-
-[node name="PriceLabel" type="Label" parent="VBox"]
+[node name="PriceLabel" type="Label" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94902, 0.756863, 0.305882, 1)
 horizontal_alignment = 1
 
-[node name="Buttons" type="HBoxContainer" parent="VBox"]
+[node name="Buttons" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
 alignment = 1
+theme_override_constants/separation = 12
 
-[node name="CancelButton" type="Button" parent="VBox/Buttons"]
+[node name="CancelButton" type="Button" parent="Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 34)
+custom_minimum_size = Vector2(120, 38)
 layout_mode = 2
 focus_mode = 0
 text = "Cancel"
 
-[node name="ConfirmButton" type="Button" parent="VBox/Buttons"]
+[node name="ConfirmButton" type="Button" parent="Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 34)
+custom_minimum_size = Vector2(160, 38)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"GreenButton"

@@ -1,12 +1,14 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="1_783v5"]
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier1/c_Heart.png" id="1_b8o50"]
 
 [resource]
 script = ExtResource("1_783v5")
 id = &"heart"
 display_name = "Heart"
 description = "Component. Combine with other pieces to make stronger gear."
+icon = ExtResource("1_b8o50")
 stat_flat = Dictionary[int, float]({
 2: 150.0
 })

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="GearData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/gear_data.gd" id="1_3s0ut"]
+[ext_resource type="Texture2D" path="res://Sprites/Gear/tier3/element_emblem.png" id="1_fc8cy"]
 
 [resource]
 script = ExtResource("1_3s0ut")
@@ -8,6 +9,7 @@ id = &"element_emblem_wind"
 display_name = "Wind Emblem"
 description = "The monster also counts as Wind for synergies."
 tier = 3
+icon = ExtResource("1_fc8cy")
 recipe_any_three_same = true
 effects = Dictionary[int, float]({
 9: 1.0
