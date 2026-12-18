@@ -33,12 +33,19 @@ func _ready() -> void:
 	_gear_sprite.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_gear_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_portrait.add_sibling(_gear_sprite)
+	_make_scroll()
 	_key_label = Label.new()
 	_key_label.add_theme_font_size_override(&"font_size", 13)
 	_key_label.add_theme_color_override(&"font_color", MonsterInfo.KEY_COLOR)
-	_name_label.add_sibling(_key_label)
-	_name_label.get_parent().move_child(_key_label, _name_label.get_index())
+	_key_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Full width above the portrait row, so the name column keeps its room.
+	var header := _name_label.get_parent().get_parent()
+	header.add_sibling(_key_label)
+	header.get_parent().move_child(_key_label, header.get_index())
 	GameSettings.text_mode_changed.connect(_refresh_last)
+	_place_header()
+	GameSettings.text_size_changed.connect(_place_header)
 	# Purple-bordered box for the mutation section (GDD inspect panel).
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(MutationMark.COLOR, 0.12)
@@ -169,10 +176,78 @@ func _show_header(monster: MonsterData, title: String, subtitle: String, tags: S
 	_tags_label.visible = tags != ""
 
 
+## Name beside the portrait, centred on the same line as the sprite (a box
+## as tall as the portrait); a long name wraps onto more lines.
+## (At Normal the name heads the title column as before.)
+func _fit_name() -> void:
+	var wide := TextScale.factor > 1.0
+	_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_name_label.clip_text = false
+	_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if wide else VERTICAL_ALIGNMENT_TOP
+	_name_label.size_flags_vertical = Control.SIZE_EXPAND_FILL if wide else Control.SIZE_FILL
+
+
+## Bigger text: only the name stays beside the portrait; the rarity/form
+## line and the trait tags take the full width below it instead of a narrow
+## column, so less room is lost around the sprite.
+func _place_header() -> void:
+	var titles := _name_label.get_parent()
+	var header := titles.get_parent()
+	var vbox := header.get_parent()
+	var wide := TextScale.factor > 1.0
+	for label: Control in [_sub_label, _tags_label]:
+		var target: Node = vbox if wide else titles
+		if label.get_parent() != target:
+			label.reparent(target, false)
+	if wide:
+		vbox.move_child(_sub_label, header.get_index() + 1)
+		vbox.move_child(_tags_label, header.get_index() + 2)
+	else:
+		titles.move_child(_sub_label, _name_label.get_index() + 1)
+		titles.move_child(_tags_label, _name_label.get_index() + 2)
+	# Name and sprite share one centre line.
+	(titles as Control).size_flags_vertical = Control.SIZE_FILL
+	# A little more air between the sprite and the name at bigger text.
+	(header as Control).add_theme_constant_override(&"separation", 16 if wide else 8)
+	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# The two trait tags stay side by side: they keep the Normal text size
+	# (16 px, the font's crisp size) at every setting.
+	_tags_label.set_meta(TextScale.FIXED, true)
+	_tags_label.add_theme_font_size_override(&"normal_font_size", 16)
+	_fit_name()
+
+
+## The stats and the text below them scroll together (one scroll bar), so
+## at bigger text sizes more of the info fits in the fixed-size panel.
+var _scroll: ScrollContainer
+
+
+func _make_scroll() -> void:
+	var vbox := _stats.get_parent()
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(_scroll)
+	vbox.move_child(_scroll, _stats.get_index())
+	var inner := VBoxContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inner.add_theme_constant_override(&"separation", vbox.get_theme_constant(&"separation"))
+	_scroll.add_child(inner)
+	for node: Control in [_stats, _body]:
+		node.reparent(inner, false)
+	_body.fit_content = true
+	_body.scroll_active = false
+	_body.size_flags_vertical = Control.SIZE_FILL
+
+
 func _set_stats(rows: Array) -> void:
+	if _scroll:
+		_scroll.scroll_vertical = 0
 	for child in _stats.get_children():
 		child.queue_free()
 	_stats.visible = not rows.is_empty()
+	# Three stats a row; two when the text is bigger, so the panel keeps its width.
+	_stats.columns = 6 if TextScale.factor <= 1.0 and not Readable.full_text() else 4
 	for row in rows:
 		# Pixel stat icon (its name on hover, or beside it with Show full text).
 		var icon_box := HBoxContainer.new()

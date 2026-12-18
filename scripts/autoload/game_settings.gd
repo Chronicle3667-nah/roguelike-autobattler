@@ -28,7 +28,9 @@ func _ready() -> void:
 		show_full_text = config.get_value("gameplay", "show_full_text", show_full_text)
 		seen_icons = config.get_value("gameplay", "seen_icons", seen_icons)
 		text_size = config.get_value("display", "text_size", text_size)
-	if text_size < 0 or text_size >= TextScale.STEPS.size():
+	if text_size >= TextScale.STEPS.size():
+		text_size = TextScale.STEPS.size() - 1  # old Extra large saves become Large
+	if text_size < 0:
 		text_size = 1 if TouchSupport.is_touch() else 0
 	_apply()
 	TextScale.apply(TextScale.STEPS[text_size], get_tree())

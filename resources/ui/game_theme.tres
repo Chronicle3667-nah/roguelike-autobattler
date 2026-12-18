@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/x2/tooltip.png" id="2_hcyg4"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/x2/bar_gold.png" id="3_p43hg"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/buttons/plaque_bronze.png" id="4_g837t"]
-[ext_resource type="FontFile" path="res://Fonts/summoners_hand_title_pixel.tres" id="5_p43hg"]
+[ext_resource type="FontFile" path="res://Fonts/alagard_pixel.tres" id="5_p43hg"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/buttons/plaque_green.png" id="6_1llt4"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/window.png" id="6_176s2"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/x2/banner.png" id="7_na2ro"]
@@ -12,7 +12,7 @@
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/slot.png" id="9_327ka"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/x2/page.png" id="10_2lbgj"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/buttons/plaque_red.png" id="10_176s2"]
-[ext_resource type="FontFile" path="res://Fonts/summoners_hand_pixel.tres" id="12_g837t"]
+[ext_resource type="FontFile" path="res://Fonts/romulus_pixel.tres" id="12_g837t"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_na2ro"]
 content_margin_left = 12.0
@@ -596,7 +596,7 @@ texture_margin_bottom = 28.0
 
 [resource]
 default_font = ExtResource("12_g837t")
-default_font_size = 12
+default_font_size = 16
 Button/colors/font_color = Color(0.9372549, 0.9019608, 0.8117647, 1)
 Button/colors/font_disabled_color = Color(0.9372549, 0.9019608, 0.8117647, 0.45)
 Button/colors/font_focus_color = Color(0.9372549, 0.9019608, 0.8117647, 1)
@@ -642,7 +642,7 @@ GoldButton/styles/normal = SubResource("StyleBoxTexture_l30ln")
 GoldButton/styles/pressed = SubResource("StyleBoxTexture_n76gw")
 GoldLabel/base_type = &"Label"
 GoldLabel/colors/font_color = Color(0.9490196, 0.75686276, 0.30588236, 1)
-GoldLabel/font_sizes/font_size = 24
+GoldLabel/font_sizes/font_size = 16
 GoldLabel/fonts/font = ExtResource("5_p43hg")
 GreenButton/base_type = &"Button"
 GreenButton/colors/font_color = Color(1, 1, 1, 1)
@@ -662,17 +662,17 @@ HSlider/styles/grabber_area_highlight = SubResource("StyleBoxFlat_77gwe")
 HSlider/styles/slider = SubResource("StyleBoxFlat_4we06")
 HeaderLabel/base_type = &"Label"
 HeaderLabel/colors/font_color = Color(0.83137256, 0.65882355, 0.27058825, 1)
-HeaderLabel/font_sizes/font_size = 12
+HeaderLabel/font_sizes/font_size = 16
 Label/colors/font_color = Color(0.9372549, 0.9019608, 0.8117647, 1)
 MutedLabel/base_type = &"Label"
 MutedLabel/colors/font_color = Color(0.6039216, 0.6313726, 0.7254902, 1)
-MutedLabel/font_sizes/font_size = 12
+MutedLabel/font_sizes/font_size = 16
 Panel/styles/panel = SubResource("StyleBoxTexture_bnuy0")
 PanelContainer/styles/panel = SubResource("StyleBoxTexture_bnuy0")
 PillPanel/base_type = &"PanelContainer"
 PillPanel/styles/panel = SubResource("StyleBoxTexture_qtj64")
 ProgressBar/colors/font_color = Color(0.93333334, 0.9411765, 0.96862745, 1)
-ProgressBar/font_sizes/font_size = 12
+ProgressBar/font_sizes/font_size = 16
 ProgressBar/styles/background = SubResource("StyleBoxTexture_rrth8")
 ProgressBar/styles/fill = SubResource("StyleBoxFlat_cddlx")
 RedButton/base_type = &"Button"
@@ -711,7 +711,7 @@ TabBar/styles/tab_hovered = SubResource("StyleBoxFlat_nujyr")
 TabBar/styles/tab_selected = SubResource("StyleBoxFlat_eqw4b")
 TabBar/styles/tab_unselected = SubResource("StyleBoxFlat_xq1xg")
 TitleLabel/base_type = &"Label"
-TitleLabel/font_sizes/font_size = 24
+TitleLabel/font_sizes/font_size = 16
 TitleLabel/fonts/font = ExtResource("5_p43hg")
 TooltipLabel/colors/font_color = Color(0.13725491, 0.105882354, 0.09019608, 1)
 TooltipPanel/styles/panel = SubResource("StyleBoxTexture_0aq8u")

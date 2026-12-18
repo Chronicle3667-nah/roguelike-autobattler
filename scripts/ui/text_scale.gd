@@ -8,9 +8,11 @@ extends RefCounted
 ## asks through size(). The pixel fonts stay crisp: nearest filtering, and
 ## only the steps below.
 
-const STEPS: Array[float] = [1.0, 1.5, 2.0]
-const NAMES: Array[String] = ["Normal (100%)", "Large (150%)", "Extra large (200%)"]
-const FONTS := ["res://Fonts/summoners_hand_pixel.tres", "res://Fonts/summoners_hand_title_pixel.tres"]
+const STEPS: Array[float] = [1.0, 1.5]
+const NAMES: Array[String] = ["Normal (100%)", "Large (150%)"]
+## Pixel fonts -> native size (their pixel grid).
+const FONTS := {"res://Fonts/romulus_pixel.tres": 16, "res://Fonts/alagard_pixel.tres": 16,
+	"res://Fonts/summoners_hand_pixel.tres": 12, "res://Fonts/summoners_hand_title_pixel.tres": 24}
 ## Meta on a Control whose text never scales (text drawn on the field).
 const FIXED := &"text_scale_fixed"
 ## Meta on a Control: override name -> [base size, size last set by this script].
@@ -34,10 +36,10 @@ static var _watching := false
 
 
 ## Size the pixel font is drawn at by default (its fixed size).
-const PIXEL_SIZE := 12
+const PIXEL_SIZE := 16
 
 ## A size for text drawn in code (draw_string, bbcode font_size). The pixel
-## font draws a size like 13 or 16 at its nearest whole multiple of 12, so
+## font draws a size like 13 or 20 at its nearest whole multiple of 16, so
 ## the step scales that drawn size: every text grows by the same amount.
 static func size(base: int) -> int:
 	if is_equal_approx(factor, 1.0):
@@ -49,19 +51,23 @@ static func size(base: int) -> int:
 static func apply(new_factor: float, tree: SceneTree) -> void:
 	factor = new_factor
 	_scale_theme()
-	# Whole-number steps keep the font's integer scaling; 150% needs free
-	# scaling, still drawn with nearest filtering so pixels stay sharp.
-	for path in FONTS:
+	# Whole-number steps draw the pixel fonts from their native bitmap at whole
+	# multiples. 150% renders the outlines at the exact size instead (no
+	# antialiasing): stretching the bitmap 1.5x made the same letter look
+	# thick on one line and thin on the next, depending on where it landed.
+	var whole := is_equal_approx(factor, roundf(factor))
+	for path: String in FONTS:
 		var font := load(path) as FontFile
 		if font:
-			font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY if is_equal_approx(factor, roundf(factor)) else TextServer.FIXED_SIZE_SCALE_ENABLED
+			font.fixed_size = FONTS[path] if whole else 0
+			font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
 	if tree == null:
 		return
 	if not _watching:
 		_watching = true
 		tree.node_added.connect(func(node: Node) -> void:
 			if node is Control:
-				_scale_overrides.call_deferred(node))
+				_scale_later.call_deferred(weakref(node)))
 	for node in tree.root.find_children("*", "Control", true, false):
 		_scale_overrides(node)
 
@@ -89,6 +95,13 @@ static func _scale_theme() -> void:
 
 ## Re-scales a Control's own font size overrides from their base sizes. An
 ## override changed by other code since the last pass becomes the new base.
+## Deferred from node_added: the node may be freed by then (scene change).
+static func _scale_later(ref: WeakRef) -> void:
+	var node := ref.get_ref() as Control
+	if node:
+		_scale_overrides(node)
+
+
 static func _scale_overrides(control: Control) -> void:
 	if not is_instance_valid(control) or control.has_meta(FIXED):
 		return

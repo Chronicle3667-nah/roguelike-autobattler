@@ -43,7 +43,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 15
 horizontal_alignment = 1
 vertical_alignment = 1
-autowrap_mode = 3
 
 [node name="RunMods" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -167,7 +166,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
-text = "View enemy"
+text = "Enemy"
 
 [node name="ReadyButton" type="Button" parent="RightColumn/PrepButtons"]
 unique_name_in_owner = true
@@ -177,7 +176,7 @@ size_flags_horizontal = 3
 focus_mode = 0
 theme_type_variation = &"GreenButton"
 theme_override_font_sizes/font_size = 15
-text = "Begin battle"
+text = "Battle"
 
 [node name="GateBar" parent="." instance=ExtResource("3_gate")]
 unique_name_in_owner = true

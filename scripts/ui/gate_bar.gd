@@ -1,7 +1,8 @@
 class_name GateBar
 extends PanelContainer
-## GDD Summoning Gate bar along the bottom: the leader panel (portrait,
-## level, Upgrade, evolution progress and ultimate charge) on the left, 6
+## GDD Summoning Gate bar along the bottom: the leader panel (portrait with
+## name, level and Upgrade beside it, evolution and ultimate bars below) on
+## the left, 6
 ## monster cards, then Gold, Refresh and Lock stacked on the right.
 ## Hovering a card lifts it and runs the synergy preview. Dropping a monster
 ## here sells it. During battle the bar is dimmed and locked; the leader
@@ -161,11 +162,11 @@ func show_leader(leader: LeaderState, progress: int, level_cost: int, gold: int,
 	var form := leader.current_form()
 	_leader_icon.monster = form.monster
 	_leader_name.text = form.monster.display_name
-	# Bigger text sizes drop the field count to keep the panel small (the
-	# field cap badge on the board shows it).
-	_leader_level.text = "Leader · Lv %d" % leader.level
-	if TextScale.factor <= 1.0:
-		_leader_level.text += " · Field %d / %d" % [field_count, field_cap]
+	# The field count lives on the board (field cap badge), keeping this
+	# panel small.
+	# Bigger text shortens the labels so the cards keep their room.
+	var compact := TextScale.factor > 1.0
+	_leader_level.text = ("Lv %d" if compact else "Leader · Lv %d") % leader.level
 	if leader.stage() < 3:
 		_evolution_bar.max_value = leader.next_goal()
 		_evolution_bar.value = progress
@@ -180,7 +181,8 @@ func show_leader(leader: LeaderState, progress: int, level_cost: int, gold: int,
 		_upgrade_button.text = "Max level"
 		_upgrade_button.disabled = true
 	else:
-		GoldText.apply(_upgrade_button, "Upgrade · %d{g}" % level_cost)
+		GoldText.apply(_upgrade_button, ("%d{g}" if compact else "Upgrade · %d{g}") % level_cost)
+		_upgrade_button.tooltip_text = "Upgrade the leader: %d Gold" % level_cost
 		_upgrade_button.disabled = gold < level_cost
 
 

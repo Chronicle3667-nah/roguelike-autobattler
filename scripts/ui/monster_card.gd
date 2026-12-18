@@ -15,16 +15,48 @@ var show_tooltip := true
 @onready var _icon: MonsterIcon = %Icon
 @onready var _name_label: Label = %NameLabel
 @onready var _traits: VBoxContainer = %Traits
+@onready var _traits_pill: PanelContainer = %TraitsPill
+@onready var _stars_pill: PanelContainer = %StarsPill
 @onready var _stars: RichTextLabel = %Stars
 @onready var _price_label: Label = %PriceLabel
+@onready var _content: VBoxContainer = $Content
 
 ## Card height at Normal text size; bigger text makes the card taller.
 const BASE_HEIGHT := 132.0
 ## Frame margins above and below the content.
-const FRAME_Y := 17.0
+const FRAME_Y := 41.0
+
+
+## Card names: the large Alagard font, one line. A name too long for the card
+## gets a proportionally smaller size, so it never wraps into the sprite area.
+## Drawn from the outlines (no fixed bitmap size) so any size stays even.
+const NAME_SIZE := 16
+const NAME_MIN_SIZE := 9
+static var _name_font: FontFile
+## Key line: the small Romulus font. The ★ is glued to the first word; if a
+## word doesn't fit the card width the line shrinks in proportion instead of
+## breaking it mid-word.
+const KEY_SIZE := 16
+static var _key_font: FontFile
 
 
 func _ready() -> void:
+	if _name_font == null:
+		_name_font = (load("res://Fonts/alagard_pixel.tres") as FontFile).duplicate()
+		_name_font.fixed_size = 0
+		_name_font.clear_cache()  # the copy carries glyphs cached at the fixed size
+	_traits_pill.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	_stars_pill.add_theme_stylebox_override(&"panel", _pill_style())
+	_name_label.add_theme_font_override(&"font", _name_font)
+	_name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_name_label.clip_text = true
+	_name_label.set_meta(TextScale.FIXED, true)
+	if _key_font == null:
+		_key_font = (load("res://Fonts/romulus_pixel.tres") as FontFile).duplicate()
+		_key_font.fixed_size = 0
+		_key_font.clear_cache()
+	_rarity_label.add_theme_font_override(&"font", _key_font)
+	_rarity_label.set_meta(TextScale.FIXED, true)
 	GameSettings.text_size_changed.connect(_fit_height)
 	resized.connect(_fit_height)
 
@@ -56,13 +88,60 @@ func _fit_height() -> void:
 	if not is_node_ready():
 		return
 	await get_tree().process_frame
+	_fit_name()
+	_fit_key()
+	# The pixel fonts carry empty space above the letters: pull the name, Key
+	# lines and price closer together so the sprite gets the room.
+	var tight := -floori(3 * TextScale.factor)
+	_content.add_theme_constant_override(&"separation", tight)
+	# ...but keep the price clear of the Key line above it.
+	_price_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_price_label.custom_minimum_size.y = _price_label.get_line_height() - tight
+	var line_gap := -floori(2 * TextScale.factor)
+	_rarity_label.add_theme_constant_override(&"line_spacing", line_gap)
 	var height := FRAME_Y + _icon.custom_minimum_size.y
-	for label: Label in [_name_label, _rarity_label, _price_label]:
-		if label.visible and label.text != "":
-			height += label.get_line_height() * label.get_line_count()
+	height += _name_label.custom_minimum_size.y + tight
+	if _rarity_label.visible and _rarity_label.text != "":
+		var lines := _rarity_label.get_line_count()
+		height += tight + _rarity_label.get_line_height() * lines + line_gap * (lines - 1)
+	if _price_label.visible:
+		height += tight + _price_label.custom_minimum_size.y
 	var target := maxf(BASE_HEIGHT, ceilf(height))
 	if not is_equal_approx(custom_minimum_size.y, target):
 		custom_minimum_size.y = target
+
+
+## Name size: the scaled base size, or smaller in proportion so the whole
+## name fits on one line.
+func _fit_name() -> void:
+	var base := TextScale.size(NAME_SIZE)
+	var room := size.x - 22.0
+	var width := _name_font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, base).x
+	var fitted := base
+	if room > 0.0 and width > room:
+		fitted = maxi(NAME_MIN_SIZE, floori(base * room / width))
+		while fitted > NAME_MIN_SIZE and _name_font.get_string_size(_name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fitted).x > room:
+			fitted -= 1
+	_name_label.add_theme_font_size_override(&"font_size", fitted)
+	# Same row height for every name, so every sprite gets the same room.
+	_name_label.custom_minimum_size.y = ceilf(_name_font.get_height(base))
+
+
+func _fit_key() -> void:
+	var base := TextScale.size(KEY_SIZE)
+	var room := size.x - 22.0
+	var fitted := base
+	if room > 0.0:
+		while fitted > NAME_MIN_SIZE and _widest_word(_rarity_label.text, fitted) > room:
+			fitted -= 1
+	_rarity_label.add_theme_font_size_override(&"font_size", fitted)
+
+
+func _widest_word(text: String, font_size: int) -> float:
+	var widest := 0.0
+	for word in text.split(" ", false):
+		widest = maxf(widest, _key_font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	return widest
 
 
 ## Unseen codex entry: a dark silhouette of the sprite, name hidden.
@@ -95,15 +174,47 @@ func clear() -> void:
 	disabled = true
 
 
+## Placeholder pill behind the trait icons and the stars (Chronicle's card
+## sketch; frame kit v2 will bring the art: Sprites/UI/icons_todo.md).
+## Class colours for the trait pills (my picks; elements use GameEnums).
+const CLASS_COLORS := {
+	GameEnums.MonsterClass.BEAST: Color("#c8793a"),
+	GameEnums.MonsterClass.AQUATIC: Color("#2fa3a8"),
+	GameEnums.MonsterClass.AVIAN: Color("#8fb8de"),
+	GameEnums.MonsterClass.DRACONIC: Color("#9a5cc6"),
+	GameEnums.MonsterClass.REPTILIAN: Color("#5f9e3a"),
+}
+
+
+## A pill in the trait's colour: light tint inside, darker rim.
+static func _trait_pill_style(color: Color) -> StyleBoxFlat:
+	var box := _pill_style()
+	box.bg_color = color.lerp(Color("#f3e7c9"), 0.45)
+	box.border_color = color.darkened(0.45)
+	return box
+
+
+static func _pill_style() -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("#5a4632")
+	box.border_color = Color("#2e2218")
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(5)
+	box.set_content_margin_all(2)
+	return box
+
+
 ## Trait icons top-left and form stars top-right (none for `null` or a leader form).
 func _show_traits(data: MonsterData) -> void:
 	for child in _traits.get_children():
 		child.queue_free()
 	_stars.text = ""
+	_traits_pill.visible = data != null
+	_stars_pill.visible = data != null and not MonsterInfo.is_leader_form(data)
 	if data == null:
 		return
-	var traits := [[Readable.element_icon_path(data.element), GameEnums.element_name(data.element)],
-		[Readable.class_icon_path(data.monster_class), GameEnums.class_name_of(data.monster_class)]]
+	var traits := [[Readable.element_icon_path(data.element), GameEnums.element_name(data.element), GameEnums.element_color(data.element)],
+		[Readable.class_icon_path(data.monster_class), GameEnums.class_name_of(data.monster_class), CLASS_COLORS[data.monster_class]]]
 	for entry in traits:
 		var icon := TextureRect.new()
 		icon.texture = load(entry[0])
@@ -112,6 +223,10 @@ func _show_traits(data: MonsterData) -> void:
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.tooltip_text = entry[1]
 		icon.mouse_filter = Control.MOUSE_FILTER_PASS
-		_traits.add_child(icon)
+		var pill := PanelContainer.new()
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.add_theme_stylebox_override(&"panel", _trait_pill_style(entry[2]))
+		pill.add_child(icon)
+		_traits.add_child(pill)
 	if not MonsterInfo.is_leader_form(data):
-		_stars.text = "[right]%s[/right]" % MonsterInfo.form_stars_bb(data)
+		_stars.text = MonsterInfo.form_stars_bb(data)

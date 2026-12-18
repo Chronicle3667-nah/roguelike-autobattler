@@ -44,6 +44,11 @@ func _ready() -> void:
 		for column: Control in [$LeftColumn, $RightColumn]:
 			column.offset_bottom = -(gate_bar.size.y + COLUMN_GAP))
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# The right column (inspect panel) keeps its width at any text size: at
+	# bigger text the two buttons under it wrap their words instead of
+	# widening it.
+	_wrap_prep_buttons()
+	GameSettings.text_size_changed.connect(_wrap_prep_buttons)
 	_ready_button.pressed.connect(ready_pressed.emit)
 	_view_enemy_button.pressed.connect(view_enemy_pressed.emit)
 	_speed_button.pressed.connect(_on_speed_pressed)
@@ -107,7 +112,7 @@ func _refresh_status() -> void:
 
 
 func set_view_enemy_text(viewing_enemy: bool) -> void:
-	_view_enemy_button.text = "View my side" if viewing_enemy else "View enemy"
+	_view_enemy_button.text = "My side" if viewing_enemy else "Enemy"
 
 
 func flash_message(text: String) -> void:
@@ -133,3 +138,9 @@ func _on_speed_pressed() -> void:
 
 func _update_speed_text() -> void:
 	_speed_button.text = "2×" if Engine.time_scale > 1.5 else "1×"
+
+
+func _wrap_prep_buttons() -> void:
+	var mode := TextServer.AUTOWRAP_WORD_SMART if TextScale.factor > 1.0 else TextServer.AUTOWRAP_OFF
+	for button: Button in [_view_enemy_button, _ready_button]:
+		button.autowrap_mode = mode

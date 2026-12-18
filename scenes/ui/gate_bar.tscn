@@ -16,23 +16,27 @@ theme_override_constants/separation = 8
 
 [node name="LeaderPanel" type="PanelContainer" parent="Row"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(270, 0)
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_type_variation = &"CardPanel"
 
-[node name="LeaderRow" type="HBoxContainer" parent="Row/LeaderPanel"]
+[node name="LeaderBox" type="VBoxContainer" parent="Row/LeaderPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LeaderRow" type="HBoxContainer" parent="Row/LeaderPanel/LeaderBox"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Portrait" type="Button" parent="Row/LeaderPanel/LeaderRow"]
+[node name="Portrait" type="Button" parent="Row/LeaderPanel/LeaderBox/LeaderRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(70, 70)
+custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
-size_flags_vertical = 4
+size_flags_vertical = 0
 focus_mode = 0
 theme_type_variation = &"FlatButton"
 
-[node name="LeaderIcon" type="Control" parent="Row/LeaderPanel/LeaderRow/Portrait"]
+[node name="LeaderIcon" type="Control" parent="Row/LeaderPanel/LeaderBox/LeaderRow/Portrait"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -43,24 +47,24 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("2_icon")
 
-[node name="LeaderInfo" type="VBoxContainer" parent="Row/LeaderPanel/LeaderRow"]
+[node name="LeaderInfo" type="VBoxContainer" parent="Row/LeaderPanel/LeaderBox/LeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 3
 
-[node name="LeaderName" type="Label" parent="Row/LeaderPanel/LeaderRow/LeaderInfo"]
+[node name="LeaderName" type="Label" parent="Row/LeaderPanel/LeaderBox/LeaderRow/LeaderInfo"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text_overrun_behavior = 3
 
-[node name="LeaderLevel" type="Label" parent="Row/LeaderPanel/LeaderRow/LeaderInfo"]
+[node name="LeaderLevel" type="Label" parent="Row/LeaderPanel/LeaderBox/LeaderRow/LeaderInfo"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 theme_override_font_sizes/font_size = 11
 
-[node name="UpgradeButton" type="Button" parent="Row/LeaderPanel/LeaderRow/LeaderInfo"]
+[node name="UpgradeButton" type="Button" parent="Row/LeaderPanel/LeaderBox/LeaderRow/LeaderInfo"]
 icon = ExtResource("icon_upgrade")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 26)
@@ -69,14 +73,14 @@ focus_mode = 0
 theme_type_variation = &"GoldButton"
 theme_override_font_sizes/font_size = 12
 
-[node name="EvolutionBar" type="ProgressBar" parent="Row/LeaderPanel/LeaderRow/LeaderInfo"]
+[node name="EvolutionBar" type="ProgressBar" parent="Row/LeaderPanel/LeaderBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
 mouse_filter = 2
 show_percentage = false
 
-[node name="EvolutionLabel" type="Label" parent="Row/LeaderPanel/LeaderRow/LeaderInfo/EvolutionBar"]
+[node name="EvolutionLabel" type="Label" parent="Row/LeaderPanel/LeaderBox/EvolutionBar"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -89,7 +93,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 text_overrun_behavior = 3
 
-[node name="UltimateBar" type="ProgressBar" parent="Row/LeaderPanel/LeaderRow/LeaderInfo"]
+[node name="UltimateBar" type="ProgressBar" parent="Row/LeaderPanel/LeaderBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 15)
 layout_mode = 2
@@ -98,7 +102,7 @@ theme_type_variation = &"GoldBar"
 max_value = 1.0
 show_percentage = false
 
-[node name="UltimateLabel" type="Label" parent="Row/LeaderPanel/LeaderRow/LeaderInfo/UltimateBar"]
+[node name="UltimateLabel" type="Label" parent="Row/LeaderPanel/LeaderBox/UltimateBar"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15

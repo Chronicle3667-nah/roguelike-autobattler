@@ -120,10 +120,15 @@ const STAR_OUTLINE := "#3a2800"
 const STAR_DIM := "#8c8064"
 
 
+const STAR_ICON := "res://Sprites/UI/icons16/form_star.png"
+const STAR_EMPTY_ICON := "res://Sprites/UI/icons16/form_star_empty.png"
+
+
+## Star icons at a fixed 16 px: they don't grow with Settings › Text size.
 static func stars_bb(form: int, max_form: int) -> String:
 	max_form = maxi(max_form, form)
-	var dim := "[color=%s]%s[/color]" % [STAR_DIM, "★".repeat(max_form - form)] if max_form > form else ""
-	return "[font_size=%d][outline_size=4][outline_color=%s][color=%s]%s[/color]%s[/outline_color][/outline_size][/font_size]" % [TextScale.size(15), STAR_OUTLINE, STAR_COLOR, "★".repeat(form), dim]
+	var star := "[img width=16 height=16]%s[/img]"
+	return (star % STAR_ICON).repeat(form) + (star % STAR_EMPTY_ICON).repeat(max_form - form)
 
 
 ## Synergy trait icons (same art as the synergy tracker), name on hover.

@@ -1,0 +1,3 @@
+Alagard and Romulus fonts by Pix3M, licensed CC BY (Creative Commons Attribution).
+Files: alagard.ttf (titles), romulus.ttf (body text).
+Summoner's Hand fonts (summoners_hand*.ttf) are made for this game and kept as fallback for symbols.

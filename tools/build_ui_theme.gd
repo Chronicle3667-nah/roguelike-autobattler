@@ -13,13 +13,17 @@ const PAGE_OUTPUT := "res://resources/ui/page_theme.tres"
 ## match monster pixels. Set USE_KIT = false to go back to flat boxes.
 const KIT := "res://Sprites/UI/kit_v1/x2/"
 const USE_KIT := true
-## Summoner's Hand pixel fonts (tools/font/build_font.py). Sizes are whole
-## multiples of the font's pixel grid so letters stay crisp.
+## Pixel fonts by Pix3M (CC BY, see Fonts/CREDITS.txt): Romulus for body text,
+## Alagard for titles. Both sit on a 16 px grid; sizes are whole multiples of
+## it so letters stay crisp. Summoner's Hand fonts are fallbacks for symbols
+## (arrows, stars, dashes) the Pix3M fonts lack.
 const USE_FONT := true
-const BODY_FONT := "res://Fonts/summoners_hand.ttf"
-const TITLE_FONT := "res://Fonts/summoners_hand_title.ttf"
-const BODY_SIZE := 12
-const TITLE_SIZE := 24
+const BODY_FONT := "res://Fonts/romulus.ttf"
+const TITLE_FONT := "res://Fonts/alagard.ttf"
+const BODY_FALLBACK := "res://Fonts/summoners_hand.ttf"
+const TITLE_FALLBACK := "res://Fonts/summoners_hand_title.ttf"
+const BODY_SIZE := 16
+const TITLE_SIZE := 16
 
 # Stone & Seal palette (GDD UI theme).
 const INK := Color("#231b17")
@@ -266,8 +270,9 @@ func _page_theme() -> Theme:
 
 ## Pixel fonts: body everywhere, title font for big headings and gold numbers.
 func _fonts(theme: Theme) -> void:
-	var body := _pixel_font(BODY_FONT, BODY_SIZE)
-	var title := _pixel_font(TITLE_FONT, TITLE_SIZE)
+	var body_fallback := _pixel_font(BODY_FALLBACK, 12)
+	var body := _pixel_font(BODY_FONT, BODY_SIZE, [body_fallback])
+	var title := _pixel_font(TITLE_FONT, TITLE_SIZE, [body, _pixel_font(TITLE_FALLBACK, 24)])
 	theme.default_font = body
 	theme.default_font_size = BODY_SIZE
 	for type: StringName in [&"HeaderLabel", &"MutedLabel", &"ProgressBar"]:
@@ -279,8 +284,9 @@ func _fonts(theme: Theme) -> void:
 
 ## Copy of a font that always renders on its pixel grid: any requested size is
 ## drawn at the nearest whole multiple of the native size (13 -> 12, 26 -> 24).
-func _pixel_font(path: String, native_size: int) -> FontFile:
+func _pixel_font(path: String, native_size: int, fallbacks: Array[Font] = []) -> FontFile:
 	var font: FontFile = (load(path) as FontFile).duplicate(true)
+	font.fallbacks = fallbacks
 	font.fixed_size = native_size
 	font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
 	font.antialiasing = TextServer.FONT_ANTIALIASING_NONE

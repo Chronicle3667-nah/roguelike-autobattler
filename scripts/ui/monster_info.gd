@@ -9,7 +9,7 @@ const KEY_COLOR := Color("#b8860b")
 
 ## "★ Frontline burner" (GDD readability Key line), or "" if none.
 static func key_text(monster: MonsterData) -> String:
-	return "★ " + monster.key if monster and monster.key != "" else ""
+	return "★\u00a0" + monster.key if monster and monster.key != "" else ""
 
 
 static func describe(monster: MonsterData, unit: MonsterInstance = null) -> String:
