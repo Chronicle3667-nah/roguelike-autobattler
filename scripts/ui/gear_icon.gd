@@ -41,12 +41,12 @@ static func bb(piece: GearData) -> String:
 
 ## A drag preview: the sprite with the name beside it.
 static func drag_preview(piece: GearData) -> Control:
-	var box := HBoxContainer.new()
+	# Only the small gear sprite, centred on the cursor (like the monster
+	# drag ghost), so the slot under it stays visible.
+	var holder := Control.new()
 	var icon := TextureRect.new()
 	icon.texture = texture(piece, 2)
-	box.add_child(icon)
-	var label := Label.new()
-	label.text = piece.display_name
-	label.add_theme_color_override(&"font_color", Color("#f2c14e"))
-	box.add_child(label)
-	return box
+	icon.position = -icon.texture.get_size() / 2.0 if icon.texture else Vector2.ZERO
+	icon.modulate.a = 0.9
+	holder.add_child(icon)
+	return holder

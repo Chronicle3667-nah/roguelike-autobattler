@@ -94,7 +94,7 @@ theme_override_constants/separation = 6
 [node name="GearHint" type="Label" parent="Layout/Body/Offers/Scroll/VBox"]
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
-text = "Drag gear onto a monster to buy and equip it, or click to buy it into the backpack."
+text = "Drag gear onto a monster to equip it (shop gear is bought first), onto backpack gear to combine. Click a monster to unequip."
 autowrap_mode = 3
 
 [node name="Stations" type="PanelContainer" parent="Layout/Body"]

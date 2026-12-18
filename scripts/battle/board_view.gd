@@ -7,8 +7,12 @@ extends Node2D
 signal unit_hovered(unit: MonsterInstance)
 signal unit_clicked(unit: MonsterInstance)
 signal sell_requested(unit: MonsterInstance)
-## `gear` is a GearData, or an ItemData (Twist Serum, Graft Stone).
+## A backpack drag ended. `gear` is a GearData, or an ItemData (Twist
+## Serum, Graft Stone); `unit` is the own monster under the pointer, or null
+## (the drop may still land on a HUD gear slot to combine).
 signal gear_dropped(gear: Resource, unit: MonsterInstance)
+## The pointer moved during a backpack drag (drag-to-combine preview).
+signal gear_drag_moved(gear: Resource)
 signal board_changed
 
 ## Distance the pointer must move before a press becomes a drag.
@@ -158,6 +162,22 @@ func enemy_at(world_pos: Vector2) -> MonsterInstance:
 	return null
 
 
+## Screen rect of an own monster's token (drag-to-combine outline).
+func token_screen_rect(unit: MonsterInstance) -> Rect2:
+	var xf := get_global_transform_with_canvas()
+	var radius := BoardLayout.SLOT_RADIUS * xf.get_scale().x
+	return Rect2(xf * _tokens[unit].position - Vector2(radius, radius), Vector2(radius, radius) * 2.0)
+
+
+## The short bright flash of a monster whose gear was just combined.
+func flash_unit(unit: MonsterInstance) -> void:
+	if not _tokens.has(unit):
+		return
+	var token: MonsterToken = _tokens[unit]
+	token.modulate = Color(2.2, 2.0, 1.3)
+	token.create_tween().tween_property(token, "modulate", Color.WHITE, 0.45)
+
+
 func begin_gear_drag(gear: Resource) -> void:
 	if not interactive:
 		return
@@ -170,8 +190,7 @@ func begin_gear_drag(gear: Resource) -> void:
 		if sprite:
 			_drag_ghost.draw_texture(sprite, -sprite.get_size() / 2.0)
 		else:
-			_drag_ghost.draw_circle(Vector2.ZERO, 8, MutationMark.COLOR if gear is ItemData else Color(0.9, 0.75, 0.3))
-		_drag_ghost.draw_string(ThemeDB.fallback_font, Vector2(18, 4), gear.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12))
+			_drag_ghost.draw_circle(Vector2.ZERO, 8, MutationMark.COLOR if gear is ItemData else Color(0.9, 0.75, 0.3)))
 	_drag_ghost.position = get_global_mouse_position()
 	_drag_ghost.queue_redraw()
 
@@ -180,13 +199,10 @@ func _input(event: InputEvent) -> void:
 	# Releases are caught in _input so a drag ending over the HUD still resolves.
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 		if _drag_gear:
-			# Not consumed: a release back on the backpack slot also counts
-			# as a click there (selects the piece for combining).
 			var target := unit_at(get_global_mouse_position())
 			var gear := _drag_gear
 			_cancel_drag()
-			if target:
-				gear_dropped.emit(gear, target)
+			gear_dropped.emit(gear, target)
 		elif _pressed_unit:
 			_release_unit(event.position)
 			get_viewport().set_input_as_handled()
@@ -196,6 +212,7 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion:
 		if _drag_gear and _drag_ghost:
 			_drag_ghost.position = get_global_mouse_position()
+			gear_drag_moved.emit(_drag_gear)
 		elif _pressed_unit:
 			if not _dragging and event.position.distance_to(_press_position) > DRAG_THRESHOLD:
 				_dragging = true

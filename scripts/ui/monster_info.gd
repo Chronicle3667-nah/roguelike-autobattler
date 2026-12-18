@@ -54,6 +54,37 @@ static func describe(monster: MonsterData, unit: MonsterInstance = null) -> Stri
 	return "\n".join(lines)
 
 
+## Hover tooltip for a monster, styled like the inspect panel (BBCode):
+## Key line, name, rarity/form/row, traits, stat icons, then skill,
+## passive, attacks, gear and evolution.
+static func describe_bb(monster: MonsterData, unit: MonsterInstance = null) -> String:
+	var lines: PackedStringArray = []
+	if monster.key != "":
+		lines.append("[center][color=#%s]%s[/color][/center]" % [KEY_COLOR.to_html(false), key_text(monster)])
+	lines.append("[b]%s[/b]" % monster.display_name)
+	lines.append(subtitle(monster))
+	lines.append(tags_bbcode(monster, unit))
+	lines.append(stats_line_bbcode(monster))
+	var body := body_bbcode(monster, unit, true)
+	if unit and not unit.gear.is_empty():
+		var gear: PackedStringArray = []
+		for piece in unit.gear:
+			gear.append("%s %s %s" % [_gear_img(piece, true), piece.display_name, stats_bbcode(piece)])
+		body += "\n\n[b]Gear (%d / %d)[/b]\n%s" % [unit.gear.size(), GameData.balance.gear_slots, "\n".join(gear)]
+	return "\n".join(lines) + "\n\n" + body
+
+
+## Hover tooltip for a gear piece, styled like the inspect panel (BBCode).
+static func describe_gear_bb(piece: GearData) -> String:
+	var text := "%s [b]%s[/b]  [color=#9aa1b9]Gear · Tier %d[/color]\n%s\n%s" % [_gear_img(piece, true), piece.display_name, piece.tier, stats_bbcode(piece), Readable.format(piece.description)]
+	if not piece.recipe.is_empty() or piece.recipe_any_three_same:
+		text += "\n\n[b]Recipe[/b]  " + (recipe_bbcode(piece) if not piece.recipe_any_three_same else "3 of the same component")
+	var makes := combinations_bbcode(piece)
+	if makes != "":
+		text += "\n\n[b]Combines into[/b]\n" + makes
+	return text
+
+
 ## Specialty from the passive's preferred row (GDD: the position part only
 ## works in that row).
 static func specialty_text(passive: PassiveData) -> String:
@@ -332,7 +363,7 @@ static func body_bbcode(monster: MonsterData, unit: MonsterInstance = null, with
 ## GDD inspect panel: the mutation passive in its own section, with where it came from.
 static func mutation_bbcode(unit: MonsterInstance) -> String:
 	var passive := unit.mutation_passive()
-	return "[color=#b48cff][b]%s Mutation - %s[/b][/color]\n%s\n[color=#9aa1b9]%s[/color]" % [MutationMark.ICON, passive.display_name, Readable.format(passive.description, Readable.row_state_for(passive, unit)), mutation_source_text(unit)]
+	return "%s\n%s\n[color=#9aa1b9]%s[/color]" % [Readable.pill_bb(&"mutation", "Mutation · " + passive.display_name, "res://Sprites/UI/icons16/mutation.png"), Readable.format(passive.description, Readable.row_state_for(passive, unit)), mutation_source_text(unit)]
 
 
 ## "From Emberpup ★ · Training +10% (1/3)".

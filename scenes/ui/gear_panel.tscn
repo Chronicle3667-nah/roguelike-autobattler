@@ -18,13 +18,6 @@ theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
 columns = 4
 
-[node name="CombineButton" type="Button" parent="VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"GoldButton"
-theme_override_font_sizes/font_size = 13
-text = "Combine"
-
 [node name="Footer" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
 
@@ -34,7 +27,9 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"MutedLabel"
 theme_override_font_sizes/font_size = 11
-text = "Drag gear onto a monster to equip."
+text = "Discard gear"
+horizontal_alignment = 1
+vertical_alignment = 1
 autowrap_mode = 3
 
 [node name="RecipesButton" type="Button" parent="VBox/Footer"]

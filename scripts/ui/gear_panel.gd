@@ -1,46 +1,48 @@
 class_name GearPanel
 extends PanelContainer
-## GDD gear backpack: unequipped gear in 8 slots (n / 8), with the Recipes
-## button in its header. Press and drag a piece onto a monster to equip it.
-## Tap pieces to select them, then Combine crafts them into stronger gear.
-## Equipped gear dragged here (from the inspect panel) is unequipped.
+## GDD gear backpack: unequipped gear in 8 slots, with the Recipes button
+## (look-up only) below. Press and drag a piece onto a monster to equip it,
+## or onto another piece to combine them (GDD drag-to-combine, like TFT).
+## Equipped gear dragged here (from the inspect panel) combines with the
+## piece it lands on, or is unequipped.
 ## Mutation items (Twist Serum, Graft Stone) sit after the gear in purple;
 ## they don't count towards the 8 and are dragged onto a monster to use.
 
-signal gear_drag_started(gear: GearData)
+signal gear_drag_started(gear: GearData, index: int)
 signal item_drag_started(item: ItemData)
 signal item_hovered(item: ItemData)
-signal combine_requested(indices: Array[int])
+## Equipped gear dropped on backpack piece `target_index`.
+signal combine_requested(source_unit: MonsterInstance, source_index: int, target_index: int)
 signal recipes_pressed
 signal gear_hovered(gear: GearData)
 signal unequip_requested(unit: MonsterInstance, piece: GearData)
+## Equipped gear dropped on the discard zone (backpack drags are resolved
+## by the battle screen through discard_at).
+signal discard_requested(unit: MonsterInstance, piece: GearData)
+
+const DISCARD_COLOR := Color("#e06c5a")
 
 const SLOT_SIZE := Vector2(48, 48)
 const TIER_COLORS: Array[Color] = [Color("#9aa1b9"), Color("#5b9bff"), Color("#f2c14e")]
 
-## Inventory indices picked for combining.
-var _selected: Array[int] = []
 var _inventory: Array[GearData] = []
 var _items: Array = []
 
 @onready var _slots: GridContainer = %Slots
-@onready var _combine_button: Button = %CombineButton
 @onready var _recipes_button: Button = %RecipesButton
 @onready var _hint: Label = %Hint
 
 
 func _ready() -> void:
+	_style_discard_zone()
 	_place_recipes_button()
 	GameSettings.text_size_changed.connect(_place_recipes_button)
-	_combine_button.pressed.connect(func() -> void: combine_requested.emit(_selected.duplicate()))
 	_recipes_button.pressed.connect(recipes_pressed.emit)
-	_update_combine()
 
 
 func show_gear(inventory: Array[GearData], items: Array = []) -> void:
 	_items = items
 	_inventory = inventory
-	_selected = _selected.filter(func(i: int) -> bool: return i < inventory.size())
 	for child in _slots.get_children():
 		child.queue_free()
 	var capacity := GameData.balance.backpack_size
@@ -55,12 +57,52 @@ func show_gear(inventory: Array[GearData], items: Array = []) -> void:
 			empty.custom_minimum_size = SLOT_SIZE
 			empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_slots.add_child(empty)
-	_update_combine()
 
 
-func clear_selection() -> void:
-	_selected.clear()
-	show_gear(_inventory, _items)
+## Backpack gear index under `screen_pos`, or -1.
+func slot_at(screen_pos: Vector2) -> int:
+	if not is_visible_in_tree():
+		return -1
+	for i in mini(_inventory.size(), _slots.get_child_count()):
+		var slot: Control = _slots.get_child(i)
+		if not slot.is_queued_for_deletion() and slot.get_global_rect().has_point(screen_pos):
+			return i
+	return -1
+
+
+## True when `screen_pos` is over the discard zone (Chronicle: drag a gear
+## piece there to throw it away for no Gold; selling stays in the shop).
+func discard_at(screen_pos: Vector2) -> bool:
+	return is_visible_in_tree() and _hint.get_global_rect().has_point(screen_pos)
+
+
+## The old drag-instruction line becomes the discard drop zone: dashed red
+## box like the shop's Sell basket.
+func _style_discard_zone() -> void:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(DISCARD_COLOR, 0.08)
+	box.border_color = DISCARD_COLOR
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(4)
+	box.set_content_margin_all(4)
+	_hint.add_theme_stylebox_override(&"normal", box)
+	_hint.add_theme_color_override(&"font_color", DISCARD_COLOR)
+	_hint.custom_minimum_size.y = 36
+	_hint.tooltip_text = "Drop a gear piece here to discard it (no Gold). Sell gear in a shop instead to get Gold."
+	_hint.mouse_filter = Control.MOUSE_FILTER_PASS
+
+
+func slot_rect(index: int) -> Rect2:
+	return _slots.get_child(index).get_global_rect()
+
+
+## The short bright flash of a freshly combined piece.
+func flash_slot(index: int) -> void:
+	if index < 0 or index >= _slots.get_child_count():
+		return
+	var slot: Control = _slots.get_child(index)
+	slot.modulate = Color(2.2, 2.0, 1.3)
+	slot.create_tween().tween_property(slot, "modulate", Color.WHITE, 0.45)
 
 
 func _gear_slot(index: int, piece: GearData) -> Button:
@@ -74,17 +116,12 @@ func _gear_slot(index: int, piece: GearData) -> Button:
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD
 	button.clip_text = true
 	button.focus_mode = Control.FOCUS_NONE
-	button.toggle_mode = true
-	button.button_pressed = _selected.has(index)
 	button.add_theme_font_size_override(&"font_size", 10)
 	button.add_theme_color_override(&"font_color", TIER_COLORS[piece.tier - 1])
-	button.button_down.connect(gear_drag_started.emit.bind(piece))
-	button.toggled.connect(func(on: bool) -> void:
-		if on and not _selected.has(index):
-			_selected.append(index)
-		elif not on:
-			_selected.erase(index)
-		_update_combine())
+	button.button_down.connect(gear_drag_started.emit.bind(piece, index))
+	# Equipped gear dropped on this piece combines with it.
+	button.set_drag_forwarding(Callable(), _can_drop_data, func(_at: Vector2, data: Variant) -> void:
+		combine_requested.emit(data.unit, data.index, index))
 	button.mouse_entered.connect(gear_hovered.emit.bind(piece))
 	return button
 
@@ -98,7 +135,7 @@ func _item_slot(item: ItemData) -> Button:
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD
 	button.clip_text = true
 	button.focus_mode = Control.FOCUS_NONE
-	button.tooltip_text = "%s: %s" % [item.display_name, Readable.plain(item.description)]
+	RichTip.set_tip(button, "[b]%s[/b]\n%s" % [item.display_name, Readable.format(item.description)])
 	button.add_theme_font_size_override(&"font_size", 10)
 	button.add_theme_color_override(&"font_color", MutationMark.COLOR)
 	button.button_down.connect(item_drag_started.emit.bind(item))
@@ -106,18 +143,14 @@ func _item_slot(item: ItemData) -> Button:
 	return button
 
 
-func _update_combine() -> void:
-	var count := _selected.size()
-	_combine_button.visible = count >= 2
-	_combine_button.disabled = count > 3
-	_combine_button.text = "Combine %d pieces" % count
-
-
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	return data is Dictionary and data.get("type") == "equipped_gear"
 
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	if discard_at(get_global_mouse_position()):
+		discard_requested.emit(data.unit, data.piece)
+		return
 	unequip_requested.emit(data.unit, data.piece)
 
 

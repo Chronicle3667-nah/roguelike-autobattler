@@ -43,14 +43,11 @@ func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full
 		column.add_theme_constant_override(&"separation", 6)
 		_cards.add_child(column)
 		if option is GearData:
-			var button := Button.new()
-			button.custom_minimum_size = CARD_SIZE
-			button.text = "%s\nGear · tier %d\n\n%s" % [option.display_name, option.tier, MonsterInfo.stats_text(option)]
-			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			GearIcon.apply(button, option, 3, true)
-			button.tooltip_text = MonsterInfo.describe_gear(option)
-			button.pressed.connect(_on_pick.bind(option))
-			column.add_child(button)
+			var gear_card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
+			gear_card.custom_minimum_size = CARD_SIZE
+			column.add_child(gear_card)
+			gear_card.set_gear(option)
+			gear_card.pressed.connect(_on_pick.bind(option))
 		else:
 			var card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
 			card.custom_minimum_size = CARD_SIZE
@@ -72,6 +69,22 @@ func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full
 	_skip_button.text = "Bench full - skip"
 	_set_hidden(false)
 	show()
+
+
+## Gear picks (evolution gift, elite / boss chests, events, camp search) on
+## the same card screen as "Wave cleared! Pick 1": one card per piece with
+## its short description under it. Returns the picked piece.
+static func pick_gear(parent: Node, title: String, choices: Array[GearData]) -> GearData:
+	var dialog: RewardDialog = load("res://scenes/ui/reward_dialog.tscn").instantiate()
+	parent.add_child(dialog)
+	var hints := PackedStringArray()
+	for piece in choices:
+		# Components share one long generic text; a short line is enough.
+		hints.append("Component · tier 1" if piece.tier == 1 else Readable.plain(piece.description))
+	dialog.open(title, choices, -1, 0, false, hints)
+	var choice: Resource = await dialog.picked
+	dialog.queue_free()
+	return choice as GearData if choice else choices[0]
 
 
 func _set_hidden(hidden: bool) -> void:

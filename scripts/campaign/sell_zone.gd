@@ -22,6 +22,8 @@ const TILE := Vector2(48, 48)
 var units: Array[MonsterInstance] = []
 ## Backpack gear waiting to be sold, by backpack index.
 var gear_indices: Array[int] = []
+## Mutation items waiting to be sold, by index in RunState.items.
+var item_indices: Array[int] = []
 ## Gold for one entry: price_of_unit(unit) / price_of_gear(index).
 var price_of_unit: Callable
 var price_of_gear: Callable
@@ -93,7 +95,7 @@ func _ready() -> void:
 
 
 func is_empty() -> bool:
-	return units.is_empty() and gear_indices.is_empty()
+	return units.is_empty() and gear_indices.is_empty() and item_indices.is_empty()
 
 
 func has_unit(unit: MonsterInstance) -> bool:
@@ -104,19 +106,24 @@ func has_gear(index: int) -> bool:
 	return gear_indices.has(index)
 
 
+func has_item(index: int) -> bool:
+	return item_indices.has(index)
+
+
 func total_gold() -> int:
 	var total := 0
 	for unit in units:
 		total += price_of_unit.call(unit)
 	for index in gear_indices:
 		total += price_of_gear.call(index)
-	return total
+	return total + item_indices.size() * GameData.balance.item_sell_price
 
 
 ## Empties the basket (Cancel, or after selling).
 func clear() -> void:
 	units.clear()
 	gear_indices.clear()
+	item_indices.clear()
 	_rebuild()
 
 
@@ -141,11 +148,34 @@ func _rebuild() -> void:
 		tile.pressed.connect(func() -> void:
 			gear_indices.erase(index)
 			_rebuild())
-	var count := units.size() + gear_indices.size()
+	for index in item_indices:
+		var item := RunState.items[index]
+		var tile := _tile(item.display_name)
+		tile.text = item.display_name.get_slice(" ", item.display_name.get_slice_count(" ") - 1)
+		tile.clip_text = true
+		tile.add_theme_font_size_override(&"font_size", 10)
+		tile.add_theme_color_override(&"font_color", MutationMark.COLOR)
+		tile.pressed.connect(func() -> void:
+			item_indices.erase(index)
+			_rebuild())
+	var count := units.size() + gear_indices.size() + item_indices.size()
 	_prompt.visible = count > 0
 	_tiles.visible = count > 0
 	GoldText.apply(_prompt_label, "Sell %d for +%d{g}?" % [count, total_gold()] if count > 0 else "")
 	contents_changed.emit()
+	if count > 0:
+		_reveal_prompt.call_deferred()
+
+
+## The basket sits at the bottom of a scrolling column: scroll so the
+## "Sell N for +X?" prompt and its buttons are in view without scrolling.
+func _reveal_prompt() -> void:
+	await get_tree().process_frame
+	var node := get_parent()
+	while node and not node is ScrollContainer:
+		node = node.get_parent()
+	if node and _prompt.visible:
+		(node as ScrollContainer).ensure_control_visible(_prompt)
 
 
 func _tile(tooltip: String) -> Button:
@@ -192,6 +222,8 @@ func _accepts(data: Variant) -> bool:
 			return not data.unit.is_leader and not units.has(data.unit)
 		"backpack_gear":
 			return not gear_indices.has(data.index)
+		"backpack_item":
+			return not item_indices.has(data.index)
 	return false
 
 
@@ -200,6 +232,8 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	queue_redraw()
 	if data.type == "unit":
 		units.append(data.unit)
+	elif data.type == "backpack_item":
+		item_indices.append(data.index)
 	else:
 		gear_indices.append(data.index)
 	_rebuild()
@@ -211,5 +245,3 @@ func _notification(what: int) -> void:
 		var data: Variant = get_viewport().gui_get_drag_data()
 		if data is Dictionary and data.get("type") == "unit" and data.unit.is_leader:
 			refused.emit("The leader can't be sold.")
-		elif data is Dictionary and data.get("type") == "backpack_item":
-			refused.emit("Items can't be sold yet: they have no Gold price.")

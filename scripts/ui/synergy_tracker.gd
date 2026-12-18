@@ -49,7 +49,7 @@ func _row(synergy: SynergyData, count: int, tier: int, raised: bool, new_tier: b
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(box)
 	var icon := SynergyIcon.new()
-	icon.custom_minimum_size = Vector2(20, 20)
+	icon.custom_minimum_size = Vector2(22, 22)
 	icon.active = tier >= 0
 	icon.synergy = synergy
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -60,7 +60,7 @@ func _row(synergy: SynergyData, count: int, tier: int, raised: bool, new_tier: b
 	texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(texts)
 	var name_label := Label.new()
-	name_label.text = synergy.display_name + ("  (new tier)" if raised and new_tier else "")
+	name_label.text = synergy.display_name
 	name_label.add_theme_font_size_override(&"font_size", 13)
 	texts.add_child(name_label)
 	var pips := Label.new()

@@ -5,6 +5,9 @@ extends PanelContainer
 ## skill, passive and equipped gear), a gear piece or a synergy. Filled on
 ## hover on PC and on long-press on mobile; it keeps the last thing shown.
 
+## Equipped gear dropped on another equipped piece (drag-to-combine).
+signal gear_combine_requested(source_unit: MonsterInstance, source_index: int, target_unit: MonsterInstance, target_index: int)
+
 const EMPTY_TEXT := "Hover a monster, Gate card, gear piece or synergy to inspect it."
 const EMPTY_TEXT_TOUCH := "Hold a monster, Gate card, gear piece or synergy to inspect it."
 
@@ -71,11 +74,11 @@ func show_monster(monster: MonsterData, unit: MonsterInstance = null, gear_dragg
 	_show_header(monster, monster.display_name, MonsterInfo.subtitle(monster), MonsterInfo.tags_bbcode(monster, unit))
 	_name_label.modulate = GameEnums.rarity_color(monster.rarity)
 	_set_stats(MonsterInfo.stat_rows(monster))
-	_body.text = MonsterInfo.body_bbcode(monster, unit, false)
-	_mutation_box.visible = unit != null and unit.is_mutated()
-	_portrait.mutated = _mutation_box.visible
-	if _mutation_box.visible:
-		_mutation_text.text = MonsterInfo.mutation_bbcode(unit)
+	# The mutation is a purple pill inside the scrolling body (after the
+	# passive), not a box over the panel.
+	_body.text = MonsterInfo.body_bbcode(monster, unit, true)
+	_mutation_box.hide()
+	_portrait.mutated = unit != null and unit.is_mutated()
 	_set_gear(unit, gear_draggable)
 	_hint.text = "Drag gear off to unequip." if gear_draggable and unit and not unit.gear.is_empty() else ""
 	_apply_parchment()
@@ -111,7 +114,7 @@ func show_gear(piece: GearData) -> void:
 		text += "\n\n[b]Combines into[/b]\n" + makes
 	_body.text = text
 	_set_gear(null, false)
-	_hint.text = "Drag onto a monster to equip. Tap pieces to select them, then Combine."
+	_hint.text = "Drag onto a monster to equip, or onto another piece to combine."
 	_apply_parchment()
 
 
@@ -289,7 +292,26 @@ func _set_gear(unit: MonsterInstance, draggable: bool) -> void:
 	for i in slots:
 		var chip := GearChip.new()
 		if i < unit.gear.size():
-			chip.setup(unit.gear[i], unit, draggable)
+			chip.setup(unit.gear[i], unit, draggable, i)
+			chip.combine_dropped.connect(func(source_unit: MonsterInstance, source_index: int, target: GearChip) -> void:
+				gear_combine_requested.emit(source_unit, source_index, target.unit, target.index))
 		else:
 			chip.setup(null, unit, false)
 		_gear_row.add_child(chip)
+
+
+## The shown monster's own equipped piece under `screen_pos`, or null.
+func gear_chip_at(screen_pos: Vector2) -> GearChip:
+	if not _gear_row.is_visible_in_tree():
+		return null
+	for chip: GearChip in _gear_row.get_children():
+		if chip.draggable and not chip.is_queued_for_deletion() and chip.get_global_rect().has_point(screen_pos):
+			return chip
+	return null
+
+
+## Flashes the shown monster's piece at `index` (just combined).
+func flash_gear(unit: MonsterInstance, index: int) -> void:
+	for chip: GearChip in _gear_row.get_children():
+		if chip.unit == unit and chip.index == index and not chip.is_queued_for_deletion():
+			chip.flash()

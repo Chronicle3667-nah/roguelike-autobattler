@@ -39,7 +39,7 @@ func open() -> void:
 		chip.focus_mode = Control.FOCUS_NONE
 		chip.text = piece.display_name
 		GearIcon.apply(chip, piece, 2)
-		chip.tooltip_text = MonsterInfo.describe_gear(piece)
+		RichTip.set_tip(chip, MonsterInfo.describe_gear_bb(piece))
 		chip.add_theme_color_override(&"font_color", GearPanel.TIER_COLORS[piece.tier - 1])
 		chip.add_theme_font_size_override(&"font_size", 13)
 		_backpack.add_child(chip)

@@ -8,6 +8,8 @@ extends Button
 ## Used by the Summoning Gate, wave rewards, shops and the codex.
 
 var monster: MonsterData
+## Set instead of `monster` on a gear card (set_gear).
+var gear: GearData
 ## False where the inspect panel shows the info instead of a tooltip.
 var show_tooltip := true
 
@@ -38,6 +40,9 @@ static var _name_font: FontFile
 ## breaking it mid-word.
 const KEY_SIZE := 16
 static var _key_font: FontFile
+## Gear cards: the gear sprite in the sprite area and its stats as icons.
+var _gear_sprite: TextureRect
+var _gear_stats: RichTextLabel
 
 
 func _ready() -> void:
@@ -63,9 +68,11 @@ func _ready() -> void:
 
 func set_monster(data: MonsterData, price_text := "") -> void:
 	monster = data
+	gear = null
 	disabled = false
 	if not is_node_ready():
 		await ready
+	_show_gear_parts(false)
 	# Gold "★ key" line. (The pixel font only draws at 12 px or whole
 	# multiples, so it can't go smaller than the name.)
 	_rarity_label.text = MonsterInfo.key_text(data)
@@ -78,8 +85,58 @@ func set_monster(data: MonsterData, price_text := "") -> void:
 	_show_traits(data)
 	GoldText.apply(_price_label, price_text)
 	_price_label.visible = price_text != ""
-	tooltip_text = MonsterInfo.describe(data) if show_tooltip else ""
+	if show_tooltip:
+		RichTip.set_tip(self, MonsterInfo.describe_bb(data))
+	else:
+		remove_meta(RichTip.META)
+		tooltip_text = ""
 	_fit_height()
+
+
+## Gear on the same card kit: sprite in the middle, name, stats as icons
+## ("+150❤"), tier badge top-right and the price on its own bottom row.
+func set_gear(piece: GearData, price_text := "") -> void:
+	monster = null
+	gear = piece
+	disabled = false
+	if not is_node_ready():
+		await ready
+	_show_gear_parts(true)
+	_icon.monster = null
+	_gear_sprite.texture = GearIcon.texture(piece, 3)
+	_name_label.text = piece.display_name
+	_name_label.modulate = Color.WHITE
+	_rarity_label.text = ""
+	_rarity_label.visible = false
+	_gear_stats.text = "[center]%s[/center]" % Readable.on_parchment(MonsterInfo.stats_bbcode(piece).trim_suffix("."))
+	_show_traits(null)
+	_stars_pill.visible = true
+	_stars.text = "[center][color=#f3e7c9]T%d[/color][/center]" % piece.tier
+	GoldText.apply(_price_label, price_text)
+	_price_label.visible = price_text != ""
+	RichTip.set_tip(self, MonsterInfo.describe_gear_bb(piece))
+	_fit_height()
+
+
+func _show_gear_parts(on: bool) -> void:
+	if on and _gear_sprite == null:
+		_gear_sprite = TextureRect.new()
+		_gear_sprite.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_gear_sprite.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		_gear_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_icon.add_child(_gear_sprite)
+		_gear_stats = RichTextLabel.new()
+		_gear_stats.bbcode_enabled = true
+		_gear_stats.fit_content = true
+		_gear_stats.scroll_active = false
+		_gear_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_gear_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_gear_stats.add_theme_color_override(&"default_color", RichTip.INK)
+		_content.add_child(_gear_stats)
+		_content.move_child(_gear_stats, _rarity_label.get_index() + 1)
+	if _gear_sprite:
+		_gear_sprite.visible = on
+		_gear_stats.visible = on
 
 
 ## Grows the card so the wrapped name, Key line and price never clip
@@ -104,6 +161,8 @@ func _fit_height() -> void:
 	if _rarity_label.visible and _rarity_label.text != "":
 		var lines := _rarity_label.get_line_count()
 		height += tight + _rarity_label.get_line_height() * lines + line_gap * (lines - 1)
+	if _gear_stats and _gear_stats.visible:
+		height += tight + _gear_stats.get_content_height()
 	if _price_label.visible:
 		height += tight + _price_label.custom_minimum_size.y
 	var target := maxf(BASE_HEIGHT, ceilf(height))
@@ -147,8 +206,10 @@ func _widest_word(text: String, font_size: int) -> float:
 ## Unseen codex entry: a dark silhouette of the sprite, name hidden.
 func set_unknown(data: MonsterData) -> void:
 	monster = null
+	gear = null
 	if not is_node_ready():
 		await ready
+	_show_gear_parts(false)
 	_rarity_label.text = ""
 	_icon.monster = data
 	_icon.silhouette = true
@@ -157,19 +218,23 @@ func set_unknown(data: MonsterData) -> void:
 	_show_traits(null)
 	_price_label.text = ""
 	_price_label.visible = false
+	remove_meta(RichTip.META)
 	tooltip_text = "Not seen yet"
 	disabled = true
 
 
 func clear() -> void:
 	monster = null
+	gear = null
 	if not is_node_ready():
 		await ready
+	_show_gear_parts(false)
 	_rarity_label.text = ""
 	_icon.monster = null
 	_name_label.text = ""
 	_show_traits(null)
 	_price_label.text = ""
+	remove_meta(RichTip.META)
 	tooltip_text = ""
 	disabled = true
 
@@ -230,3 +295,8 @@ func _show_traits(data: MonsterData) -> void:
 		_traits.add_child(pill)
 	if not MonsterInfo.is_leader_form(data):
 		_stars.text = MonsterInfo.form_stars_bb(data)
+
+
+## Inspect-style hover text (RichTip) instead of plain words.
+func _make_custom_tooltip(_for_text: String) -> Object:
+	return RichTip.build(self)

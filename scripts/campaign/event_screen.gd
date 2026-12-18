@@ -90,7 +90,7 @@ func _evolution() -> void:
 		var button := _add_option("Evolve %s -> %s" % [unit.data.display_name, unit.data.next_form.display_name], func() -> void:
 			RunState.evolve_single(unit)
 			RunState.complete_node())
-		button.tooltip_text = "Evolved:\n" + MonsterInfo.describe(unit.data.next_form)
+		RichTip.set_tip(button, "[b]Evolved:[/b]\n" + MonsterInfo.describe_bb(unit.data.next_form))
 	if not any:
 		_description.text += "\nYou have no monster that can evolve."
 	_add_option("Leave", RunState.complete_node)
@@ -129,13 +129,9 @@ func _special_shop() -> void:
 func _offer_gear_pick(text: String, choices: Array[GearData]) -> void:
 	_clear_options()
 	_description.text = text
-	for piece in choices:
-		var button := _add_option("%s - %s" % [piece.display_name, MonsterInfo.stats_text(piece)], func() -> void:
-			_clear_options()
-			await GearIntake.receive(piece, _choice_dialog)
-			RunState.complete_node())
-		GearIcon.apply(button, piece, 2)
-		button.tooltip_text = MonsterInfo.describe_gear(piece)
+	var piece := await RewardDialog.pick_gear(self, text, choices)
+	await GearIntake.receive(piece, _choice_dialog)
+	RunState.complete_node()
 
 
 func _clear_options() -> void:
@@ -381,7 +377,7 @@ func _picker_entry(entry: Variant, team: bool) -> Button:
 	if team:
 		var unit: MonsterInstance = entry
 		button.custom_minimum_size = Vector2(72, 72)
-		button.tooltip_text = MonsterInfo.describe(unit.data, unit)
+		RichTip.set_tip(button, MonsterInfo.describe_bb(unit.data, unit))
 		var icon := MonsterIcon.new()
 		icon.monster = unit.data
 		icon.mutated = unit.is_mutated()
@@ -407,7 +403,7 @@ func _picker_entry(entry: Variant, team: bool) -> Button:
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD
 		button.add_theme_font_size_override(&"font_size", 11)
 		button.add_theme_color_override(&"font_color", GearPanel.TIER_COLORS[piece.tier - 1])
-		button.tooltip_text = MonsterInfo.describe_gear(piece)
+		RichTip.set_tip(button, MonsterInfo.describe_gear_bb(piece))
 	return button
 
 

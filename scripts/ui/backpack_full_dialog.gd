@@ -49,7 +49,7 @@ func _build(piece: GearData, can_equip: bool) -> void:
 	new_card.theme_type_variation = &"CardPanel"
 	new_card.custom_minimum_size = NEW_PIECE_SIZE
 	new_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	new_card.tooltip_text = MonsterInfo.describe_gear(piece)
+	RichTip.set_tip(new_card, MonsterInfo.describe_gear_bb(piece))
 	var new_box := VBoxContainer.new()
 	new_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	new_card.add_child(new_box)
@@ -85,7 +85,7 @@ func _build(piece: GearData, can_equip: bool) -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = PIECE_SIZE
 		button.theme_type_variation = &"SlotButton"
-		button.tooltip_text = MonsterInfo.describe_gear(owned)
+		RichTip.set_tip(button, MonsterInfo.describe_gear_bb(owned))
 		button.add_theme_font_size_override(&"font_size", 12)
 		button.add_theme_color_override(&"font_color", GearPanel.TIER_COLORS[owned.tier - 1])
 		button.pressed.connect(func() -> void:

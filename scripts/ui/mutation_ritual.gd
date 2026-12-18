@@ -188,7 +188,7 @@ func _side_card(monster: MonsterData) -> PanelContainer:
 	box.add_child(icon)
 	box.add_child(_label(monster.display_name, 14, &"", true))
 	box.add_child(_label("sacrificed", 12, &"MutedLabel", true))
-	card.tooltip_text = MonsterInfo.describe(monster)
+	RichTip.set_tip(card, MonsterInfo.describe_bb(monster))
 	return card
 
 
@@ -222,7 +222,7 @@ func _offer_card(monster: MonsterData, index: int, group: ButtonGroup) -> Button
 	card.button_pressed = index == _selected
 	card.focus_mode = Control.FOCUS_NONE
 	card.custom_minimum_size = CARD_SIZE
-	card.tooltip_text = MonsterInfo.describe(monster)
+	RichTip.set_tip(card, MonsterInfo.describe_bb(monster))
 	card.pivot_offset = CARD_SIZE / 2.0
 	card.pressed.connect(func() -> void:
 		_selected = index

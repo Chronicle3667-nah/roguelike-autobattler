@@ -23,6 +23,7 @@ const FILLS := {
 	&"ranged": Color("#2f6ea8"),
 	&"ultimate": Color("#b5841e"),
 	&"team": Color("#6b4fa0"),
+	&"mutation": Color("#7d3fc4"),
 }
 
 static var _glyphs: Dictionary = {}

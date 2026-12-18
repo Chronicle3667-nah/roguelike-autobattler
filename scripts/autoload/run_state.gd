@@ -176,6 +176,11 @@ func gear_sell_price(piece: GearData) -> int:
 	return GameData.balance.shop_gear_prices[piece.tier - 1] / 2
 
 
+func sell_item(index: int) -> void:
+	items.remove_at(index)
+	add_gold(GameData.balance.item_sell_price)
+
+
 func sell_gear(index: int) -> void:
 	var piece := gear_inventory[index]
 	gear_inventory.remove_at(index)
@@ -347,20 +352,7 @@ func combine_gear(indices: Array[int], choice := -1) -> GearData:
 	var pieces: Array[GearData] = []
 	for i in indices:
 		pieces.append(gear_inventory[i])
-	var result := GameData.find_recipe(pieces)
-	if result and result.has_effect(GearData.Effect.SECOND_CLASS):
-		result = GameData.class_emblem(choice) if choice >= 0 else null
-	elif result == null and GameData.is_element_emblem_recipe(pieces) and choice >= 0:
-		# Combined gear adds up its components' stats, and an Element Emblem
-		# can be made from any component, so this copy carries the 3 used.
-		result = GameData.element_emblem(choice).duplicate(true)
-		# Remember the components so a Salvage camp can break it back down.
-		result.recipe.assign(pieces)
-		for part in pieces:
-			for s in part.stat_percent:
-				result.stat_percent[s] = result.stat_percent.get(s, 0.0) + part.stat_percent[s]
-			for s in part.stat_flat:
-				result.stat_flat[s] = result.stat_flat.get(s, 0.0) + part.stat_flat[s]
+	var result := craft(pieces, choice)
 	if result == null:
 		return null
 	var sorted := indices.duplicate()
@@ -369,6 +361,71 @@ func combine_gear(indices: Array[int], choice := -1) -> GearData:
 	for i in sorted:
 		gear_inventory.remove_at(i)
 	gear_inventory.append(result)
+	return result
+
+
+## The tier 1 components a piece is made of (a component is its own part).
+static func gear_parts(piece: GearData) -> Array[GearData]:
+	var parts: Array[GearData] = []
+	if piece.tier == 1:
+		parts.append(piece)
+	else:
+		parts.assign(piece.recipe)
+	return parts
+
+
+## GDD drag-to-combine: what dropping `source` onto `target` makes, or null
+## when no recipe matches. Component + component makes the tier 2 piece;
+## component + tier 2 makes the tier 3 piece whose 3 components match.
+## Without `choice` an emblem result is its template (the element or class
+## is picked on combine).
+static func combine_result(source: GearData, target: GearData, choice := -1) -> GearData:
+	var parts := gear_parts(source) + gear_parts(target)
+	if parts.size() > 3:
+		return null
+	return craft(parts, choice)
+
+
+## The gear the components `parts` craft into, or null. Emblems: see
+## combine_result.
+static func craft(parts: Array[GearData], choice := -1) -> GearData:
+	var result := GameData.find_recipe(parts)
+	if result and result.has_effect(GearData.Effect.SECOND_CLASS):
+		return GameData.class_emblem(choice) if choice >= 0 else result
+	if result == null and GameData.is_element_emblem_recipe(parts):
+		if choice < 0:
+			return GameData.element_emblem(GameEnums.Element.values()[0])
+		# Combined gear adds up its components' stats, and an Element Emblem
+		# can be made from any component, so this copy carries the 3 used.
+		result = GameData.element_emblem(choice).duplicate(true)
+		# Remember the components so a Salvage camp can break it back down.
+		result.recipe.assign(parts)
+		for part in parts:
+			for s in part.stat_percent:
+				result.stat_percent[s] = result.stat_percent.get(s, 0.0) + part.stat_percent[s]
+			for s in part.stat_flat:
+				result.stat_flat[s] = result.stat_flat.get(s, 0.0) + part.stat_flat[s]
+	return result
+
+
+## Combines the piece at `source_index` onto the one at `target_index`. A
+## null unit means the backpack, otherwise that monster's gear. The result
+## takes the target's place (it stays equipped on a monster) and the source
+## piece is used up. Returns the result, or null when no recipe matches.
+func combine_pieces(source_unit: MonsterInstance, source_index: int, target_unit: MonsterInstance, target_index: int, choice := -1) -> GearData:
+	var source_list: Array[GearData] = source_unit.gear if source_unit else gear_inventory
+	var target_list: Array[GearData] = target_unit.gear if target_unit else gear_inventory
+	if is_same(source_list, target_list) and source_index == target_index:
+		return null
+	if source_index < 0 or source_index >= source_list.size() or target_index < 0 or target_index >= target_list.size():
+		return null
+	var result := combine_result(source_list[source_index], target_list[target_index], choice)
+	if result == null:
+		return null
+	target_list[target_index] = result
+	source_list.remove_at(source_index)
+	if source_unit or target_unit:
+		roster.changed.emit()
 	return result
 
 

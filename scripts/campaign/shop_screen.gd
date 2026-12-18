@@ -12,11 +12,16 @@ extends Control
 const MONSTER_CARD_SCENE := preload("res://scenes/ui/monster_card.tscn")
 const MONSTER_OFFERS := 5
 const GEAR_OFFERS := 3
+## Sometimes (balance.shop_item_chance) one gear offer slot holds a
+## mutation item instead: Twist Serum or Graft Stone, 50/50.
 ## Special shop: chance each gear offer is tier 3 instead of tier 2.
 const SPECIAL_TIER_3_CHANCE := 0.33
 
 var _monsters: Array[MonsterData] = []
 var _gear: Array[GearData] = []
+## The mutation item offered in gear slot `_item_slot` (-1: none this visit).
+var _item_offer: ItemData
+var _item_slot := -1
 ## Mutations made in this shop visit.
 var _mutations := 0
 var _sell_zone: SellZone
@@ -56,6 +61,11 @@ func _ready() -> void:
 		if RunState.special_shop:
 			pool = tier_3 if rng.randf() < SPECIAL_TIER_3_CHANCE else GameData.gear_of_tier(2)
 		_gear.append(pool[rng.randi() % pool.size()])
+	if rng.randf() < GameData.balance.shop_item_chance:
+		_item_slot = rng.randi() % GEAR_OFFERS
+		var kind := ItemData.Kind.TWIST_SERUM if rng.randf() < 0.5 else ItemData.Kind.GRAFT_STONE
+		_item_offer = GameData.item_of_kind(kind)
+		_gear[_item_slot] = null
 	_training.validate = _training_problem
 	_training.describe = _training_info
 	_training.confirmed.connect(_on_train)
@@ -76,6 +86,7 @@ func _ready() -> void:
 	_team_board.draggable = true
 	_team_board.accept_drop = _can_equip_offer
 	_team_board.on_drop = _buy_and_equip
+	_team_board.unit_pressed.connect(_ask_unequip)
 	_leave_button.pressed.connect(_on_leave)
 	_build_sell()
 	_refresh()
@@ -107,7 +118,7 @@ func _refresh() -> void:
 	for child in _gear_row.get_children():
 		child.queue_free()
 	for i in _gear.size():
-		_gear_row.add_child(_gear_button(i))
+		_gear_row.add_child(_item_button() if i == _item_slot else _gear_button(i))
 	_team_board.show_roster(RunState.roster)
 	_backpack_label.text = "BACKPACK %d / %d" % [RunState.gear_inventory.size(), GameData.balance.backpack_size]
 	_fill_backpack_row()
@@ -127,9 +138,8 @@ func _gear_button(index: int) -> Button:
 		button.disabled = true
 		return button
 	var price := _price(_gear_price(piece))
-	GoldText.apply(button, "%s\n%d{g}" % [piece.display_name, price])
-	GearIcon.apply(button, piece, 2)
-	button.tooltip_text = MonsterInfo.describe_gear(piece)
+	_card_content(button, GearIcon.texture(piece, 2), piece.display_name, price)
+	RichTip.set_tip(button, MonsterInfo.describe_gear_bb(piece))
 	button.disabled = RunState.gold < price
 	button.pressed.connect(_buy_gear.bind(index))
 	# Drag onto a team monster to buy and equip in one go.
@@ -138,6 +148,69 @@ func _gear_button(index: int) -> Button:
 			return null
 		button.set_drag_preview(GearIcon.drag_preview(piece))
 		return {"type": "shop_gear", "index": index}, Callable(), Callable())
+	return button
+
+
+## The mutation item offer: bought into the backpack (items don't count
+## towards its 8 gear slots).
+## Shop gear/item button content: sprite, the name on its own (wrapping)
+## line, and the price on a separate bottom row, so they never overlap.
+## Returns the name label.
+func _card_content(button: Button, sprite: Texture2D, title: String, price: int) -> Label:
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 6
+	box.offset_right = -6
+	box.offset_top = 4
+	box.offset_bottom = -4
+	box.add_theme_constant_override(&"separation", 0)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(box)
+	if sprite:
+		var icon := TextureRect.new()
+		icon.texture = sprite
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(icon)
+	var name_label := Label.new()
+	name_label.text = title
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(name_label)
+	var price_label := Label.new()
+	price_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	price_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(price_label)
+	GoldText.apply(price_label, "%d{g}" % price)
+	# Grow the button to fit (bigger text sizes, long names).
+	box.minimum_size_changed.connect(func() -> void:
+		if is_instance_valid(button):
+			button.custom_minimum_size.y = maxf(70.0, box.get_combined_minimum_size().y + 8.0))
+	return name_label
+
+
+func _item_button() -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(128, 70)
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.focus_mode = Control.FOCUS_NONE
+	if _item_offer == null:
+		button.text = "Sold"
+		button.disabled = true
+		return button
+	var item := _item_offer
+	var price := _price(GameData.balance.shop_item_price)
+	_card_content(button, null, item.display_name, price).modulate = MutationMark.COLOR
+	RichTip.set_tip(button, "[b]%s[/b]\n%s" % [item.display_name, Readable.format(item.description)])
+	button.disabled = RunState.gold < price
+	button.pressed.connect(func() -> void:
+		if RunState.spend_gold(price):
+			RunState.items.append(item)
+			_item_offer = null
+			_refresh())
 	return button
 
 
@@ -163,11 +236,19 @@ func _buy_gear(index: int) -> void:
 
 
 func _can_equip_offer(data: Variant, unit: MonsterInstance) -> bool:
-	return data is Dictionary and data.get("type") == "shop_gear" and _gear[data.index] != null \
+	if not data is Dictionary:
+		return false
+	if data.get("type") == "backpack_gear":
+		var piece := _gear_at(null, data.index)
+		return piece != null and (unit.gear.size() < GameData.balance.gear_slots or _combine_slot(piece, unit) >= 0)
+	return data.get("type") == "shop_gear" and _gear[data.index] != null \
 		and unit.gear.size() < GameData.balance.gear_slots
 
 
 func _buy_and_equip(data: Variant, unit: MonsterInstance) -> void:
+	if data.get("type") == "backpack_gear":
+		await _equip_from_backpack(data.index, unit)
+		return
 	var piece := _gear[data.index]
 	if RunState.spend_gold(_price(_gear_price(piece))):
 		unit.gear.append(piece)
@@ -175,6 +256,80 @@ func _buy_and_equip(data: Variant, unit: MonsterInstance) -> void:
 		_gear[data.index] = null
 		_message.text = "%s equipped on %s." % [piece.display_name, unit.data.display_name]
 		_refresh()
+
+
+# --- Backpack gear in the shop: equip, combine, unequip (as in battle prep) ---
+
+func _gear_at(unit: MonsterInstance, index: int) -> GearData:
+	var list: Array[GearData] = unit.gear if unit else RunState.gear_inventory
+	return list[index] if index >= 0 and index < list.size() else null
+
+
+## Index of a piece `unit` holds that `piece` combines with, or -1.
+func _combine_slot(piece: GearData, unit: MonsterInstance) -> int:
+	for i in unit.gear.size():
+		if RunState.combine_result(piece, unit.gear[i]):
+			return i
+	return -1
+
+
+## Backpack piece dropped on a team monster: combines with a piece it holds
+## (TFT style) or is equipped.
+func _equip_from_backpack(index: int, unit: MonsterInstance) -> void:
+	var piece := _gear_at(null, index)
+	if piece == null:
+		return
+	var slot := _combine_slot(piece, unit)
+	if slot >= 0:
+		await _combine(null, index, unit, slot)
+		return
+	if RunState.equip_gear(piece, unit):
+		_message.text = "%s equipped on %s." % [piece.display_name, unit.data.display_name]
+	_refresh()
+
+
+## Combines two pieces (null unit = the backpack); asks for the emblem's
+## class / element when needed.
+func _combine(source_unit: MonsterInstance, source_index: int, target_unit: MonsterInstance, target_index: int) -> bool:
+	var source := _gear_at(source_unit, source_index)
+	var target := _gear_at(target_unit, target_index)
+	if source == null or target == null or (source_unit == target_unit and source_index == target_index):
+		return false
+	var result := RunState.combine_result(source, target)
+	if result == null:
+		_message.text = "No recipe for %s + %s." % [source.display_name, target.display_name]
+		return false
+	var choice := -1
+	if result.has_effect(GearData.Effect.SECOND_CLASS) or result.recipe_any_three_same:
+		var keys: Array = GameEnums.MonsterClass.keys() if result.has_effect(GearData.Effect.SECOND_CLASS) else GameEnums.Element.keys()
+		var names := PackedStringArray()
+		for key in keys:
+			names.append(String(key).capitalize())
+		choice = await _choice_dialog.ask("Class Emblem" if result.has_effect(GearData.Effect.SECOND_CLASS) else "Element Emblem", "Choose what this emblem grants.", names)
+	var made := RunState.combine_pieces(source_unit, source_index, target_unit, target_index, choice)
+	if made:
+		_message.text = "Crafted %s." % made.display_name
+	_refresh()
+	return made != null
+
+
+## Clicking a team monster that holds gear: pick a piece to put back in the
+## backpack.
+func _ask_unequip(unit: MonsterInstance) -> void:
+	if unit == null or unit.gear.is_empty():
+		return
+	var options := PackedStringArray()
+	for piece in unit.gear:
+		options.append(piece.display_name)
+	options.append("Cancel")
+	var answer := await _choice_dialog.ask("Unequip gear", "Take a piece off %s? It goes back to your backpack." % unit.data.display_name, options)
+	if answer < 0 or answer >= unit.gear.size():
+		return
+	if not GearIntake.has_room():
+		_message.text = "The backpack is full."
+		return
+	RunState.unequip_gear(unit.gear[answer], unit)
+	_refresh()
 
 
 ## GDD: shop gear prices by tier.
@@ -240,16 +395,25 @@ func _evolve_problem(unit: MonsterInstance) -> String:
 
 func _evolve_info(units: Array[MonsterInstance]) -> Dictionary:
 	var unit := units[0]
+	# 3 copies on the team: the usual free evolution (combines the copies).
+	var copies := RunState.roster.can_evolve(unit)
 	return {
 		"columns": MonsterInfo.compare_bbcode(unit.data, unit.data.next_form),
 		"monsters": [unit.data, unit.data.next_form],
-		"price": _price(unit.data.summon_price * GameData.balance.shop_evolve_price_multiplier),
+		"price": 0 if copies else _price(unit.data.summon_price * GameData.balance.shop_evolve_price_multiplier),
+		"summary": "3 copies on your team: combines them for free." if copies else "",
 	}
 
 
 func _on_evolve(units: Array[MonsterInstance], price: int) -> void:
 	var unit := units[0]
-	if RunState.spend_gold(price):
+	if RunState.roster.can_evolve(unit):
+		var name := unit.data.display_name
+		_evolve.clear()
+		RunState.evolve(unit)
+		_message.text = "%s evolved (3 copies combined)!" % name
+		_refresh()
+	elif RunState.spend_gold(price):
 		RunState.evolve_single(unit)
 		_message.text = "%s evolved!" % unit.data.display_name
 		_evolve.clear()
@@ -323,13 +487,22 @@ func _fill_backpack_row() -> void:
 		slot.focus_mode = Control.FOCUS_NONE
 		GearIcon.apply(slot, piece, 2)
 		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		slot.tooltip_text = MonsterInfo.describe_gear(piece)
+		RichTip.set_tip(slot, MonsterInfo.describe_gear_bb(piece))
 		slot.set_drag_forwarding(func(_at: Vector2) -> Variant:
 			slot.set_drag_preview(GearIcon.drag_preview(piece))
-			return {"type": "backpack_gear", "index": i}, Callable(), Callable())
+			return {"type": "backpack_gear", "index": i},
+			# Another backpack piece dropped here combines with this one.
+			func(_at: Vector2, data: Variant) -> bool:
+				return data is Dictionary and data.get("type") == "backpack_gear" and data.index != i \
+					and RunState.combine_result(_gear_at(null, data.index), piece) != null,
+			func(_at: Vector2, data: Variant) -> void:
+				_combine(null, data.index, null, i))
 		_backpack_row.add_child(slot)
-	for item in RunState.items:
+	for item_index in RunState.items.size():
+		var item := RunState.items[item_index]
 		var slot := Button.new()
+		if _sell_zone.has_item(item_index):
+			slot.modulate = Color(1, 1, 1, 0.3)
 		slot.theme_type_variation = &"SlotButton"
 		slot.custom_minimum_size = GearPanel.SLOT_SIZE
 		slot.focus_mode = Control.FOCUS_NONE
@@ -337,23 +510,29 @@ func _fill_backpack_row() -> void:
 		slot.clip_text = true
 		slot.add_theme_font_size_override(&"font_size", 10)
 		slot.add_theme_color_override(&"font_color", MutationMark.COLOR)
-		slot.tooltip_text = "%s: %s" % [item.display_name, item.description]
+		RichTip.set_tip(slot, "[b]%s[/b]\n%s" % [item.display_name, Readable.format(item.description)])
 		slot.set_drag_forwarding(func(_at: Vector2) -> Variant:
-			return {"type": "backpack_item", "item": item}, Callable(), Callable())
+			return {"type": "backpack_item", "item": item, "index": item_index}, Callable(), Callable())
 		_backpack_row.add_child(slot)
 
 
 ## Sells everything in the basket: monsters at their full form price (their
-## gear back to the backpack), gear at half its shop price.
+## gear back to the backpack), gear at half its shop price, mutation items at
+## balance.item_sell_price.
 func _sell_all() -> void:
 	var gold := _sell_zone.total_gold()
-	var count := _sell_zone.units.size() + _sell_zone.gear_indices.size()
+	var count := _sell_zone.units.size() + _sell_zone.gear_indices.size() + _sell_zone.item_indices.size()
 	# Gear first, highest index first, so the other indices stay valid.
 	var indices := _sell_zone.gear_indices.duplicate()
 	indices.sort()
 	indices.reverse()
 	for index in indices:
 		RunState.sell_gear(index)
+	var item_indices := _sell_zone.item_indices.duplicate()
+	item_indices.sort()
+	item_indices.reverse()
+	for index in item_indices:
+		RunState.sell_item(index)
 	for unit in _sell_zone.units:
 		for station: ShopStation in [_training, _evolve, _mutate]:
 			if station.has_unit(unit):

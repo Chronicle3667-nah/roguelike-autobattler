@@ -27,6 +27,13 @@ extends Resource
 @export var shop_evolve_price_multiplier: int = 2
 ## GDD: shop gear prices by tier (index 0 = tier 1).
 @export var shop_gear_prices: PackedInt32Array = PackedInt32Array([3, 7, 12])
+## GDD: chance a shop offers a mutation item (Twist Serum or Graft Stone,
+## 50/50) in one of its gear offer slots.
+@export var shop_item_chance: float = 0.1
+## GDD: shop price of a mutation item.
+@export var shop_item_price: int = 6
+## GDD: Gold a mutation item sells for.
+@export var item_sell_price: int = 3
 ## GDD: Special shop discount.
 @export var special_shop_discount: float = 0.25
 

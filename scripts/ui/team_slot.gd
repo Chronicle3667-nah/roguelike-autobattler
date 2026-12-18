@@ -19,7 +19,7 @@ func setup(slot_unit: MonsterInstance, owner_board: TeamBoard, color: Color) -> 
 	custom_minimum_size = Vector2.ONE * owner_board.slot_size
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if unit and board.show_tooltips:
-		tooltip_text = MonsterInfo.describe(unit.data, unit)
+		RichTip.set_tip(self, MonsterInfo.describe_bb(unit.data, unit))
 	modulate.a = 0.35 if unit and board.dimmed.is_valid() and board.dimmed.call(unit) else 1.0
 	if unit:
 		_icon = MonsterIcon.new()
@@ -79,3 +79,8 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	board.on_drop.call(data, unit)
+
+
+## Inspect-style hover text (RichTip) instead of plain words.
+func _make_custom_tooltip(_for_text: String) -> Object:
+	return RichTip.build(self)

@@ -18,6 +18,7 @@ var _fired := false
 var _hover_target: Control
 var _panel: PanelContainer
 var _label: Label
+var _rich: Control
 
 
 func _ready() -> void:
@@ -105,7 +106,7 @@ func _long_press(pos: Vector2) -> void:
 		_hover_target = target
 		target.mouse_entered.emit()
 	if target.tooltip_text != "":
-		_show_tooltip(target.tooltip_text, pos)
+		_show_tooltip(target.tooltip_text, pos, target)
 
 
 func _dismiss() -> void:
@@ -136,7 +137,15 @@ func _find_target(pos: Vector2) -> Control:
 	return best
 
 
-func _show_tooltip(text: String, pos: Vector2) -> void:
+func _show_tooltip(text: String, pos: Vector2, target: Control = null) -> void:
+	# Inspect-style rich text (RichTip) where the control has it.
+	if is_instance_valid(_rich):
+		_rich.queue_free()
+	_rich = RichTip.build(target) if target else null
+	_label.visible = _rich == null
+	if _rich:
+		_rich.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_panel.add_child(_rich)
 	_label.text = text
 	_label.custom_minimum_size.x = 0
 	_panel.reset_size()

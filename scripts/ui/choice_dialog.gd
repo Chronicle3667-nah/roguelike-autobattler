@@ -31,7 +31,8 @@ func _ready() -> void:
 ## `highlight` = index of the option drawn as the green confirm button (-1: none).
 ## `column_monsters` (optional): one monster per column, drawn big above
 ## it, with a ➜ between the first two (Evolve / Training compares).
-func ask(title: String, body: String, options: PackedStringArray, columns: PackedStringArray = PackedStringArray(), highlight := -1, column_monsters: Array = []) -> int:
+## `option_icons` (optional): a texture per button (e.g. the branch symbols).
+func ask(title: String, body: String, options: PackedStringArray, columns: PackedStringArray = PackedStringArray(), highlight := -1, column_monsters: Array = [], option_icons: Array = [], compare := true) -> int:
 	for node in _column_icons:
 		# Put a wrapped label back into its card before dropping the wrapper.
 		if node is VBoxContainer:
@@ -58,13 +59,17 @@ func ask(title: String, body: String, options: PackedStringArray, columns: Packe
 			_columns.add_child(card)
 			_extra_columns.append(card)
 		if column_monsters.size() >= 2:
-			_add_column_sprites(column_monsters)
+			_add_column_sprites(column_monsters, compare)
 	for child in _buttons.get_children():
 		child.queue_free()
 	for i in options.size():
 		var button := Button.new()
 		button.text = options[i]
 		button.custom_minimum_size = Vector2(120, 38)
+		if i < option_icons.size() and option_icons[i] is Texture2D:
+			button.icon = option_icons[i]
+			button.expand_icon = false
+			button.add_theme_constant_override(&"icon_max_width", 24)
 		if i == highlight:
 			button.theme_type_variation = &"GreenButton"
 		button.pressed.connect(_on_pressed.bind(i))
@@ -73,7 +78,9 @@ func ask(title: String, body: String, options: PackedStringArray, columns: Packe
 	return await chosen
 
 
-func _add_column_sprites(monsters: Array) -> void:
+## `compare` false (a choice between options, e.g. leader branches): no ➜
+## between the columns and a smaller sprite, centered.
+func _add_column_sprites(monsters: Array, compare := true) -> void:
 	var labels: Array[RichTextLabel] = [_left, _right]
 	for i in range(2, _columns.get_child_count()):
 		var extra := _columns.get_child(i)
@@ -86,10 +93,10 @@ func _add_column_sprites(monsters: Array) -> void:
 		var box := VBoxContainer.new()
 		card.remove_child(label)
 		card.add_child(box)
-		box.add_child(MonsterIcon.big(monsters[i], SPRITE_SCALE))
+		box.add_child(MonsterIcon.big(monsters[i], SPRITE_SCALE if compare else 2))
 		box.add_child(label)
 		_column_icons.append(box)
-	if monsters.size() == 2:
+	if compare and monsters.size() == 2:
 		var arrow := Label.new()
 		arrow.text = "➜"
 		arrow.add_theme_font_size_override(&"font_size", 28)

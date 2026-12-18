@@ -26,6 +26,10 @@ var _reward_options: Array = []  # MonsterData or GearData
 var _pending_drops: Array[GearData] = []
 ## Begin battle was pressed and is waiting on a prompt (no double start).
 var _starting := false
+## Backpack index of the gear piece being dragged (-1: none, or an item).
+var _drag_index := -1
+## Gold / red outline and result tip while dragging gear over gear.
+var _combine_preview: CombinePreview
 
 @onready var camera: Camera2D = %Camera
 @onready var board: BoardView = %Board
@@ -70,12 +74,21 @@ func _ready() -> void:
 	hud.gate_bar.offer_unhovered.connect(_on_offer_unhovered)
 	hud.gate_bar.leader_hovered.connect(_on_leader_hovered)
 	hud.gate_bar.ultimate_pressed.connect(_try_ultimate)
-	hud.gear_panel.gear_drag_started.connect(board.begin_gear_drag)
-	hud.gear_panel.item_drag_started.connect(board.begin_gear_drag)
+	hud.gear_panel.gear_drag_started.connect(func(piece: GearData, index: int) -> void:
+		_drag_index = index
+		board.begin_gear_drag(piece))
+	hud.gear_panel.item_drag_started.connect(func(item: ItemData) -> void:
+		_drag_index = -1
+		board.begin_gear_drag(item))
 	hud.gear_panel.item_hovered.connect(func(item: ItemData) -> void: hud.inspect_panel.show_item(item))
-	hud.gear_panel.combine_requested.connect(_on_combine_requested)
+	hud.gear_panel.combine_requested.connect(_on_backpack_combine)
+	hud.inspect_panel.gear_combine_requested.connect(_combine)
+	board.gear_drag_moved.connect(func(_gear: Resource) -> void: _update_combine_hover())
+	_combine_preview = CombinePreview.new()
+	hud.add_child(_combine_preview)
 	hud.gear_panel.gear_hovered.connect(_on_gear_hovered)
 	hud.gear_panel.unequip_requested.connect(_on_unequip_requested)
+	hud.gear_panel.discard_requested.connect(_discard_gear)
 	hud.synergy_tracker.synergy_hovered.connect(hud.inspect_panel.show_synergy)
 	hud.reward_dialog.reroll_requested.connect(_on_reward_reroll)
 	board.rebuild()
@@ -84,6 +97,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if phase == Phase.PREPARATION:
+		# Equipped gear dragged from the inspect panel (Godot drag-and-drop).
+		_update_combine_hover()
 	if phase != Phase.BATTLE:
 		return
 	_update_ultimate_bar()
@@ -213,36 +229,155 @@ func _on_sell_requested(unit: MonsterInstance) -> void:
 
 
 func _on_gear_dropped(gear: Resource, unit: MonsterInstance) -> void:
+	var index := _drag_index
+	_drag_index = -1
+	_combine_preview.hide_preview()
 	if gear is ItemData:
-		await _use_item(gear, unit)
-		_refresh_ui()
+		if unit:
+			await _use_item(gear, unit)
+			_refresh_ui()
+		return
+	if hud.gear_panel.discard_at(get_viewport().get_mouse_position()):
+		await _discard_gear(null, gear)
+		return
+	# GDD drag-to-combine: onto a backpack piece, an equipped piece in the
+	# inspect panel, or a monster holding a piece it combines with.
+	var target := _combine_target(get_viewport().get_mouse_position(), null, index)
+	if not target.is_empty():
+		if await _combine(null, index, target.unit, target.index) or not target.token:
+			# Combined, or no recipe on a gear slot: the piece goes back.
+			return
+	if unit == null:
 		return
 	if not RunState.equip_gear(gear, unit):
 		hud.flash_message("No free gear slot")
 	_refresh_ui()
 
 
-func _on_combine_requested(indices: Array[int]) -> void:
-	var pieces: Array[GearData] = []
-	for i in indices:
-		pieces.append(RunState.gear_inventory[i])
-	var recipe := GameData.find_recipe(pieces)
+## Backpack discard zone: throws a piece away for no Gold, after a confirm.
+## `unit` null = a backpack piece; otherwise a piece equipped on it.
+func _discard_gear(unit: MonsterInstance, piece: GearData) -> void:
+	if phase != Phase.PREPARATION or piece == null:
+		return
+	var answer := await hud.choice_dialog.ask("Discard %s?" % piece.display_name, "It's gone for good and gives no Gold. Sell gear in a shop to get Gold.", PackedStringArray(["Discard", "Cancel"]))
+	if answer != 0:
+		return
+	if unit:
+		unit.gear.erase(piece)
+	else:
+		RunState.gear_inventory.erase(piece)
+	RunState.roster.changed.emit()
+	_refresh_ui()
+
+
+## Equipped gear dropped on a backpack piece: combines with it, or (no
+## recipe) is unequipped as usual.
+func _on_backpack_combine(source_unit: MonsterInstance, source_index: int, target_index: int) -> void:
+	if await _combine(source_unit, source_index, null, target_index):
+		return
+	if source_index < source_unit.gear.size():
+		_on_unequip_requested(source_unit, source_unit.gear[source_index])
+
+
+## A null unit is the backpack.
+func _gear_piece(unit: MonsterInstance, index: int) -> GearData:
+	var list: Array[GearData] = unit.gear if unit else RunState.gear_inventory
+	return list[index] if index >= 0 and index < list.size() else null
+
+
+## The gear the pointer is over for a combine: a backpack piece, an own
+## equipped piece in the inspect panel or, for a backpack drag, an own
+## monster holding a piece the dragged one combines with (TFT style).
+## Returns {unit, index, rect, token}, or {} when there is none.
+func _combine_target(screen_pos: Vector2, source_unit: MonsterInstance, source_index: int) -> Dictionary:
+	var slot := hud.gear_panel.slot_at(screen_pos)
+	if slot >= 0:
+		return {unit = null, index = slot, rect = hud.gear_panel.slot_rect(slot), token = false}
+	var chip := hud.inspect_panel.gear_chip_at(screen_pos)
+	if chip:
+		return {unit = chip.unit, index = chip.index, rect = chip.get_global_rect(), token = false}
+	var source := _gear_piece(source_unit, source_index)
+	if source_unit == null and source:
+		var unit := board.unit_at(board.get_global_mouse_position())
+		if unit:
+			for i in unit.gear.size():
+				if RunState.combine_result(source, unit.gear[i]):
+					return {unit = unit, index = i, rect = board.token_screen_rect(unit), token = true}
+	return {}
+
+
+## Outline and result tip for the piece being dragged (backpack drag or an
+## equipped piece dragged from the inspect panel).
+func _update_combine_hover() -> void:
+	var source_unit: MonsterInstance = null
+	var source_index := _drag_index
+	var viewport := get_viewport()
+	if source_index < 0 and viewport.gui_is_dragging():
+		var data: Variant = viewport.gui_get_drag_data()
+		if data is Dictionary and data.get("type") == "equipped_gear":
+			source_unit = data.unit
+			source_index = data.index
+	var source := _gear_piece(source_unit, source_index)
+	var target := {} if source == null else _combine_target(viewport.get_mouse_position(), source_unit, source_index)
+	if target.is_empty() or (target.unit == source_unit and target.index == source_index):
+		_combine_preview.hide_preview()
+		return
+	var result := RunState.combine_result(source, _gear_piece(target.unit, target.index))
+	if result:
+		_combine_preview.show_result(target.rect, result, _emblem_note(result))
+	else:
+		_combine_preview.show_refused(target.rect)
+
+
+## Emblems are picked on combine; the tip names the choice.
+static func _emblem_note(result: GearData) -> String:
+	if result.recipe_any_three_same:
+		return "Element Emblem (choose the element)"
+	if result.has_effect(GearData.Effect.SECOND_CLASS):
+		return "Class Emblem (choose the class)"
+	return ""
+
+
+## GDD drag-to-combine: the source piece combines onto the target piece; the
+## result takes the target's place (equipped on a monster, or in the
+## backpack). Returns false when no recipe matches.
+func _combine(source_unit: MonsterInstance, source_index: int, target_unit: MonsterInstance, target_index: int) -> bool:
+	_combine_preview.hide_preview()
+	if phase != Phase.PREPARATION:
+		return false
+	var source := _gear_piece(source_unit, source_index)
+	var target := _gear_piece(target_unit, target_index)
+	if source == null or target == null or (source_unit == target_unit and source_index == target_index):
+		return false
+	var result := RunState.combine_result(source, target)
+	if result == null:
+		hud.flash_message("No recipe")
+		return false
 	var choice := -1
-	if recipe and recipe.has_effect(GearData.Effect.SECOND_CLASS):
+	if result.has_effect(GearData.Effect.SECOND_CLASS):
 		var names := PackedStringArray()
 		for key in GameEnums.MonsterClass.keys():
 			names.append(key.capitalize())
 		choice = await hud.choice_dialog.ask("Class Emblem", "Choose the class this emblem grants.", names)
-	elif recipe == null and GameData.is_element_emblem_recipe(pieces):
+	elif result.recipe_any_three_same:
 		var names := PackedStringArray()
 		for key in GameEnums.Element.keys():
 			names.append(key.capitalize())
 		choice = await hud.choice_dialog.ask("Element Emblem", "Choose the element this emblem grants.", names)
-	var result := RunState.combine_gear(indices, choice)
-	hud.flash_message("Crafted %s" % result.display_name if result else "No recipe for these pieces")
-	if result:
-		hud.gear_panel.clear_selection()
+	var made := RunState.combine_pieces(source_unit, source_index, target_unit, target_index, choice)
+	if made == null:
+		return false
+	hud.flash_message("Crafted %s" % made.display_name)
 	_refresh_ui()
+	# The target moved up one if the source sat before it in the same list.
+	var at := target_index - (1 if source_unit == target_unit and source_index < target_index else 0)
+	if target_unit:
+		_on_unit_hovered(target_unit)
+		board.flash_unit(target_unit)
+		hud.inspect_panel.flash_gear(target_unit, at)
+	else:
+		hud.gear_panel.flash_slot(at)
+	return true
 
 
 ## Inspect panel: hovering keeps the last thing shown (null is ignored).
@@ -281,30 +416,14 @@ func _on_unequip_requested(unit: MonsterInstance, piece: GearData) -> void:
 func _on_unit_clicked(unit: MonsterInstance) -> void:
 	if phase != Phase.PREPARATION:
 		return
-	# Actions on a monster: Evolve (with the comparison view), Train and
-	# Unequip gear. Mutation items are dragged from the backpack instead.
+	# Clicking a monster only inspects it; upgrades (Training, Evolve,
+	# Mutate) happen at Shop nodes only (Chronicle). Unequip gear stays.
 	var actions: Array[Callable] = []
 	var options := PackedStringArray()
 	var title := unit.data.display_name
 	var body := ""
 	var columns := PackedStringArray()
 	var column_monsters: Array = []
-	if RunState.roster.can_evolve(unit):
-		var next := unit.data.next_form
-		title = "Evolve %s?" % unit.data.display_name
-		body = "Combines 3 copies into 1 %s." % next.display_name
-		columns = MonsterInfo.compare_bbcode(unit.data, next)
-		column_monsters = [unit.data, next]
-		options.append("Evolve")
-		actions.append(_evolve_unit.bind(unit))
-	var cost := RunState.training_cost(unit)
-	if cost >= 0:
-		options.append("Train +%d%% (%d Gold)" % [roundi(GameData.balance.training_percent), cost])
-		actions.append(func() -> void:
-			if not RunState.train(unit):
-				hud.flash_message("Not enough Gold"))
-		if body == "":
-			body = "Training: +%d%% all stats for the run, up to %d times (trained %d)." % [roundi(GameData.balance.training_percent), GameData.balance.training_costs.size(), unit.training]
 	if not unit.gear.is_empty():
 		options.append("Unequip gear")
 		actions.append(_ask_unequip.bind(unit))
@@ -313,7 +432,7 @@ func _on_unit_clicked(unit: MonsterInstance) -> void:
 	if actions.is_empty():
 		return
 	options.append("Cancel")
-	var answer := await hud.choice_dialog.ask(title, body, options, columns, 0, column_monsters)
+	var answer := await hud.choice_dialog.ask(title, body.strip_edges(), options, columns, 0, column_monsters)
 	if answer >= 0 and answer < actions.size():
 		await actions[answer].call()
 		_refresh_ui()
@@ -423,17 +542,25 @@ func _check_leader_evolution() -> void:
 		return
 	var options: PackedStringArray
 	var columns: PackedStringArray
+	var icons: Array = []
+	var forms: Array[LeaderFormData] = []
 	var data := leader.data
 	if pending == 2:
 		options = PackedStringArray(["Melee branch", "Ranged branch"])
-		columns = PackedStringArray([_form_text(data.melee_form), _form_text(data.ranged_form)])
+		forms = [data.melee_form, data.ranged_form]
+		# Branch symbols: crossed swords for Melee, the bow for Ranged.
+		icons = [load("res://Sprites/UI/icons/branch_melee.png"), load(Readable.ICONS + "ranged.png")]
 	else:
 		var melee := leader.first_branch == LeaderState.FirstBranch.MELEE
 		options = PackedStringArray(["Attack version", "Support version"])
-		columns = PackedStringArray([
-			_form_text(data.melee_fighter_form if melee else data.ranged_fighter_form),
-			_form_text(data.melee_support_form if melee else data.ranged_support_form)])
-	var answer := await hud.choice_dialog.ask("%s can evolve!" % leader.current_form().monster.display_name, "Choose its evolution path.", options, columns)
+		forms = [data.melee_fighter_form if melee else data.ranged_fighter_form, data.melee_support_form if melee else data.ranged_support_form]
+		icons = [load(Readable.ICONS + "attack.png"), load(Readable.ICONS + "team_passive.png")]
+	# Each column shows the form's sprite above its text.
+	var sprites: Array = []
+	for form in forms:
+		columns.append(_form_text(form))
+		sprites.append(form.monster)
+	var answer := await hud.choice_dialog.ask("%s can evolve!" % leader.current_form().monster.display_name, "Choose its evolution path.", options, columns, -1, sprites, icons, false)
 	RunState.evolve_leader(answer + 1)
 	_refresh_ui()
 	# GDD leader milestone: each evolution gives a gear pick matched to the branch.
@@ -444,13 +571,15 @@ func _check_leader_evolution() -> void:
 	_check_leader_evolution()
 
 
+## A leader form in the inspect panel's style: stat icons, colored numbers,
+## keyword pills and attack-kind tags.
 func _form_text(form: LeaderFormData) -> String:
-	var text := MonsterInfo.describe(form.monster)
-	text += "\n\nTeam passive - %s: %s" % [form.team_bonus_name, Readable.plain(form.team_bonus_description)]
+	var text := MonsterInfo.describe_bb(form.monster)
+	text += "\n\n%s\n%s" % [Readable.pill_bb(&"team", "Team passive · " + form.team_bonus_name, Readable.ICONS + "team_passive.png"), Readable.format(form.team_bonus_description)]
 	if form.ultimate:
-		text += "\n★ Ultimate (Lv 10) - %s: %s" % [form.ultimate.display_name, Readable.plain(form.ultimate.description)]
+		text += "\n\n%s [color=#9aa1b9](Lv 10)[/color]\n%s" % [Readable.kind_tag(Readable.Kind.ULTIMATE, form.ultimate.display_name), Readable.format(form.ultimate.description)]
 	if form.is_support:
-		text += "\nCan cast its ultimate from the leader bench."
+		text += "\n[color=#9aa1b9]Can cast its ultimate from the leader bench.[/color]"
 	return text
 
 
@@ -586,13 +715,8 @@ func _wave_won() -> void:
 func _pick_gear(title: String, choices: Array[GearData]) -> void:
 	if choices.is_empty():
 		return
-	var names := PackedStringArray()
-	var lines := PackedStringArray()
-	for piece in choices:
-		names.append(piece.display_name)
-		lines.append("%s: %s %s" % [piece.display_name, MonsterInfo.stats_text(piece), Readable.plain(piece.description)])
-	var answer := await hud.choice_dialog.ask(title, "\n".join(lines), names)
-	await GearIntake.receive(choices[clampi(answer, 0, choices.size() - 1)], hud.choice_dialog)
+	var piece := await RewardDialog.pick_gear(hud, title, choices)
+	await GearIntake.receive(piece, hud.choice_dialog)
 	_refresh_ui()
 
 
