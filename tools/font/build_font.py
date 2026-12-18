@@ -126,6 +126,7 @@ def build(name, family, scale, path):
     ascent, descent = cap + scale, 3 * scale  # px
     upem = (ascent + descent) * PX
     order, cmap, glyphs, metrics = [".notdef", "space"], {32: "space"}, {}, {}
+    bitmaps = {" ": {"rows": [], "lp": 0, "advance": SPACE}}
     glyphs[".notdef"] = TTGlyphPen(None).glyph(); metrics[".notdef"] = (SPACE * scale * PX, 0)
     glyphs["space"] = TTGlyphPen(None).glyph(); metrics["space"] = (SPACE * scale * PX, 0)
     for ch, rows in G.items():
@@ -146,6 +147,8 @@ def build(name, family, scale, path):
         advance = w - lp + scale  # upright advance; italic tops lean into the gap
         if ITALIC:
             bmp, w, lp = slant(bmp, w, cap, lp, ITALIC_STEP * scale)
+        if scale == 1:
+            bitmaps[ch] = {"rows": ["".join("#" if c else "." for c in r) for r in bmp], "lp": lp, "advance": advance}
         glyphs[gname] = draw(bmp, w, cap, -lp)  # row 0 top edge sits at cap height
         metrics[gname] = (advance * PX, 0)
         order.append(gname); cmap[ord(ch)] = gname
@@ -160,6 +163,10 @@ def build(name, family, scale, path):
                 usWinDescent=descent * PX, sCapHeight=cap * PX, sxHeight=6 * scale * PX)
     fb.setupPost()
     fb.save(path)
+    if scale == 1:  # pixel bitmaps for UI pills drawn in-game (scripts/ui/pill_maker.gd)
+        import json
+        with open(os.path.join(OUT, "summoners_hand_glyphs.json"), "w", encoding="utf8") as f:
+            json.dump(bitmaps, f, ensure_ascii=False, separators=(",", ":"))
     print("saved", path, "use size", ascent + descent)
 
 

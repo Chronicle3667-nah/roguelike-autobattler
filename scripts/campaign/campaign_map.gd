@@ -52,7 +52,7 @@ func _ready() -> void:
 	_background.color = THEME_COLORS[map.theme]
 	_act_label.text = "Act %d / %d  ·  %s map" % [map.act + 1, GameData.balance.acts_per_run, GameEnums.element_name(map.theme)]
 	_lives_label.text = "♥ %d / %d" % [RunState.lives, RunState.max_lives]
-	_gold_label.text = "%d Gold" % RunState.gold
+	GoldText.apply(_gold_label, "%d{g}" % RunState.gold)
 	_leader_label.text = "%s · Lv %d" % [RunState.leader.current_form().monster.display_name, RunState.leader.level]
 	_canvas.build(map)
 	_build_legend()

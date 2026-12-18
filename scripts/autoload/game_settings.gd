@@ -10,10 +10,14 @@ var master_volume := 1.0
 var default_speed := 1.0
 ## GDD readability: "Show full text" brings back written stat names next to icons.
 var show_full_text := false
+## Display › Text size: index into TextScale.STEPS. Default Large on
+## touch screens (mobile), Normal on Windows.
+var text_size := -1
 ## Icons ("⚔ Attack") whose name has been shown once already.
 var seen_icons: PackedStringArray = []
 
 signal text_mode_changed
+signal text_size_changed
 
 
 func _ready() -> void:
@@ -23,13 +27,25 @@ func _ready() -> void:
 		default_speed = config.get_value("gameplay", "default_speed", default_speed)
 		show_full_text = config.get_value("gameplay", "show_full_text", show_full_text)
 		seen_icons = config.get_value("gameplay", "seen_icons", seen_icons)
+		text_size = config.get_value("display", "text_size", text_size)
+	if text_size < 0 or text_size >= TextScale.STEPS.size():
+		text_size = 1 if TouchSupport.is_touch() else 0
 	_apply()
+	TextScale.apply(TextScale.STEPS[text_size], get_tree())
 
 
 func set_master_volume(value: float) -> void:
 	master_volume = clampf(value, 0.0, 1.0)
 	_apply()
 	save()
+
+
+## Applies at once, no restart.
+func set_text_size(index: int) -> void:
+	text_size = clampi(index, 0, TextScale.STEPS.size() - 1)
+	TextScale.apply(TextScale.STEPS[text_size], get_tree())
+	save()
+	text_size_changed.emit()
 
 
 func set_default_speed(value: float) -> void:
@@ -58,6 +74,7 @@ func save() -> void:
 	config.set_value("gameplay", "default_speed", default_speed)
 	config.set_value("gameplay", "show_full_text", show_full_text)
 	config.set_value("gameplay", "seen_icons", seen_icons)
+	config.set_value("display", "text_size", text_size)
 	config.save(PATH)
 
 

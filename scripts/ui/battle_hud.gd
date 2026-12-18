@@ -11,6 +11,9 @@ extends Control
 signal ready_pressed
 signal view_enemy_pressed
 
+## Space between the side columns and the gate bar (6 px bar margin + 8).
+const COLUMN_GAP := 14.0
+
 @onready var gate_bar: GateBar = %GateBar
 @onready var gear_panel: GearPanel = %GearPanel
 @onready var synergy_tracker: SynergyTracker = %SynergyTracker
@@ -36,6 +39,10 @@ var _timer_text := ""
 
 
 func _ready() -> void:
+	# Side columns end just above the gate bar, which grows with bigger text.
+	gate_bar.resized.connect(func() -> void:
+		for column: Control in [$LeftColumn, $RightColumn]:
+			column.offset_bottom = -(gate_bar.size.y + COLUMN_GAP))
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ready_button.pressed.connect(ready_pressed.emit)
 	_view_enemy_button.pressed.connect(view_enemy_pressed.emit)

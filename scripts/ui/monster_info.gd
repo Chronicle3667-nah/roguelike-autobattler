@@ -59,10 +59,10 @@ static func describe(monster: MonsterData, unit: MonsterInstance = null) -> Stri
 static func specialty_text(passive: PassiveData) -> String:
 	match passive.preferred_row:
 		GameEnums.Row.FRONT:
-			return "Frontline specialist"
+			return "Frontline"
 		GameEnums.Row.BACK:
-			return "Backline specialist"
-	return "Flexible (no position bonus)"
+			return "Backline"
+	return "Flexible"
 
 
 const STAT_UNITS := {
@@ -223,13 +223,13 @@ static func _with_bonus(monster: MonsterData, percent: float) -> MonsterData:
 const CHANGED_COLOR := "#6fdc8c"
 
 
-## "Common · ★★☆ · Frontline specialist" line under a monster's name
+## "Common · ★★☆ · Frontline" line under a monster's name
 ## (bbcode). Leader forms keep their own wording (they level up instead).
 static func subtitle(monster: MonsterData) -> String:
-	var role := specialty_text(monster.passive) if monster.passive else "Flexible (no position bonus)"
+	var role := specialty_text(monster.passive) if monster.passive else "Flexible"
 	if is_leader_form(monster):
-		return "%s · Form %d · %s" % [GameEnums.rarity_name(monster.rarity), monster.form, role]
-	return "%s · %s · %s" % [GameEnums.rarity_name(monster.rarity), form_stars_bb(monster), role]
+		return "%s · Form %d · %s" % [Readable.rarity_bb(monster.rarity), monster.form, role]
+	return "%s · %s · %s" % [Readable.rarity_bb(monster.rarity), form_stars_bb(monster), role]
 
 
 ## Gold evolution stars for a monster: its form, out of its line's last form.
@@ -279,9 +279,10 @@ static func tags_bbcode(monster: MonsterData, unit: MonsterInstance = null) -> S
 static func stat_rows(monster: MonsterData) -> Array:
 	var S := GameEnums.Stat
 	var rows := []
+	# Two rows of three (inspect grid): HP, Attack, Range / Defense, Attack speed, Speed.
 	for entry in [[S.HP, str(roundi(monster.max_hp))], [S.ATTACK, str(roundi(monster.attack))],
-			[S.DEFENSE, "%d%%" % roundi(monster.defense)], [S.ATTACK_SPEED, "%.2f/s" % monster.attack_speed],
-			[S.RANGE, str(roundi(monster.attack_range))], [S.SPEED, str(roundi(monster.speed))]]:
+			[S.RANGE, str(roundi(monster.attack_range))], [S.DEFENSE, "%d%%" % roundi(monster.defense)],
+			[S.ATTACK_SPEED, "%.2f/s" % monster.attack_speed], [S.SPEED, str(roundi(monster.speed))]]:
 		rows.append([Readable.stat_label(entry[0]), entry[1], entry[0]])
 	return rows
 
@@ -304,7 +305,7 @@ static func attacks_bbcode(monster: MonsterData) -> String:
 	if not (monster.melee_attack and monster.ranged_attack):
 		return ""
 	var ranged := monster.ranged_attack.display_name + (" (all in range)" if monster.ranged_attack.multi_target else "")
-	return "%s  %s" % [Readable.kind_tag(Readable.Kind.MELEE, monster.melee_attack.display_name), Readable.kind_tag(Readable.Kind.RANGED, ranged)]
+	return "%s\n%s" % [Readable.kind_tag(Readable.Kind.MELEE, monster.melee_attack.display_name), Readable.kind_tag(Readable.Kind.RANGED, ranged)]
 
 
 ## Skill, passive, attacks, training and evolution as bbcode for the inspect panel.
@@ -315,7 +316,7 @@ static func body_bbcode(monster: MonsterData, unit: MonsterInstance = null, with
 	if monster.skill:
 		lines.append("%s\n%s" % [skill_header_bbcode(monster.skill), Readable.format(monster.skill.description)])
 	if monster.passive:
-		lines.append("[b]Passive - %s[/b]\n%s" % [monster.passive.display_name, Readable.format(monster.passive.description, Readable.row_state_for(monster.passive, unit))])
+		lines.append("%s\n%s" % [Readable.pill_bb(&"passive", "Passive · " + monster.passive.display_name, Readable.ICONS + "passive.png"), Readable.format(monster.passive.description, Readable.row_state_for(monster.passive, unit))])
 	if with_mutation and unit and unit.is_mutated():
 		lines.append(mutation_bbcode(unit))
 	var attacks := attacks_bbcode(monster)
@@ -383,7 +384,7 @@ static func _abilities(monster: MonsterData, before: MonsterData) -> String:
 		if before != null and not changed:
 			parts.append(_dim("Passive - %s\n%s" % [monster.passive.display_name, Readable.plain(monster.passive.description)]))
 		else:
-			parts.append(_new_mark(before) + "[b]Passive - %s[/b]\n%s" % [monster.passive.display_name, Readable.format(monster.passive.description)])
+			parts.append(_new_mark(before) + "%s\n%s" % [Readable.pill_bb(&"passive", "Passive · " + monster.passive.display_name, Readable.ICONS + "passive.png"), Readable.format(monster.passive.description)])
 	return "\n\n".join(parts)
 
 

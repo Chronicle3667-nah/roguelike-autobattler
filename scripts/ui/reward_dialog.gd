@@ -66,7 +66,7 @@ func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(hint)
 	_reroll_button.visible = reroll_cost >= 0
-	_reroll_button.text = "Reroll (Free)" if reroll_cost == 0 else "Reroll (%d Gold)" % reroll_cost
+	GoldText.apply(_reroll_button, "Reroll (Free)" if reroll_cost == 0 else "Reroll (%d{g})" % reroll_cost)
 	_reroll_button.disabled = gold < reroll_cost
 	_skip_button.visible = bench_full
 	_skip_button.text = "Bench full - skip"

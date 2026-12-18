@@ -144,7 +144,7 @@ func _rebuild() -> void:
 	var count := units.size() + gear_indices.size()
 	_prompt.visible = count > 0
 	_tiles.visible = count > 0
-	_prompt_label.text = "Sell %d for +%d Gold?" % [count, total_gold()] if count > 0 else ""
+	GoldText.apply(_prompt_label, "Sell %d for +%d{g}?" % [count, total_gold()] if count > 0 else "")
 	contents_changed.emit()
 
 

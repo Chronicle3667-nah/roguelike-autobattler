@@ -1,7 +1,7 @@
 class_name PausePanel
 extends Control
 ## GDD Pause & Settings: a side panel sliding in from the right with Resume,
-## the Settings tabs (Audio · Gameplay · Controls) and Quit. Pauses the game
+## the Settings tabs (Audio · Gameplay · Controls · Display) and Quit. Pauses the game
 ## tree while open. Runs are not saved mid-run yet, so quitting ends the
 ## session.
 
@@ -18,6 +18,7 @@ const ACTIONS := {
 @onready var _volume_slider: HSlider = %VolumeSlider
 @onready var _speed_option: OptionButton = %SpeedOption
 @onready var _controls_label: Label = %ControlsLabel
+@onready var _text_size_option: OptionButton = %TextSizeOption
 @onready var _quit_button: Button = %QuitButton
 
 
@@ -33,6 +34,13 @@ func _ready() -> void:
 	_speed_option.selected = 1 if GameSettings.default_speed > 1.5 else 0
 	_speed_option.item_selected.connect(func(index: int) -> void: GameSettings.set_default_speed(2.0 if index == 1 else 1.0))
 	_controls_label.text = _controls_text()
+	for step_name in TextScale.NAMES:
+		_text_size_option.add_item(step_name)
+	_text_size_option.selected = GameSettings.text_size
+	# Applies at once; the preview line below shows the new size.
+	_text_size_option.item_selected.connect(func(index: int) -> void:
+		GameSettings.set_text_size(index)
+		_panel.offset_left = -_panel_width())
 	_add_readability()
 
 
@@ -70,7 +78,12 @@ func open() -> void:
 	show()
 	get_tree().paused = true
 	_panel.offset_left = 0.0
-	create_tween().tween_property(_panel, "offset_left", -PANEL_WIDTH, SLIDE_SECONDS).set_trans(Tween.TRANS_SINE)
+	create_tween().tween_property(_panel, "offset_left", -_panel_width(), SLIDE_SECONDS).set_trans(Tween.TRANS_SINE)
+
+
+## The panel widens with the text size so its tabs and lines still fit.
+func _panel_width() -> float:
+	return PANEL_WIDTH * (1.0 + (TextScale.factor - 1.0) * 0.7)
 
 
 func close() -> void:

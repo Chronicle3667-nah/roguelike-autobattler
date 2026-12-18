@@ -18,6 +18,16 @@ var show_tooltip := true
 @onready var _stars: RichTextLabel = %Stars
 @onready var _price_label: Label = %PriceLabel
 
+## Card height at Normal text size; bigger text makes the card taller.
+const BASE_HEIGHT := 132.0
+## Frame margins above and below the content.
+const FRAME_Y := 17.0
+
+
+func _ready() -> void:
+	GameSettings.text_size_changed.connect(_fit_height)
+	resized.connect(_fit_height)
+
 
 func set_monster(data: MonsterData, price_text := "") -> void:
 	monster = data
@@ -34,9 +44,25 @@ func set_monster(data: MonsterData, price_text := "") -> void:
 	_name_label.text = data.display_name
 	_name_label.modulate = GameEnums.rarity_color(data.rarity)
 	_show_traits(data)
-	_price_label.text = price_text
+	GoldText.apply(_price_label, price_text)
 	_price_label.visible = price_text != ""
 	tooltip_text = MonsterInfo.describe(data) if show_tooltip else ""
+	_fit_height()
+
+
+## Grows the card so the wrapped name, Key line and price never clip
+## (Settings › Display › Text size).
+func _fit_height() -> void:
+	if not is_node_ready():
+		return
+	await get_tree().process_frame
+	var height := FRAME_Y + _icon.custom_minimum_size.y
+	for label: Label in [_name_label, _rarity_label, _price_label]:
+		if label.visible and label.text != "":
+			height += label.get_line_height() * label.get_line_count()
+	var target := maxf(BASE_HEIGHT, ceilf(height))
+	if not is_equal_approx(custom_minimum_size.y, target):
+		custom_minimum_size.y = target
 
 
 ## Unseen codex entry: a dark silhouette of the sprite, name hidden.

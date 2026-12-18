@@ -91,7 +91,7 @@ func _price(base: int) -> int:
 
 
 func _refresh() -> void:
-	_gold_label.text = "%d Gold" % RunState.gold
+	GoldText.apply(_gold_label, "%d{g}" % RunState.gold)
 	for child in _monster_grid.get_children():
 		child.queue_free()
 	for i in _monsters.size():
@@ -101,7 +101,7 @@ func _refresh() -> void:
 			card.clear()
 			continue
 		var price := _price(_monsters[i].summon_price)
-		card.set_monster(_monsters[i], "%d Gold" % price)
+		card.set_monster(_monsters[i], "%d{g}" % price)
 		card.disabled = RunState.gold < price
 		card.pressed.connect(_buy_monster.bind(i))
 	for child in _gear_row.get_children():
@@ -127,7 +127,7 @@ func _gear_button(index: int) -> Button:
 		button.disabled = true
 		return button
 	var price := _price(_gear_price(piece))
-	button.text = "%s\n%d Gold" % [piece.display_name, price]
+	GoldText.apply(button, "%s\n%d{g}" % [piece.display_name, price])
 	GearIcon.apply(button, piece, 2)
 	button.tooltip_text = MonsterInfo.describe_gear(piece)
 	button.disabled = RunState.gold < price
@@ -360,7 +360,7 @@ func _sell_all() -> void:
 				station.clear()
 		RunState.sell(unit)
 	_sell_zone.clear()
-	_message.text = "Sold %d for %d Gold." % [count, gold]
+	GoldText.apply(_message, "Sold %d for %d{g}." % [count, gold])
 	_refresh()
 
 

@@ -92,7 +92,7 @@ static func _form_text(leader: LeaderData, form: LeaderFormData) -> String:
 		lines.append("[color=#9aa1b9]First evolution: Lv %d and %s %d. Evolves again at Lv %d with %s %d.[/color]" % [LeaderState.FIRST_EVOLUTION_LEVEL, leader.condition_text(), leader.first_evolution_goal, LeaderState.FINAL_EVOLUTION_LEVEL, leader.condition_text(), leader.final_evolution_goal])
 	else:
 		lines.append("[color=#9aa1b9]Final evolution: Lv %d and %s %d.[/color]" % [LeaderState.FINAL_EVOLUTION_LEVEL, leader.condition_text(), leader.final_evolution_goal])
-	lines.append("[b]Team passive - %s[/b]\n%s" % [form.team_bonus_name, Readable.format(form.team_bonus_description)])
+	lines.append("%s\n%s" % [Readable.pill_bb(&"team", "Team passive · " + form.team_bonus_name, Readable.ICONS + "team_passive.png"), Readable.format(form.team_bonus_description)])
 	if monster.skill:
 		lines.append("%s\n%s" % [MonsterInfo.skill_header_bbcode(monster.skill), Readable.format(monster.skill.description)])
 	if form.ultimate:

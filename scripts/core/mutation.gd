@@ -67,7 +67,7 @@ static func pool_text(a: MonsterData, b: MonsterData) -> String:
 	var pool := trait_pool(a, b)
 	var low := mini(a.rarity, b.rarity)
 	var high := maxi(a.rarity, b.rarity)
-	var rarity := GameEnums.rarity_name(low) if low == high else "%s to %s" % [GameEnums.rarity_name(low), GameEnums.rarity_name(high)]
+	var rarity := Readable.rarity_bb(low) if low == high else "%s to %s" % [Readable.rarity_bb(low), Readable.rarity_bb(high)]
 	var form := offer_form(a, b)
 	return "Pool: %s · %s · %s" % [Readable.traits_bb(pool.elements, pool.classes), rarity, Readable.stars_bb(form, form)]
 

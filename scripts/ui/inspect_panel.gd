@@ -81,7 +81,7 @@ func show_leader(leader: LeaderState, unit: MonsterInstance = null, gear_draggab
 	_last = show_leader.bind(leader, unit, gear_draggable)
 	var extra: PackedStringArray = []
 	for unlocked in leader.unlocked_forms():
-		extra.append("[b]Team passive - %s[/b]\n%s" % [unlocked.team_bonus_name, Readable.format(unlocked.team_bonus_description)])
+		extra.append("%s\n%s" % [Readable.pill_bb(&"team", "Team passive · " + unlocked.team_bonus_name, Readable.ICONS + "team_passive.png"), Readable.format(unlocked.team_bonus_description)])
 	if form.ultimate:
 		extra.append("%s [color=#9aa1b9](Lv 10)[/color]\n%s" % [Readable.kind_tag(Readable.Kind.ULTIMATE, form.ultimate.display_name), Readable.format(form.ultimate.description)])
 	extra.append("[color=#9aa1b9]Evolution: %s (%d / %d)[/color]" % [leader.data.condition_text(), RunState.leader_progress(), leader.next_goal()] if leader.stage() < 3 else "[color=#9aa1b9]Fully evolved[/color]")
@@ -149,7 +149,7 @@ func _refresh_last() -> void:
 ## The panel is parchment: switch the readability colors to their darker
 ## shades (GDD: colored bold text only on parchment).
 func _apply_parchment() -> void:
-	for label: RichTextLabel in [_body, _tags_label, _mutation_text]:
+	for label: RichTextLabel in [_body, _tags_label, _mutation_text, _sub_label]:
 		label.text = Readable.on_parchment(label.text)
 
 

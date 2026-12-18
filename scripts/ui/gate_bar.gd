@@ -22,10 +22,17 @@ const MONSTER_CARD_SCENE := preload("res://scenes/ui/monster_card.tscn")
 ## Pixels a hovered card lifts.
 const LIFT := 8.0
 const BATTLE_DIM := 0.45
+## Touch: holding a bar this long shows its full info (desktop: hover).
+const LONG_PRESS := 0.45
+const LOCK_ICON := preload("res://Sprites/UI/icons/lock.png")
 
 var _cards: Array[MonsterCard] = []
 var _ultimate_ready := false
 var _glow := 0.0
+## Full text of the evolution and ultimate bars (hover or long press).
+var _bar_info := {}
+var _info_popup: PanelContainer
+var _ultimate_lock: TextureRect
 
 @onready var _portrait: Button = %Portrait
 @onready var _leader_icon: MonsterIcon = %LeaderIcon
@@ -61,7 +68,56 @@ func _ready() -> void:
 	_upgrade_button.pressed.connect(upgrade_pressed.emit)
 	_portrait.mouse_entered.connect(leader_hovered.emit)
 	_portrait.pressed.connect(ultimate_pressed.emit)
+	_ultimate_lock = TextureRect.new()
+	_ultimate_lock.texture = LOCK_ICON
+	_ultimate_lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ultimate_lock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_ultimate_lock.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ultimate_lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ultimate_bar.add_child(_ultimate_lock)
+	_setup_bar_info()
 	set_ultimate(0.0, false, "")
+
+
+## The bars show only numbers (or a lock); their full text shows on hover,
+## or on a long press on touch screens.
+func _setup_bar_info() -> void:
+	_info_popup = PanelContainer.new()
+	_info_popup.theme_type_variation = &"PillPanel"
+	_info_popup.top_level = true
+	_info_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_info_popup.add_child(Label.new())
+	_info_popup.hide()
+	add_child(_info_popup)
+	for bar: ProgressBar in [_evolution_bar, _ultimate_bar]:
+		bar.mouse_filter = Control.MOUSE_FILTER_STOP
+		bar.gui_input.connect(_on_bar_input.bind(bar))
+		bar.mouse_exited.connect(_info_popup.hide)
+
+
+func _on_bar_input(event: InputEvent, bar: ProgressBar) -> void:
+	if not TouchSupport.is_touch() or not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if event.pressed:
+		get_tree().create_timer(LONG_PRESS).timeout.connect(func() -> void:
+			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+				_show_bar_info(bar))
+	else:
+		_info_popup.hide()
+
+
+func _show_bar_info(bar: ProgressBar) -> void:
+	var label: Label = _info_popup.get_child(0)
+	label.text = _bar_info.get(bar, "")
+	_info_popup.reset_size()
+	var rect := bar.get_global_rect()
+	_info_popup.global_position = Vector2(rect.position.x, rect.position.y - _info_popup.size.y - 6.0)
+	_info_popup.show()
+
+
+func _set_bar_info(bar: ProgressBar, text: String) -> void:
+	_bar_info[bar] = text
+	bar.tooltip_text = text
 
 
 func _process(delta: float) -> void:
@@ -83,16 +139,16 @@ func _on_card_exited(card: MonsterCard) -> void:
 
 ## `offer` holds null for already-summoned cards.
 func show_offer(offer: Array[MonsterData], gold: int) -> void:
-	_gold_label.text = "%d Gold" % gold
+	GoldText.apply(_gold_label, "%d{g}" % gold)
 	for i in OFFER_SIZE:
 		var monster: MonsterData = offer[i] if i < offer.size() else null
 		if monster:
-			_cards[i].set_monster(monster, "%d Gold" % monster.summon_price)
+			_cards[i].set_monster(monster, "%d{g}" % monster.summon_price)
 			_cards[i].disabled = gold < monster.summon_price
 		else:
 			_cards[i].clear()
 	var cost := RunState.refresh_cost()
-	_refresh_button.text = "Refresh\n%s" % ("Free" if cost == 0 else "%d Gold" % cost)
+	GoldText.apply(_refresh_button, "Refresh\n%s" % ("Free" if cost == 0 else "%d{g}" % cost))
 	_refresh_button.disabled = gold < cost
 
 
@@ -105,28 +161,39 @@ func show_leader(leader: LeaderState, progress: int, level_cost: int, gold: int,
 	var form := leader.current_form()
 	_leader_icon.monster = form.monster
 	_leader_name.text = form.monster.display_name
-	_leader_level.text = "Leader · Lv %d · Field %d / %d" % [leader.level, field_count, field_cap]
+	# Bigger text sizes drop the field count to keep the panel small (the
+	# field cap badge on the board shows it).
+	_leader_level.text = "Leader · Lv %d" % leader.level
+	if TextScale.factor <= 1.0:
+		_leader_level.text += " · Field %d / %d" % [field_count, field_cap]
 	if leader.stage() < 3:
 		_evolution_bar.max_value = leader.next_goal()
 		_evolution_bar.value = progress
-		_evolution_label.text = "%s %d / %d" % [leader.data.condition_text(), progress, leader.next_goal()]
+		_evolution_label.text = "%d/%d" % [progress, leader.next_goal()]
+		_set_bar_info(_evolution_bar, "Evolution: %s %d / %d" % [leader.data.condition_text(), progress, leader.next_goal()])
 	else:
 		_evolution_bar.max_value = 1
 		_evolution_bar.value = 1
-		_evolution_label.text = "Fully evolved"
+		_evolution_label.text = "Max"
+		_set_bar_info(_evolution_bar, "Fully evolved")
 	if level_cost < 0:
 		_upgrade_button.text = "Max level"
 		_upgrade_button.disabled = true
 	else:
-		_upgrade_button.text = "Upgrade · %d Gold" % level_cost
+		GoldText.apply(_upgrade_button, "Upgrade · %d{g}" % level_cost)
 		_upgrade_button.disabled = gold < level_cost
 
 
-## Ultimate charge 0..1. `text` overrides the bar label (e.g. "Ultimate at Lv 10").
-func set_ultimate(charge: float, ready_to_cast: bool, text: String) -> void:
+## Ultimate charge 0..1. `text` is the bar's info (e.g. "Ultimate at Lv
+## 10"); `locked` chains the bar with a lock icon while it can't charge.
+func set_ultimate(charge: float, ready_to_cast: bool, text: String, locked := false) -> void:
 	_ultimate_bar.value = charge
 	_ultimate_ready = ready_to_cast
-	_ultimate_label.text = text if text != "" else ("Ultimate ready - tap the portrait" if ready_to_cast else "Ultimate %d%%" % roundi(charge * 100.0))
+	_ultimate_lock.visible = locked
+	_ultimate_label.visible = not locked
+	_ultimate_label.text = "Ready" if ready_to_cast else "%d%%" % roundi(charge * 100.0)
+	var info := text if text != "" else ("Ultimate ready: tap the portrait" if ready_to_cast else "Ultimate %d%%" % roundi(charge * 100.0))
+	_set_bar_info(_ultimate_bar, info)
 
 
 ## Battle: cards, Refresh, Lock and Upgrade are dimmed and locked.

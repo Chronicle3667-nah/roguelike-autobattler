@@ -49,7 +49,7 @@ func open() -> void:
 static func _status_text() -> String:
 	var leader := RunState.leader
 	var lines: PackedStringArray = []
-	lines.append("[b]♥ %d / %d lives   ·   [color=#f2c14e]%d Gold[/color][/b]" % [RunState.lives, RunState.max_lives, RunState.gold])
+	lines.append("[b]♥ %d / %d lives   ·   [color=#f2c14e]%d[/color] [img width=16 height=16]res://Sprites/UI/icons/gold.png[/img][/b]" % [RunState.lives, RunState.max_lives, RunState.gold])
 	lines.append("Leader: %s · Lv %d" % [leader.current_form().monster.display_name, leader.level])
 	if leader.stage() < 3:
 		lines.append("[color=#9aa1b9]Evolution: %s %d / %d[/color]" % [leader.data.condition_text(), RunState.leader_progress(), leader.next_goal()])

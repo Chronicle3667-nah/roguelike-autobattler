@@ -142,9 +142,9 @@ func add_unit(unit: MonsterInstance) -> void:
 	_summary.text = "[center][color=#9aa1b9]%s[/color][/center]" % summary
 	_summary.visible = summary != ""
 	var blocked: String = info.get("blocked", "")
-	_price_label.text = blocked if blocked != "" else ("Price: %d Gold" % _price if _price > 0 else "Free")
+	GoldText.apply(_price_label, blocked if blocked != "" else ("Price: %d{g}" % _price if _price > 0 else "Free"))
 	_confirm_button.disabled = blocked != "" or RunState.gold < _price
-	_confirm_button.text = "%s · %d Gold" % [confirm_text, _price] if _price > 0 else confirm_text
+	GoldText.apply(_confirm_button, "%s · %d{g}" % [confirm_text, _price] if _price > 0 else confirm_text)
 	_confirm_button.show()
 
 

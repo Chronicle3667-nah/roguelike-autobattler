@@ -6,6 +6,8 @@ extends Node2D
 enum Phase { PREPARATION, BATTLE, RESULT }
 
 const PREP_CAMERA := Vector2(0, 225)
+## Gate bar height at Normal text size.
+const GATE_BAR_HEIGHT := 154.0
 const ENEMY_CAMERA := Vector2(0, -225)
 const PREP_ZOOM := 1.1
 ## Battle: both sides fit between the status pill and the Gate bar.
@@ -49,6 +51,13 @@ func _ready() -> void:
 	board.sell_requested.connect(_on_sell_requested)
 	board.gear_dropped.connect(_on_gear_dropped)
 	board.board_changed.connect(_refresh_ui)
+	GameSettings.text_size_changed.connect(_refresh_ui)
+	# Bigger text grows the gate bar: keep the bench in view above it.
+	# The side columns can widen too (long synergy names at big text).
+	for panel: Control in [hud.gate_bar, hud.get_node("LeftColumn"), hud.get_node("RightColumn")]:
+		panel.resized.connect(func() -> void:
+			if phase == Phase.PREPARATION and not _viewing_enemy:
+				_move_camera(_prep_camera(), _prep_zoom()))
 	arena.finished.connect(_on_battle_finished)
 	arena.enemy_defeated.connect(_on_enemy_defeated)
 	hud.ready_pressed.connect(_on_ready_pressed)
@@ -91,7 +100,7 @@ func _process(delta: float) -> void:
 func _start_preparation() -> void:
 	phase = Phase.PREPARATION
 	_viewing_enemy = false
-	_move_camera(PREP_CAMERA, PREP_ZOOM)
+	_move_camera(_prep_camera(), _prep_zoom())
 	board.set_battle_mode(false)
 	board.show_enemies(waves[wave_index])
 	board.refresh()
@@ -110,7 +119,7 @@ func _refresh_ui() -> void:
 	hud.gate_bar.show_offer(gate_offer, RunState.gold)
 	hud.gate_bar.show_leader(RunState.leader, RunState.leader_progress(), RunState.level_up_cost(), RunState.gold, roster.field_count(), roster.field_cap)
 	if phase == Phase.PREPARATION:
-		hud.gate_bar.set_ultimate(0.0, false, "Ultimate charges in battle" if RunState.leader.has_ultimate() else "Ultimate at Lv 10")
+		hud.gate_bar.set_ultimate(0.0, false, "Ultimate charges in battle" if RunState.leader.has_ultimate() else "Ultimate at Lv 10", not RunState.leader.has_ultimate())
 	hud.gear_panel.show_gear(RunState.gear_inventory, RunState.items)
 	board.refresh()
 
@@ -402,7 +411,7 @@ func _ask_unequip(unit: MonsterInstance) -> void:
 
 func _on_view_enemy_pressed() -> void:
 	_viewing_enemy = not _viewing_enemy
-	_move_camera(ENEMY_CAMERA if _viewing_enemy else PREP_CAMERA, PREP_ZOOM)
+	_move_camera(ENEMY_CAMERA if _viewing_enemy else _prep_camera(), PREP_ZOOM if _viewing_enemy else _prep_zoom())
 	hud.set_view_enemy_text(_viewing_enemy)
 
 
@@ -472,7 +481,7 @@ func _on_ready_pressed() -> void:
 	arena.start(RunState.roster.fielded(), wave, RunState.team_forms(), leader, RunState.leader.has_ultimate() and _leader_can_cast(leader))
 	hud.damage_meter.track(arena.meter)
 	if not arena.ultimate_enabled():
-		hud.gate_bar.set_ultimate(0.0, false, "Ultimate at Lv 10" if not RunState.leader.has_ultimate() else "Leader must be fielded")
+		hud.gate_bar.set_ultimate(0.0, false, "Ultimate at Lv 10" if not RunState.leader.has_ultimate() else "Leader must be fielded", true)
 
 
 ## A leader casts its ultimate from the field, or from the leader bench if it is a support form.
@@ -658,6 +667,34 @@ func _receive_drops() -> void:
 	while not _pending_drops.is_empty():
 		await GearIntake.receive(_pending_drops.pop_front(), hud.choice_dialog)
 	_refresh_ui()
+
+
+## Bigger text makes the gate bar taller and the side columns wider: the
+## board moves up and zooms out to stay in view between them.
+func _prep_camera() -> Vector2:
+	var zoom_level := _prep_zoom()
+	var left: Control = hud.get_node("LeftColumn")
+	var right: Control = hud.get_node("RightColumn")
+	var view := get_viewport().get_visible_rect().size
+	var middle := (left.get_global_rect().end.x + right.get_global_rect().position.x) / 2.0
+	var extra := maxf(0.0, hud.gate_bar.size.y - GATE_BAR_HEIGHT)
+	# Keep the bench row the same distance above the gate bar as at Normal.
+	var bench_screen := view.y / 2.0 + (BoardLayout.BENCH_Y - PREP_CAMERA.y) * PREP_ZOOM - extra
+	return Vector2((view.x / 2.0 - middle) / zoom_level, BoardLayout.BENCH_Y - (bench_screen - view.y / 2.0) / zoom_level)
+
+
+## Zoom that fits the field (and the cap badge on it) between the side columns.
+func _prep_zoom() -> float:
+	var left: Control = hud.get_node("LeftColumn")
+	var right: Control = hud.get_node("RightColumn")
+	var room := right.get_global_rect().position.x - left.get_global_rect().end.x
+	var needed := BoardView.needed_width()
+	# Also fit from the front row's label down to the bench, between the
+	# status pill and the gate bar.
+	var top: float = hud.get_node("TopPill").get_global_rect().end.y + 8.0
+	var bottom: float = hud.gate_bar.get_global_rect().position.y - 8.0
+	var span := (BoardLayout.BENCH_Y + BoardLayout.SLOT_RADIUS) - (BoardLayout.FRONT_Y - BoardLayout.SLOT_RADIUS - 22.0)
+	return clampf(minf(room / needed, (bottom - top) / span), 0.5, PREP_ZOOM)
 
 
 func _move_camera(target: Vector2, zoom_level: float) -> void:

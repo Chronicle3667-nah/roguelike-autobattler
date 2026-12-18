@@ -23,7 +23,6 @@ var _selected: Array[int] = []
 var _inventory: Array[GearData] = []
 var _items: Array = []
 
-@onready var _title: Label = %Title
 @onready var _slots: GridContainer = %Slots
 @onready var _combine_button: Button = %CombineButton
 @onready var _recipes_button: Button = %RecipesButton
@@ -31,6 +30,8 @@ var _items: Array = []
 
 
 func _ready() -> void:
+	_place_recipes_button()
+	GameSettings.text_size_changed.connect(_place_recipes_button)
 	_combine_button.pressed.connect(func() -> void: combine_requested.emit(_selected.duplicate()))
 	_recipes_button.pressed.connect(recipes_pressed.emit)
 	_update_combine()
@@ -43,8 +44,6 @@ func show_gear(inventory: Array[GearData], items: Array = []) -> void:
 	for child in _slots.get_children():
 		child.queue_free()
 	var capacity := GameData.balance.backpack_size
-	_title.text = "GEAR BACKPACK %d/%d" % [inventory.size(), capacity]
-	_title.modulate = Color(1, 0.5, 0.45) if inventory.size() > capacity else Color.WHITE
 	for i in maxi(capacity, inventory.size() + items.size()):
 		if i < inventory.size():
 			_slots.add_child(_gear_slot(i, inventory[i]))
@@ -120,3 +119,13 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	unequip_requested.emit(data.unit, data.piece)
+
+
+## Recipes sits beside the hint at Normal text size; with bigger text the
+## hint needs the full width, so the button gets its own row below it.
+func _place_recipes_button() -> void:
+	var footer := %Hint.get_parent()
+	var row := footer if TextScale.factor <= 1.0 else footer.get_parent()
+	if _recipes_button.get_parent() != row:
+		_recipes_button.reparent(row)
+	_recipes_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

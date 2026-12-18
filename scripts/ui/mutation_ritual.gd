@@ -250,9 +250,8 @@ func _offer_card(monster: MonsterData, index: int, group: ButtonGroup) -> Button
 	tags.fit_content = true
 	tags.mouse_filter = Control.MOUSE_FILTER_PASS
 	tags.add_theme_font_size_override(&"normal_font_size", 12)
-	tags.text = "[center]%s\n%s[/center]" % [MonsterInfo.tags_bbcode(monster), MonsterInfo.form_stars_bb(monster)]
+	tags.text = "[center]%s\n%s %s[/center]" % [MonsterInfo.tags_bbcode(monster), Readable.rarity_bb(monster.rarity), MonsterInfo.form_stars_bb(monster)]
 	box.add_child(tags)
-	box.add_child(_label(GameEnums.rarity_name(monster.rarity), 12, &"MutedLabel", true))
 	var mutation := _label("+ %s mutation" % MutationMark.ICON, 12, &"", true)
 	mutation.add_theme_color_override(&"font_color", MutationMark.COLOR)
 	box.add_child(mutation)

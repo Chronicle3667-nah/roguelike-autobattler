@@ -34,7 +34,7 @@ func _scale() -> float:
 ## Top of the tallest front sits at this height from the bottom (names need
 ## room under the street when shown).
 func _ground_y() -> float:
-	return size.y - (36.0 if show_names else 6.0)
+	return size.y - (TextScale.size(12) * 2.0 + 12.0 if show_names else 6.0)
 
 
 func _block_rect(index: int) -> Rect2:
@@ -81,11 +81,12 @@ func _draw() -> void:
 			draw_rect(rect.grow(2), Color("#f2c14e"), false, 3.0)
 		if show_names and block.is_place():
 			var label := block.display_name
-			var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			var text_size := TextScale.size(12)
+			var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
 			# Two rows of names, so neighbours never overlap.
-			var at := Vector2(rect.get_center().x - width / 2.0, size.y - (18.0 if place_index % 2 == 0 else 2.0))
+			var at := Vector2(rect.get_center().x - width / 2.0, size.y - (text_size + 6.0 if place_index % 2 == 0 else 2.0))
 			place_index += 1
-			draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.75, 0.76, 0.8) if locked else Color.WHITE)
+			draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, Color(0.75, 0.76, 0.8) if locked else Color.WHITE)
 	if player_x >= 0.0:
 		var at := Vector2(player_x * _scale(), _ground_y() - 5)
 		draw_circle(at, 5.0, Color(0.85, 0.65, 1.0))

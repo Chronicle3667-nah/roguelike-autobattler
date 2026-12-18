@@ -33,9 +33,36 @@ const LONG_PRESS_TIME := 0.45
 var _pressed_enemy: MonsterInstance
 var _press_time := 0.0
 var _long_pressed := false
+## Field cap counter left of the player's rows (Preparation only).
+var _cap_badge := FieldCapBadge.new()
+## "Field full" tooltip while a refused drag hovers the field, and after the drop.
+var _full_tip := PanelContainer.new()
+var _full_tip_time := 0.0
+const FULL_TIP_SECONDS := 1.4
+
+
+func _ready() -> void:
+	_cap_badge.position = Vector2(_badge_x(), (BoardLayout.FRONT_Y + BoardLayout.BACK_Y) / 2.0)
+	add_child(_cap_badge)
+	_full_tip.theme_type_variation = &"PillPanel"
+	_full_tip.z_index = 20
+	_full_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tip_label := Label.new()
+	tip_label.text = "Field full: level up your leader"
+	# Text on the field keeps its size (Text size only scales info text).
+	tip_label.add_theme_font_size_override(&"font_size", 12)
+	tip_label.set_meta(TextScale.FIXED, true)
+	tip_label.add_theme_color_override("font_color", FieldCapBadge.OVER_COLOR)
+	_full_tip.add_child(tip_label)
+	_full_tip.hide()
+	add_child(_full_tip)
 
 
 func _process(delta: float) -> void:
+	if _full_tip_time > 0.0:
+		_full_tip_time -= delta
+		if _full_tip_time <= 0.0 and not _over_full_field():
+			_full_tip.hide()
 	var held := _pressed_unit if _pressed_unit else _pressed_enemy
 	if held == null or _dragging or _long_pressed or not TouchSupport.is_touch():
 		return
@@ -76,6 +103,7 @@ func refresh() -> void:
 			token.position = BoardLayout.slot_position(unit.zone, unit.slot_index)
 		token.can_evolve = roster.can_evolve(unit)
 		token.refresh()
+	_cap_badge.set_counts(roster.field_count(), roster.field_cap)
 	queue_redraw()
 
 
@@ -103,6 +131,7 @@ func set_battle_mode(in_battle: bool) -> void:
 		_tokens[unit].visible = not (in_battle and unit.is_on_field())
 	for token in _enemy_tokens:
 		token.visible = not in_battle
+	_cap_badge.visible = not in_battle
 	_cancel_drag()
 	queue_redraw()
 
@@ -171,10 +200,13 @@ func _input(event: InputEvent) -> void:
 			if not _dragging and event.position.distance_to(_press_position) > DRAG_THRESHOLD:
 				_dragging = true
 				unit_hovered.emit(null)
+				if _blocked_by_cap():
+					_cap_badge.flash_full()
 				queue_redraw()
 			if _dragging:
 				_tokens[_pressed_unit].position = get_global_mouse_position()
 				_tokens[_pressed_unit].z_index = 5
+				_update_full_tip()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -212,6 +244,8 @@ func _release_unit(screen_pos: Vector2) -> void:
 	var was_dragging := _dragging
 	_pressed_unit = null
 	_dragging = false
+	_full_tip_time = 0.0
+	_full_tip.hide()
 	queue_redraw()
 	if _tokens.has(unit):
 		_tokens[unit].z_index = 0
@@ -225,7 +259,50 @@ func _release_unit(screen_pos: Vector2) -> void:
 		var slot := BoardLayout.slot_at(get_global_mouse_position(), roster.bench_size)
 		if not slot.is_empty() and roster.place(unit, slot[0], slot[1]):
 			board_changed.emit()
+		elif _full_tip.visible:
+			# Refused by the field cap: the tooltip stays a moment.
+			_full_tip_time = FULL_TIP_SECONDS
+	if _full_tip_time <= 0.0:
+		_full_tip.hide()
 	refresh()
+
+
+## True while a monster from outside the field is dragged and the field is full.
+## The badge sits in the field's left margin, its right side just clear of
+## the first slots.
+static func _badge_x() -> float:
+	var margin_right := BoardLayout.slot_position(GameEnums.Zone.FRONT, 0).x - BoardLayout.SLOT_RADIUS - 6.0
+	return margin_right - FieldCapBadge.SIZE.x / 2.0
+
+
+## Field width the camera must fit (the badge is inside it).
+static func needed_width() -> float:
+	return BoardLayout.FIELD_RECT.size.x + 24.0
+
+
+func _blocked_by_cap() -> bool:
+	if not _dragging or _pressed_unit == null:
+		return false
+	var on_field := _pressed_unit.zone == GameEnums.Zone.FRONT or _pressed_unit.zone == GameEnums.Zone.BACK
+	return not on_field and roster.field_count() >= roster.field_cap
+
+
+## The pointer is over an empty field slot that the cap refuses.
+func _over_full_field() -> bool:
+	if not _blocked_by_cap():
+		return false
+	var slot := BoardLayout.slot_at(get_global_mouse_position(), roster.bench_size)
+	return not slot.is_empty() and (slot[0] == GameEnums.Zone.FRONT or slot[0] == GameEnums.Zone.BACK) and roster.at(slot[0], slot[1]) == null
+
+
+func _update_full_tip() -> void:
+	if _over_full_field():
+		_full_tip_time = 0.0
+		_full_tip.show()
+		_full_tip.reset_size()
+		_full_tip.position = get_global_mouse_position() - global_position + Vector2(-_full_tip.size.x / 2.0, -BoardLayout.SLOT_RADIUS - _full_tip.size.y - 8.0)
+	elif _full_tip_time <= 0.0:
+		_full_tip.hide()
 
 
 func _cancel_drag() -> void:
@@ -255,6 +332,7 @@ func _draw() -> void:
 			_draw_slot(BoardLayout.slot_position(GameEnums.Zone.FRONT, i, team), radius, Color(0.9, 0.5, 0.3, 0.5))
 			_draw_slot(BoardLayout.slot_position(GameEnums.Zone.BACK, i, team), radius, Color(0.4, 0.7, 1.0, 0.5))
 	_draw_wanted_row(radius)
+	_draw_full_tint(radius)
 	for i in roster.bench_size:
 		_draw_slot(BoardLayout.slot_position(GameEnums.Zone.BENCH, i), radius, Color(0.7, 0.7, 0.7, 0.4))
 	_draw_slot(BoardLayout.slot_position(GameEnums.Zone.LEADER_BENCH, 0), radius, Color(1, 0.85, 0.3, 0.6))
@@ -262,7 +340,9 @@ func _draw() -> void:
 		_draw_slot(BoardLayout.slot_position(GameEnums.Zone.LEADER_SLOT_A, 0), radius, Color(1, 0.85, 0.3, 0.8))
 		_draw_slot(BoardLayout.slot_position(GameEnums.Zone.LEADER_SLOT_B, 0), radius, Color(1, 0.85, 0.3, 0.8))
 	# Row labels sit just above each row, inside the field.
-	var label_x := BoardLayout.FIELD_RECT.position.x + 8
+	# Row labels start over the first slot, leaving the left margin to the
+	# field cap badge.
+	var label_x := BoardLayout.slot_position(GameEnums.Zone.FRONT, 0).x - radius
 	var label_dy := -radius - 6
 	draw_string(font, Vector2(label_x, BoardLayout.FRONT_Y + label_dy), "FRONTLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.9, 0.6, 0.4))
 	draw_string(font, Vector2(label_x, BoardLayout.BACK_Y + label_dy), "BACKLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.5, 0.75, 1.0))
@@ -287,6 +367,18 @@ func _draw_wanted_row(radius: float) -> void:
 	var band := Rect2(Vector2(minf(first.x, last.x) - radius - 6.0, first.y - radius - 6.0), Vector2(absf(last.x - first.x) + radius * 2.0 + 12.0, radius * 2.0 + 12.0))
 	draw_rect(band, Color(color, 0.16))
 	draw_rect(band, Color(color, 0.5), false, 2.0)
+
+
+## While a refused drag is held, the empty field slots get a red tint.
+func _draw_full_tint(radius: float) -> void:
+	if not _blocked_by_cap():
+		return
+	for zone in [GameEnums.Zone.FRONT, GameEnums.Zone.BACK]:
+		for i in Roster.FIELD_ROW_SIZE:
+			if roster.at(zone, i) == null:
+				var center := BoardLayout.slot_position(zone, i)
+				draw_rect(Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0), Color(FieldCapBadge.OVER_COLOR, 0.3))
+				draw_rect(Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0), FieldCapBadge.OVER_COLOR, false, 2.0)
 
 
 func _draw_slot(center: Vector2, radius: float, color: Color) -> void:

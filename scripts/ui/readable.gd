@@ -29,10 +29,10 @@ const STAT_ICONS := {
 
 enum Kind { MELEE, RANGED, SKILL, ULTIMATE }
 const KIND_STYLE := {
-	Kind.MELEE: ["", "#ffffff", "Melee", "#2b2620"],
-	Kind.RANGED: ["", "#7fd3ff", "Ranged", "#2f6ea8"],
-	Kind.SKILL: ["", "#ff6bd6", "Skill", "#b0267f"],
-	Kind.ULTIMATE: ["", "#ffd84a", "Ultimate", "#9a6b00"],
+	Kind.MELEE: [ICONS + "melee.png", "#ffffff", "Melee", "#2b2620"],
+	Kind.RANGED: [ICONS + "ranged.png", "#7fd3ff", "Ranged", "#2f6ea8"],
+	Kind.SKILL: [ICONS + "skill.png", "#ff6bd6", "Skill", "#b0267f"],
+	Kind.ULTIMATE: [ICONS + "ultimate.png", "#ffd84a", "Ultimate", "#9a6b00"],
 }
 
 ## Damage number colors (battle) that are not an attack kind.
@@ -43,19 +43,19 @@ const SHIELD_COLOR := Color("#c7d3e6")
 
 ## Status keyword -> [icon path, bright color, name, rule shown on hover, dark color].
 const STATUS := {
-	&"burn": [ICONS + "fire.png", "#ff9a3c", "Burn", "Takes damage every second for a few seconds (10% of the attacker's Attack per second unless stated). A new burn refreshes the old one.", "#c0441c"],
-	&"stun": [ICONS_TEMP + "stun.png", "#ffe066", "Stun", "Can't move, attack or fill its skill bar. Afterwards it can't be stunned again for 1.5 s.", "#8f6c00"],
-	&"slow": [ICONS_TEMP + "slow.png", "#9fd4ff", "Slow", "Moves slower for a few seconds.", "#2f6ea8"],
-	&"shield": [ICONS_V1 + "frame_52.png", "#c7d3e6", "Shield", "Absorbs damage before HP is lost.", "#4f6683"],
-	&"heal": [ICONS + "hp.png", "#5ee08a", "Heal", "Restores HP, up to max HP.", "#2e8a4e"],
-	&"poison": [ICONS_TEMP + "poison.png", "#b6f05a", "Poison", "Takes damage over time.", "#5d8a12"],
-	&"chain": [ICONS_V1 + "frame_62.png", "#ffd84a", "Chain", "Jumps to a new nearby enemy for 50% of the damage.", "#8f6c00"],
-	&"splash": [ICONS_TEMP + "splash.png", "#ff9a3c", "Splash", "Also hits enemies around the target.", "#c0441c"],
-	&"thorns": [ICONS_TEMP + "thorns.png", "#7be07b", "Thorns", "Attackers that hit it take damage back.", "#3d7a2e"],
+	&"burn": [ICONS + "burn.png", "#ff9a3c", "Burn", "Takes damage every second for a few seconds (10% of the attacker's Attack per second unless stated). A new burn refreshes the old one.", "#c0441c"],
+	&"stun": [ICONS + "stun.png", "#ffe066", "Stun", "Can't move, attack or fill its skill bar. Afterwards it can't be stunned again for 1.5 s.", "#8f6c00"],
+	&"slow": [ICONS + "slow.png", "#9fd4ff", "Slow", "Moves slower for a few seconds.", "#2f6ea8"],
+	&"shield": [ICONS + "shield.png", "#c7d3e6", "Shield", "Absorbs damage before HP is lost.", "#4f6683"],
+	&"heal": [ICONS + "heal.png", "#5ee08a", "Heal", "Restores HP, up to max HP.", "#2e8a4e"],
+	&"poison": [ICONS + "poison.png", "#b6f05a", "Poison", "Takes damage over time.", "#5d8a12"],
+	&"chain": [ICONS + "chain.png", "#ffd84a", "Chain", "Jumps to a new nearby enemy for 50% of the damage.", "#8f6c00"],
+	&"splash": [ICONS + "splash.png", "#ff9a3c", "Splash", "Also hits enemies around the target.", "#c0441c"],
+	&"thorns": [ICONS + "thorns.png", "#7be07b", "Thorns", "Attackers that hit it take damage back.", "#3d7a2e"],
 }
 
-const ROW_FRONT := [ICONS + "defense.png", "#e6804d", "Frontline", "#9c4a1e"]
-const ROW_BACK := [ICONS + "range.png", "#66b3ff", "Backline", "#2f6ea8"]
+const ROW_FRONT := [ICONS + "row_front.png", "#e6804d", "Frontline", "#9c4a1e"]
+const ROW_BACK := [ICONS + "row_back.png", "#66b3ff", "Backline", "#2f6ea8"]
 const INACTIVE_COLOR := "#6b7086"
 const UP_COLOR := "#5ee08a"
 const DOWN_COLOR := "#ff8080"
@@ -67,8 +67,11 @@ const INACTIVE_DARK := "#8a7f6a"
 ## Word joiner: no line break between a number, its icon and its word.
 const JOIN := "\u2060"
 const NBSP := "\u00a0"
+## Rarity word colors (bright, for slate; parchment shades below).
+const RARITY_COLORS := ["#b8bfcc", "#5fa8ff", "#d38bff"]
 ## Bright (slate panel) color -> darker shade for parchment panels.
 const PARCHMENT_EXTRA := {
+	"#b8bfcc": "#6e6455", "#5fa8ff": "#2c5f9e", "#d38bff": "#7b2fa8",
 	"#5ee08a": "#2e8a4e", "#ff8080": "#b8323a", "#6b7086": "#8a7f6a",
 	"#9aa1b9": "#6e6455", "#b48cff": "#7b45b8", "#f2c14e": "#9a6b00",
 	"#e6804d": "#9c4a1e", "#66b3ff": "#2f6ea8",
@@ -120,7 +123,7 @@ const STAR_DIM := "#8c8064"
 static func stars_bb(form: int, max_form: int) -> String:
 	max_form = maxi(max_form, form)
 	var dim := "[color=%s]%s[/color]" % [STAR_DIM, "★".repeat(max_form - form)] if max_form > form else ""
-	return "[font_size=15][outline_size=4][outline_color=%s][color=%s]%s[/color]%s[/outline_color][/outline_size][/font_size]" % [STAR_OUTLINE, STAR_COLOR, "★".repeat(form), dim]
+	return "[font_size=%d][outline_size=4][outline_color=%s][color=%s]%s[/color]%s[/outline_color][/outline_size][/font_size]" % [TextScale.size(15), STAR_OUTLINE, STAR_COLOR, "★".repeat(form), dim]
 
 
 ## Synergy trait icons (same art as the synergy tracker), name on hover.
@@ -194,18 +197,33 @@ static func stat_value_bb(s: GameEnums.Stat, number: String) -> String:
 ## Kit-style pill: parchment fill, 1 px border and bold text in `color`.
 ## An inline one-cell table, so it never breaks across lines.
 static func pill(text: String, color: String, icon := "") -> String:
-	var inner := (icon_bb(icon) + " " if icon != "" else "") + "[b][color=%s]%s[/color][/b]" % [color, text]
-	return "[table=1,center][cell bg=%s border=%s padding=3,0,3,0]%s[/cell][/table]" % [PILL_FILL, color, inner]
+	# Plain tag (Chronicle 2026-12-18: no box or border): icon + bold colored word.
+	return (icon_bb(icon) + JOIN if icon != "" else "") + "[b][color=%s]%s[/color][/b]" % [color, text]
 
 
 static func kind_color(kind: Kind) -> Color:
 	return Color(KIND_STYLE[kind][1])
 
 
-## Tag pill, e.g. [Ranged · Fireball].
+const KIND_PILL := {Kind.MELEE: &"melee", Kind.RANGED: &"ranged", Kind.SKILL: &"skill", Kind.ULTIMATE: &"ultimate"}
+
+
+## Name pill, e.g. [Ranged · Fireball]: pixel-art pill image (PillMaker).
 static func kind_tag(kind: Kind, detail := "") -> String:
 	var style: Array = KIND_STYLE[kind]
-	return pill(style[2] + (" · " + detail if detail != "" else ""), style[3])
+	return pill_bb(KIND_PILL[kind], style[2] + (" · " + detail if detail != "" else ""), style[0])
+
+
+## Rarity gem icon + the rarity word in its color (Common grey, Rare blue, Mythical purple).
+static func rarity_bb(rarity: int) -> String:
+	var key: String = GameEnums.Rarity.keys()[rarity].to_lower()
+	var name := GameEnums.rarity_name(rarity)
+	return "%s%s[b][color=%s]%s[/color][/b]" % [icon_bb(ICONS + "rarity_%s.png" % key, name), JOIN, RARITY_COLORS[rarity], name]
+
+
+## Pixel-art pill as an inline image; the text shows on hover too.
+static func pill_bb(style: StringName, text: String, icon := "") -> String:
+	return "[img tooltip=\"%s\"]%s[/img]" % [text, PillMaker.path(style, text, icon)]
 
 
 # --- Statuses ---
@@ -274,7 +292,7 @@ static func _tokens(text: String, colored: bool) -> String:
 				"ranged": kind = Kind.RANGED
 				"skill": kind = Kind.SKILL
 				"ultimate": kind = Kind.ULTIMATE
-			out += pill(word, KIND_STYLE[kind][3])
+			out += pill(word, KIND_STYLE[kind][3], KIND_STYLE[kind][0])
 		else:
 			out += status_bb(_status_key(m.get_string("status")), m.get_string("status"))
 	return out + text.substr(last)
