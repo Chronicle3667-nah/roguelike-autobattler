@@ -4,8 +4,9 @@ extends Node2D
 ## ← / → to walk, hold Shift to run, no jumping. Stands on the ground line
 ## (y of its position). Placeholder figure until the 32x32 sprite exists.
 
-const WALK_SPEED := 90.0
-const RUN_SPEED := 180.0
+## Hub speeds (Chronicle, 2026-12-18: faster than the first 90 / 180).
+const WALK_SPEED := 130.0
+const RUN_SPEED := 260.0
 ## Drawn height (buildings are at least about 4× this).
 const HEIGHT := 64.0
 

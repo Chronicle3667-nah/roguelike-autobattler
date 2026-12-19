@@ -17,6 +17,17 @@ const BURN_DURATION := 3.0
 const BURN_TICK := 1.0
 const WATER_HEAL_INTERVAL := 3.0
 const AVIAN_BONUS_DAMAGE := 0.3
+## GDD class synergies (round 5): Draconic breath every Nth attack, its
+## damage share and reach; Aquatic dive threshold and length; Reptilian
+## double-Defense window.
+const DRACONIC_BREATH_EVERY := 4
+const DRACONIC_BREATH_DAMAGE := 0.6
+const DRACONIC_BREATH_RADIUS := 60.0
+const AQUATIC_DIVE_HP := 0.3
+const AQUATIC_DIVE_SECONDS := 1.5
+const REPTILIAN_GUARD_SECONDS := 5.0
+## Avian dive: lands this far in front of the enemy it dives at.
+const AVIAN_DIVE_OFFSET := 30.0
 ## Hunter's Bow in backline (Gear.html): extra Range (px) and attack speed (%).
 const HUNTERS_BOW_RANGE := 20.0
 const HUNTERS_BOW_ATTACK_SPEED := 10.0
@@ -107,8 +118,16 @@ var _water_heal_percent := 0.0
 var _thunder_chance := 0.0
 var _thunder_targets := 0
 var _thunder_stun := false
-var _avian_projectiles := false
-var _draconic_max := 0.0
+# Class synergies (one tier at 3): on or off for this unit.
+var _avian := false
+var _draconic := false
+var _aquatic := false
+var _reptilian := false
+## Aquatic: the dive was used this wave / seconds of dive left.
+var _aquatic_used := false
+var _dive_time := 0.0
+## Draconic: attack number of the last breath (one per attack).
+var _last_breath := -1
 
 
 func setup(unit: MonsterInstance, unit_team: GameEnums.Team, unit_row: GameEnums.Row, owner_arena: Arena) -> void:
@@ -177,6 +196,9 @@ func apply_stats(tiers: Dictionary, team_forms: Array[LeaderFormData], stat_mult
 		if form.team_effect == LeaderFormData.TeamEffect.DEFENSE_MULTIPLIER:
 			defense_multiplier += form.team_effect_value / 100.0
 	all_percent += instance.training * GameData.balance.training_percent
+	# GDD round 6: the leader gets +6% all stats per level above Lv 2.
+	if instance.is_leader and team == GameEnums.Team.PLAYER:
+		all_percent += RunState.leader_level_bonus_percent()
 	for piece in instance.gear:
 		for s in piece.stat_percent:
 			percent[s] += piece.stat_percent[s]
@@ -193,18 +215,16 @@ func apply_stats(tiers: Dictionary, team_forms: Array[LeaderFormData], stat_mult
 	var by_element := SynergyData.Kind.ELEMENT
 	var by_class := SynergyData.Kind.CLASS
 	percent[GameEnums.Stat.ATTACK_SPEED] += SynergyRules.value_for(instance, tiers, by_element, GameEnums.Element.WIND)
-	var avian := SynergyRules.value_for(instance, tiers, by_class, GameEnums.MonsterClass.AVIAN)
-	percent[GameEnums.Stat.SPEED] += avian
-	percent[GameEnums.Stat.RANGE] += avian
-	percent[GameEnums.Stat.HP] += SynergyRules.value_for(instance, tiers, by_class, GameEnums.MonsterClass.AQUATIC)
-	percent[GameEnums.Stat.DEFENSE] += SynergyRules.value_for(instance, tiers, by_class, GameEnums.MonsterClass.REPTILIAN)
 	_fire_burn_percent = SynergyRules.value_for(instance, tiers, by_element, GameEnums.Element.FIRE)
 	_water_heal_percent = SynergyRules.value_for(instance, tiers, by_element, GameEnums.Element.WATER)
 	_thunder_chance = SynergyRules.value_for(instance, tiers, by_element, GameEnums.Element.THUNDER)
 	_thunder_targets = int(SynergyRules.value_for(instance, tiers, by_element, GameEnums.Element.THUNDER, true))
-	_thunder_stun = SynergyRules.tier_for(instance, tiers, by_element, GameEnums.Element.THUNDER) == 3
-	_avian_projectiles = SynergyRules.tier_for(instance, tiers, by_class, GameEnums.MonsterClass.AVIAN) == 3
-	_draconic_max = SynergyRules.value_for(instance, tiers, by_class, GameEnums.MonsterClass.DRACONIC)
+	# Thunder's top tier (9) also stuns.
+	_thunder_stun = SynergyRules.tier_for(instance, tiers, by_element, GameEnums.Element.THUNDER) == 2
+	_avian = SynergyRules.tier_for(instance, tiers, by_class, GameEnums.MonsterClass.AVIAN) >= 0
+	_draconic = SynergyRules.tier_for(instance, tiers, by_class, GameEnums.MonsterClass.DRACONIC) >= 0
+	_aquatic = SynergyRules.tier_for(instance, tiers, by_class, GameEnums.MonsterClass.AQUATIC) >= 0
+	_reptilian = SynergyRules.tier_for(instance, tiers, by_class, GameEnums.MonsterClass.REPTILIAN) >= 0
 	# Run blessings (player team).
 	if team == GameEnums.Team.PLAYER:
 		if arena.blessings.has(Blessing.Type.BULWARK):
@@ -232,13 +252,45 @@ func apply_stats(tiers: Dictionary, team_forms: Array[LeaderFormData], stat_mult
 	add_shield(max_hp * earth / 100.0)
 	for form in team_forms:
 		if form.team_effect == LeaderFormData.TeamEffect.WAVE_START_SHIELD:
+			# The leader's team passive: counts as the leader's shield.
+			var before := shield
 			add_shield(max_hp * form.team_effect_value / 100.0)
+			arena.credit_leader_shield(self, shield - before)
 	PassiveRules.on_wave_start(self)
 
 
 ## Called by Arena once both teams are on the field.
 func on_battle_start() -> void:
 	GearRules.on_battle_start(self)
+	if _avian:
+		_avian_dive()
+
+
+## Avian synergy: jumps next to the nearest enemy in the enemy backline (or
+## the farthest enemy when nobody stands there) at wave start.
+func _avian_dive() -> void:
+	var enemies := arena.enemies_of(team)
+	var backline := enemies.filter(func(enemy: BattleUnit) -> bool: return enemy.row == GameEnums.Row.BACK)
+	var pool: Array = backline if not backline.is_empty() else enemies
+	var target: BattleUnit = null
+	for enemy: BattleUnit in pool:
+		if target == null:
+			target = enemy
+			continue
+		var closer := position.distance_squared_to(enemy.position) < position.distance_squared_to(target.position)
+		# Nearest backline enemy; with no backline, the farthest enemy.
+		if closer == not backline.is_empty():
+			target = enemy
+	if target == null:
+		return
+	var toward_home := (position - target.position).normalized()
+	position = arena.clamp_to_field(target.position + toward_home * AVIAN_DIVE_OFFSET)
+	arena.show_text(position, "Dive", Color(0.75, 0.88, 1.0))
+
+
+## Aquatic synergy: diving (can't be targeted, healed or act).
+func is_diving() -> bool:
+	return _dive_time > 0.0
 
 
 ## Current value of a stat, including dynamic bonuses.
@@ -247,11 +299,13 @@ func stat(s: GameEnums.Stat) -> float:
 	for buff in _buffs:
 		if buff.stat == s:
 			bonus += buff.value
-	if _draconic_max > 0.0 and s != GameEnums.Stat.HP:
-		bonus += _draconic_max * minf(_battle_time / GameData.balance.draconic_ramp_seconds, 1.0)
 	var balance := GameData.balance
 	if s == GameEnums.Stat.DEFENSE:
-		return maxf(_soft_cap(base_stats[s] + bonus, balance.defense_soft_cap), -50.0)
+		var defense: float = base_stats[s] + bonus
+		# Reptilian synergy: double Defense for the first seconds of the wave.
+		if _reptilian and _battle_time < REPTILIAN_GUARD_SECONDS:
+			defense *= 2.0
+		return maxf(_soft_cap(defense, balance.defense_soft_cap), -50.0)
 	var value := maxf(base_stats[s] * (1.0 + bonus / 100.0), 0.0)
 	if s == GameEnums.Stat.ATTACK_SPEED:
 		return _soft_cap(value, balance.attack_speed_soft_cap)
@@ -278,6 +332,10 @@ func tick(delta: float) -> void:
 	_battle_time += delta
 	_tick_effects(delta)
 	if not alive:
+		return
+	if _dive_time > 0.0:
+		_dive_time -= delta
+		modulate.a = 0.35 if _dive_time > 0.0 else 1.0
 		return
 	PassiveRules.tick(self, delta)
 	if _stun_time > 0.0:
@@ -321,6 +379,9 @@ func _tick_skill(delta: float) -> void:
 	if skill_progress >= 1.0 and _current_target_valid():
 		skill_progress = 0.0
 		SkillCaster.cast(self, data.skill)
+		arena.report_skill(self)
+		# GDD round 6: +2% ultimate charge per leader skill cast.
+		ultimate_progress = minf(ultimate_progress + GameData.balance.ultimate_fill_per_skill, 1.0)
 		GearRules.on_skill_cast(self, data.skill)
 
 
@@ -412,7 +473,7 @@ func _ranged_attack() -> void:
 		targets.append(targets[0])
 	for target in targets:
 		arena.spawn_projectile(self, target, color, damage)
-	if _avian_projectiles:
+	if _avian:
 		for i in 2:
 			arena.spawn_projectile(self, in_range[0], color.lightened(0.4), damage * AVIAN_BONUS_DAMAGE, {"bonus": true})
 	PassiveRules.on_ranged_attack(self, in_range[0], color)
@@ -446,6 +507,7 @@ func projectile_hit(target: BattleUnit, damage: float, extra: Dictionary) -> voi
 ## passives and skill statuses.
 func _after_hit(target: BattleUnit, dealt: float, is_melee: bool) -> void:
 	arena.report_attack(self)
+	# GDD round 6: +1% ultimate charge per leader hit.
 	ultimate_progress = minf(ultimate_progress + GameData.balance.ultimate_fill_per_hit, 1.0)
 	var attack := stat(GameEnums.Stat.ATTACK)
 	if target.alive:
@@ -464,10 +526,22 @@ func _after_hit(target: BattleUnit, dealt: float, is_melee: bool) -> void:
 				target.stun(0.3)
 	if has_status(SkillData.Status.LIFESTEAL):
 		heal(dealt * status_value(SkillData.Status.LIFESTEAL) / 100.0)
+	if _draconic and attacks_made % DRACONIC_BREATH_EVERY == 0 and _last_breath != attacks_made:
+		_draconic_breath(target)
 	if _thunder_chance > 0.0 and randf() * 100.0 < _thunder_chance:
 		chain_lightning(target, dealt, _thunder_targets, _thunder_stun)
 	if has_status(SkillData.Status.CHAIN_ATTACKS):
 		chain_lightning(target, dealt, 1)
+
+
+## Draconic synergy: the breath also hits the enemies next to the target.
+func _draconic_breath(target: BattleUnit) -> void:
+	_last_breath = attacks_made
+	arena.show_text(target.position, "Breath", Color(1.0, 0.6, 0.3))
+	var damage := stat(GameEnums.Stat.ATTACK) * DRACONIC_BREATH_DAMAGE
+	for enemy in arena.enemies_near(target, DRACONIC_BREATH_RADIUS):
+		if enemy != target:
+			enemy.take_damage(damage, self, HitKind.EFFECT)
 
 
 ## Lightning jumps from `from` to up to `count` nearby enemies for half the damage.
@@ -529,10 +603,14 @@ func take_damage(amount: float, source: BattleUnit, kind := HitKind.EFFECT, igno
 	arena.report_absorbed(self, absorbed)
 	hp -= dealt
 	arena.report_damage(source, after_defense, self)
+	if _aquatic and not _aquatic_used and hp > 0.0 and hp < max_hp * AQUATIC_DIVE_HP:
+		# Aquatic synergy: dives once per wave (no heal from the dive itself).
+		_aquatic_used = true
+		_dive_time = AQUATIC_DIVE_SECONDS
+		arena.show_text(position, "Dive", Color(0.5, 0.85, 1.0))
 	_show_damage_number(dealt, blocked, kind, source)
 	if kind != HitKind.BURN:
 		_flash()
-		ultimate_progress = minf(ultimate_progress + GameData.balance.ultimate_fill_per_hit, 1.0)
 		_react_to_hit(source, amount, kind)
 	if hp <= 0.0:
 		if PassiveRules.try_revive(self) or GearRules.try_revive(self) or arena.try_team_revive(self):
@@ -581,7 +659,7 @@ func _react_to_hit(source: BattleUnit, amount: float, kind: HitKind) -> void:
 
 ## Heals this unit. `healer` (if any) applies its heal bonuses and effects.
 func heal(amount: float, healer: BattleUnit = null) -> void:
-	if not alive or amount <= 0.0:
+	if not alive or amount <= 0.0 or is_diving():
 		return
 	if healer:
 		var bonus := healer.team_value(LeaderFormData.TeamEffect.HEALING)
@@ -598,22 +676,27 @@ func heal(amount: float, healer: BattleUnit = null) -> void:
 			var heal_shield := team_value(LeaderFormData.TeamEffect.HEALS_SHIELD)
 			heal_shield += healer.instance.gear_effect_value(GearData.Effect.HEAL_SHIELD)
 			if heal_shield > 0.0:
-				add_shield(max_hp * heal_shield / 100.0)
+				add_shield(max_hp * heal_shield / 100.0, null, healer)
 
 
-## Adds a shield. `giver` (if any) applies its shield bonuses.
-func add_shield(amount: float, giver: BattleUnit = null) -> void:
+## Adds a shield. `giver` (if any) applies its shield bonuses. `credit` is
+## who the shield counts for in the logs (default: the giver, else itself).
+func add_shield(amount: float, giver: BattleUnit = null, credit: BattleUnit = null) -> void:
 	if amount <= 0.0:
 		return
 	var bonus := team_value(LeaderFormData.TeamEffect.STRONGER_SHIELDS)
 	if giver:
 		bonus += GearRules.support_bonus(giver)
-	shield += amount * (1.0 + bonus / 100.0)
+	var added := amount * (1.0 + bonus / 100.0)
+	shield += added
+	var source := credit if credit else (giver if giver else self)
+	arena.report_shield(source, added, self)
 
 
 ## GDD: after a stun ends, the unit is immune to stuns for a short time.
 func stun(seconds: float) -> void:
-	if _stun_time <= 0.0 and _stun_immunity > 0.0:
+	# Reptilian synergy: immune to stun.
+	if _reptilian or (_stun_time <= 0.0 and _stun_immunity > 0.0):
 		return
 	_stun_time = maxf(_stun_time, seconds)
 	_stun_immunity = GameData.balance.stun_immunity_seconds
@@ -654,6 +737,9 @@ func burn_extension() -> float:
 
 ## Percent buff (DEFENSE: points) for `seconds`. Negative values are debuffs.
 func add_buff(s: GameEnums.Stat, value: float, seconds: float) -> void:
+	# Reptilian synergy: immune to slow.
+	if _reptilian and s == GameEnums.Stat.SPEED and value < 0.0:
+		return
 	_buffs.append({"stat": s, "value": value, "time": seconds})
 
 

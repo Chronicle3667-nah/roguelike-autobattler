@@ -1,28 +1,49 @@
 class_name HubRoom
 extends Node2D
-## A one-screen interior (GDD Hub page, indoor places): Research Center,
-## Builder House, Library and the Summoner Altar hall. The summoner walks in
-## from the door (west side), walks to a station and presses F to open its
-## menu; leaving is by the door or Back. The floor is the room's y 0 and the
-## room spans x 0..WIDTH. Placeholder drawing until interior art exists.
+## An interior (GDD Hub page, indoor places and "Interior layouts"): Research
+## Center, Builder House, Library and the Summoner Altar hall. Wider than the
+## screen, so the camera side-scrolls with the summoner. One door, in the
+## middle of the back wall: the summoner comes in there and the room spreads
+## into a west wing and an east wing, each with stations and things to look
+## at. A slower back-wall layer (arches, banners, lamps) scrolls behind the
+## stations. Leaving is by the door or Back. The floor is the room's y 0 and
+## the room spans x 0..width. Placeholder drawing until interior art exists;
+## spare floor is kept for stations of future features.
 
-const WIDTH := 1280.0
+## One screen; rooms are wider (ROOM_WIDTHS).
+const SCREEN_WIDTH := 1280.0
+## Room width per area, in pixels (1.5 to 2 screens).
+const ROOM_WIDTHS := {
+	&"research_center": 2240.0,
+	&"builder_house": 1920.0,
+	&"library": 2560.0,
+	&"summoner_altar": 2560.0,
+}
 const HEIGHT := 720.0
 ## Floor line, from the top of the screen.
 const FLOOR_Y := 560.0
-const DOOR_X := 110.0
 const REACH := 60.0
+## How fast the back wall scrolls compared with the room (0 = fixed, 1 = with it).
+const BACK_SPEED := 0.6
 const WALL := Color(0.24, 0.2, 0.26)
 const FLOOR := Color(0.36, 0.27, 0.19)
 const OUTLINE := Color(0, 0, 0, 0.45)
 const WOOD := Color(0.45, 0.31, 0.18)
-## Altar hall: statue x positions (one per leader, left to right) and the monolith.
-const STATUE_XS: Array[float] = [270.0, 430.0, 850.0, 1010.0, 1170.0]
-const MONOLITH_X := 640.0
+const CANDLE := Color(1.0, 0.82, 0.45)
+## Altar hall: statue x positions (one per leader, left to right: 2 in the
+## west wing, 3 in the east) and the monolith right behind the door.
+const STATUE_XS: Array[float] = [520.0, 820.0, 1720.0, 2000.0, 2280.0]
+const MONOLITH_X := 1450.0
+## Builder House: a station that shows what is built and what is left.
+const VILLAGE_MODEL := &"village_model"
 const STONE_SHADER := "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tfloat g = dot(c.rgb, vec3(0.3, 0.59, 0.11)) * 0.8 + 0.1;\n\tCOLOR = vec4(vec3(g), c.a);\n}"
 
 var area_id: StringName
 var display_name := ""
+## This room's width (ROOM_WIDTHS; one screen if not listed).
+var width := SCREEN_WIDTH
+## The door, in the middle of the back wall.
+var door_x := SCREEN_WIDTH / 2.0
 ## Stations: [{x, label, menu (StringName), arg}], x in room space.
 var stations: Array[Dictionary] = []
 
@@ -31,34 +52,67 @@ var _statue_leaders: Array[LeaderData] = []
 var _shown_unlocked := {}
 var _beam := 0.0
 var _beam_to := Vector2.ZERO
+var _back: Node2D
+var _specimen: Sprite2D
+
+
+func _ready() -> void:
+	# Back wall: drawn behind the room, scrolls slower (set_scroll).
+	_back = Node2D.new()
+	_back.show_behind_parent = true
+	_back.draw.connect(_draw_back)
+	add_child(_back)
 
 
 func setup(id: StringName, title: String) -> void:
 	area_id = id
 	display_name = title
+	width = ROOM_WIDTHS.get(id, SCREEN_WIDTH)
+	door_x = width / 2.0
 	stations.clear()
+	for statue in _statues:
+		statue.queue_free()
+	_statues.clear()
+	if _specimen:
+		_specimen.queue_free()
+		_specimen = null
 	match id:
 		MetaProgress.AREA_RESEARCH_CENTER:
-			stations.append({"x": 520.0, "label": "Research desk", "menu": id})
-			stations.append({"x": 960.0, "label": "Codex shelves", "menu": id})
+			stations.append({"x": 800.0, "label": "Research desk", "menu": id})
+			stations.append({"x": 1500.0, "label": "Codex shelves", "menu": id})
+			_make_specimen()
 		MetaProgress.AREA_BUILDER_HOUSE:
-			stations.append({"x": 700.0, "label": "Blueprint table", "menu": id})
+			stations.append({"x": 560.0, "label": "Blueprint table", "menu": id})
+			stations.append({"x": 1330.0, "label": "Village model", "menu": VILLAGE_MODEL})
 		MetaProgress.AREA_LIBRARY:
-			# GDD: one shelf of perk books per perk group.
-			var shelves := [["Life", MetaProgress.PERK_EXTRA_LIFE], ["Capacity", MetaProgress.PERK_FORGE_CAPACITY], ["Rerolls", MetaProgress.PERK_MUTATION_REROLL], ["Gold", MetaProgress.PERK_FAIR_PRICE], ["Essence", MetaProgress.PERK_ESSENCE_BONUS]]
-			for i in shelves.size():
-				stations.append({"x": 330.0 + i * 190.0, "label": "%s shelf" % shelves[i][0], "menu": id, "arg": shelves[i][1]})
+			# GDD: the librarian's table by the door opens the full perk menu;
+			# the shelves (one per perk group) open their perk; the lectern in
+			# the west nook holds the icon legend.
+			stations.append({"x": 1440.0, "label": "Librarian's table", "menu": id, "arg": &""})
+			var shelves := [[720.0, "Life", MetaProgress.PERK_EXTRA_LIFE], [1000.0, "Capacity", MetaProgress.PERK_FORGE_CAPACITY], [1760.0, "Rerolls", MetaProgress.PERK_MUTATION_REROLL], [1990.0, "Gold", MetaProgress.PERK_FAIR_PRICE], [2220.0, "Essence", MetaProgress.PERK_ESSENCE_BONUS]]
+			for shelf in shelves:
+				stations.append({"x": shelf[0], "label": "%s shelf" % shelf[1], "menu": id, "arg": shelf[2]})
+			stations.append({"x": 230.0, "label": "Icon legend", "menu": id, "arg": LibraryMenu.LEGEND})
 		MetaProgress.AREA_SUMMONER_ALTAR:
 			# Statues are decoration; the monolith opens the leader menu.
 			stations.append({"x": MONOLITH_X, "label": "Monolith: leaders", "menu": id})
 			_make_statues()
 	queue_redraw()
+	if _back:
+		_back.queue_redraw()
+
+
+## Back wall offset for the camera's room x (its left edge, 0 at the west
+## wall): moving it along with part of the scroll makes it look farther away.
+func set_scroll(left_edge: float) -> void:
+	if _back:
+		_back.position.x = left_edge * (1.0 - BACK_SPEED)
 
 
 ## Stations as interact targets in world space (the room's position added).
 func targets() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	result.append({"x": position.x + DOOR_X, "top": position.y - 150.0, "label": "Leave", "id": &"leave", "reach": REACH})
+	result.append({"x": position.x + door_x, "top": position.y - 150.0, "label": "Leave", "id": &"leave", "reach": REACH})
 	for station in stations:
 		var target := station.duplicate()
 		target["x"] = position.x + station.x
@@ -126,12 +180,12 @@ func refresh_statues() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, -FLOOR_Y, WIDTH, FLOOR_Y), WALL if area_id != MetaProgress.AREA_SUMMONER_ALTAR else Color(0.17, 0.14, 0.24))
-	draw_rect(Rect2(0, 0, WIDTH, HEIGHT - FLOOR_Y), FLOOR)
-	draw_rect(Rect2(0, 0, WIDTH, 6), FLOOR.darkened(0.35))
-	# Door back to the street.
-	draw_rect(Rect2(DOOR_X - 34, -130, 68, 130), Color(0.1, 0.07, 0.05))
-	draw_circle(Vector2(DOOR_X, -130), 34.0, Color(0.1, 0.07, 0.05))
+	_draw_wall_trim(_wall_color())
+	draw_rect(Rect2(0, 0, width, HEIGHT - FLOOR_Y), FLOOR)
+	draw_rect(Rect2(0, 0, width, 6), FLOOR.darkened(0.35))
+	# Door back to the street, in the middle of the back wall.
+	draw_rect(Rect2(door_x - 34, -130, 68, 130), Color(0.1, 0.07, 0.05))
+	draw_circle(Vector2(door_x, -130), 34.0, Color(0.1, 0.07, 0.05))
 	match area_id:
 		MetaProgress.AREA_RESEARCH_CENTER:
 			_draw_research()
@@ -143,47 +197,195 @@ func _draw() -> void:
 			_draw_altar()
 
 
+func _wall_color() -> Color:
+	return WALL if area_id != MetaProgress.AREA_SUMMONER_ALTAR else Color(0.17, 0.14, 0.24)
+
+
+## Back wall layer: the wall colour, tall arches with windows, banners and
+## hanging lamps. Wider than the room so it covers the screen while offset.
+func _draw_back() -> void:
+	var wall := _wall_color()
+	_back.draw_rect(Rect2(-400, -FLOOR_Y, width + 800, FLOOR_Y), wall)
+	var banner_colors := [Color(0.55, 0.2, 0.25), Color(0.2, 0.35, 0.55), Color(0.45, 0.32, 0.6)]
+	var x := 180.0
+	var i := 0
+	while x < width + 200.0:
+		# Arch with a window.
+		var arch := Rect2(x - 70, -470, 140, 300)
+		_back.draw_rect(arch, wall.darkened(0.22))
+		_back.draw_circle(Vector2(x, -470), 70.0, wall.darkened(0.22))
+		_back.draw_rect(Rect2(x - 40, -440, 80, 170), Color(0.35, 0.45, 0.62, 0.5))
+		_back.draw_circle(Vector2(x, -440), 40.0, Color(0.35, 0.45, 0.62, 0.5))
+		# Banner and a hanging lamp between arches.
+		var mid := x + 200.0
+		_back.draw_colored_polygon(PackedVector2Array([Vector2(mid - 26, -500), Vector2(mid + 26, -500), Vector2(mid + 26, -360), Vector2(mid, -380), Vector2(mid - 26, -360)]), banner_colors[i % banner_colors.size()])
+		_back.draw_line(Vector2(mid + 100, -FLOOR_Y), Vector2(mid + 100, -330), Color(0, 0, 0, 0.5), 2.0)
+		_back.draw_circle(Vector2(mid + 100, -322), 10.0, CANDLE.darkened(0.1))
+		_back.draw_circle(Vector2(mid + 100, -322), 22.0, Color(CANDLE, 0.15))
+		x += 400.0
+		i += 1
+
+
+## Pillars and a skirting board in front of the back wall.
+func _draw_wall_trim(wall: Color) -> void:
+	draw_rect(Rect2(0, -40, width, 40), wall.darkened(0.25))
+	var x := 120.0
+	while x < width:
+		if absf(x - door_x) > 120.0:
+			draw_rect(Rect2(x - 16, -FLOOR_Y, 32, FLOOR_Y), wall.darkened(0.3))
+		x += 400.0
+
+
 func _box(rect: Rect2, color: Color) -> void:
 	draw_rect(rect, color)
 	draw_rect(rect, OUTLINE, false, 3.0)
 
 
-func _shelf(x: float, width: float, height: float, colors: Array) -> void:
-	_box(Rect2(x - width / 2.0, -height, width, height), WOOD)
+## West: specimen jars (fill as more monsters are seen), the last seen
+## monster on a display stand, the research desk. East: codex shelves and the
+## milestone board (one lamp per element, lit when its codex is complete).
+func _draw_research() -> void:
+	var seen := float(MetaProgress.seen_monsters.size())
+	var total := float(maxi(1, GameData.monsters.size()))
+	for i in 6:
+		var jar := Rect2(170 + i * 50, -70 - (i % 2) * 16, 36, 70 + (i % 2) * 16)
+		_box(jar, Color(0.25, 0.3, 0.32, 0.8))
+		var fill := clampf(seen / total * 6.0 - i, 0.0, 1.0)
+		if fill > 0.0:
+			draw_rect(Rect2(jar.position.x + 4, jar.end.y - 4 - (jar.size.y - 8) * fill, jar.size.x - 8, (jar.size.y - 8) * fill), Color(0.35, 0.75, 0.6, 0.85))
+	# Display stand for the last monster seen.
+	_box(Rect2(500, -60, 90, 60), Color(0.43, 0.38, 0.35))
+	draw_rect(Rect2(505, -170, 80, 110), Color(0.7, 0.85, 0.95, 0.18))
+	draw_rect(Rect2(505, -170, 80, 110), Color(0.7, 0.85, 0.95, 0.5), false, 2.0)
+	var desk := 800.0
+	_box(Rect2(desk - 80, -90, 160, 90), WOOD)
+	_box(Rect2(desk - 50, -120, 50, 30), Color(0.85, 0.85, 0.75))
+	draw_circle(Vector2(desk + 50, -108), 14.0, Color(0.5, 0.8, 0.9))
+	for i in 5:
+		_shelf(1300.0 + i * 100.0, 90.0, 300.0, [Color(0.6, 0.3, 0.3), Color(0.3, 0.5, 0.4), Color(0.3, 0.4, 0.65), Color(0.7, 0.6, 0.3)])
+	# Milestone board.
+	var board := Rect2(1880, -330, 200, 150)
+	_box(board, WOOD.darkened(0.2))
+	_box(Rect2(1975, -180, 10, 180), WOOD.darkened(0.3))
+	var elements: Array = GameEnums.Element.values()
+	for i in elements.size():
+		var element: int = elements[i]
+		var at := Vector2(board.position.x + 28 + i * (144.0 / maxf(1, elements.size() - 1)), board.get_center().y)
+		var lit := _element_complete(element)
+		var color := GameEnums.element_color(element)
+		draw_circle(at, 13.0, color if lit else color.darkened(0.7))
+		if lit:
+			draw_circle(at, 22.0, Color(color, 0.25))
+
+
+func _element_complete(element: int) -> bool:
+	var line := GameData.monsters.filter(func(m: MonsterData) -> bool: return m.summonable and m.element == element)
+	return not line.is_empty() and line.all(func(m: MonsterData) -> bool: return MetaProgress.seen_monsters.has(m.id))
+
+
+## The last monster seen, standing in the display case (bobbing slightly).
+func _make_specimen() -> void:
+	if MetaProgress.seen_monsters.is_empty():
+		return
+	var monster := GameData.monster_by_id(MetaProgress.seen_monsters.back())
+	if monster == null or monster.sprite == null:
+		return
+	_specimen = Sprite2D.new()
+	_specimen.texture = monster.sprite
+	_specimen.scale = Vector2.ONE * 2.5
+	_specimen.position = Vector2(545, -110)
+	add_child(_specimen)
+
+
+func _shelf(x: float, shelf_width: float, height: float, colors: Array) -> void:
+	_box(Rect2(x - shelf_width / 2.0, -height, shelf_width, height), WOOD)
 	var rows := int(height / 60.0)
 	for r in rows:
 		var y := -height + 12 + r * 60.0
-		for b in int(width / 18.0) - 1:
-			draw_rect(Rect2(x - width / 2.0 + 10 + b * 18, y, 14, 44), colors[(b + r) % colors.size()])
-		draw_rect(Rect2(x - width / 2.0, y + 44, width, 6), WOOD.darkened(0.3))
+		for b in int(shelf_width / 18.0) - 1:
+			draw_rect(Rect2(x - shelf_width / 2.0 + 10 + b * 18, y, 14, 44), colors[(b + r) % colors.size()])
+		draw_rect(Rect2(x - shelf_width / 2.0, y + 44, shelf_width, 6), WOOD.darkened(0.3))
 
 
-func _draw_research() -> void:
-	_box(Rect2(440, -90, 160, 90), WOOD)
-	_box(Rect2(470, -120, 50, 30), Color(0.85, 0.85, 0.75))
-	draw_circle(Vector2(570, -108), 14.0, Color(0.5, 0.8, 0.9))
-	for i in 3:
-		_shelf(860.0 + i * 100.0, 90.0, 300.0, [Color(0.6, 0.3, 0.3), Color(0.3, 0.5, 0.4), Color(0.3, 0.4, 0.65), Color(0.7, 0.6, 0.3)])
-
-
+## West: lumber and the blueprint table. East: the village model (one little
+## building per rebuilt area) and the tool rack.
 func _draw_builder() -> void:
-	# Blueprint table with the street drawn on it.
-	_box(Rect2(560, -100, 280, 100), WOOD)
-	_box(Rect2(575, -124, 250, 28), Color(0.28, 0.45, 0.7))
-	for i in 8:
-		draw_rect(Rect2(585 + i * 29, -120 + (i % 3) * 4, 20, 18 - (i % 3) * 4), Color(0.85, 0.9, 1.0, 0.8))
-	_box(Rect2(950, -200, 120, 200), WOOD.darkened(0.15))
 	for i in 4:
-		draw_line(Vector2(960, -180 + i * 45), Vector2(1060, -180 + i * 45), Color(0.6, 0.6, 0.62), 4.0)
+		_box(Rect2(130, -24 - i * 24, 220, 22), WOOD.lightened(0.1))
+	var table := 560.0
+	_box(Rect2(table - 140, -100, 280, 100), WOOD)
+	_box(Rect2(table - 125, -124, 250, 28), Color(0.28, 0.45, 0.7))
+	for i in 8:
+		draw_rect(Rect2(table - 115 + i * 29, -120 + (i % 3) * 4, 20, 18 - (i % 3) * 4), Color(0.85, 0.9, 1.0, 0.8))
+	# Village model: a green base with a building per area; rebuilt ones in
+	# colour, still-ruined ones as grey outlines.
+	var model := 1330.0
+	_box(Rect2(model - 200, -90, 400, 90), WOOD.darkened(0.1))
+	_box(Rect2(model - 190, -110, 380, 22), Color(0.35, 0.5, 0.3))
+	var areas := _model_areas()
+	for i in areas.size():
+		var built: bool = MetaProgress.has_area(areas[i])
+		var rect := Rect2(model - 180 + i * (360.0 / areas.size()), -150 - (i % 3) * 10, 360.0 / areas.size() - 8, 40 + (i % 3) * 10)
+		if built:
+			_box(rect, Color(0.62, 0.5, 0.4).lerp(Color(0.5, 0.55, 0.75), float(i % 2)))
+		else:
+			draw_rect(rect, Color(0.7, 0.7, 0.7, 0.5), false, 2.0)
+	# Tool rack.
+	_box(Rect2(1660, -200, 120, 200), WOOD.darkened(0.15))
+	for i in 4:
+		draw_line(Vector2(1670, -180 + i * 45), Vector2(1770, -180 + i * 45), Color(0.6, 0.6, 0.62), 4.0)
 
 
+## Places on the street that can be (re)built, in street order.
+static func _model_areas() -> Array[StringName]:
+	var result: Array[StringName] = []
+	for id in [MetaProgress.AREA_BUILDER_HOUSE, MetaProgress.AREA_LIBRARY, MetaProgress.AREA_RESEARCH_CENTER, MetaProgress.AREA_GATE, MetaProgress.AREA_SUMMONER_ALTAR, MetaProgress.AREA_BLACKSMITH, MetaProgress.AREA_SHOP]:
+		result.append(id)
+	return result
+
+
+## West: reading nook with the legend lectern, Life and Capacity shelves.
+## By the door: the librarian's table. East: Rerolls, Gold and Essence
+## shelves, then a candle-lit desk (kept for future lore or tutorials).
 func _draw_library() -> void:
-	var colors := [[Color(0.8, 0.3, 0.35)], [Color(0.4, 0.6, 0.85)], [Color(0.7, 0.5, 0.95)], [Color(0.95, 0.78, 0.3)], [Color(0.6, 0.85, 1.0)]]
-	for i in stations.size():
-		_shelf(stations[i].x, 140.0, 320.0, colors[i] + [Color(0.5, 0.4, 0.3)])
+	var colors := {MetaProgress.PERK_EXTRA_LIFE: Color(0.8, 0.3, 0.35), MetaProgress.PERK_FORGE_CAPACITY: Color(0.4, 0.6, 0.85), MetaProgress.PERK_MUTATION_REROLL: Color(0.7, 0.5, 0.95), MetaProgress.PERK_FAIR_PRICE: Color(0.95, 0.78, 0.3), MetaProgress.PERK_ESSENCE_BONUS: Color(0.6, 0.85, 1.0)}
+	for station in stations:
+		var arg: Variant = station.get("arg")
+		if colors.has(arg):
+			_shelf(station.x, 140.0, 320.0, [colors[arg], Color(0.5, 0.4, 0.3)])
+	# Reading nook: rug, armchair, the lectern with the open legend book, candles.
+	draw_rect(Rect2(90, -6, 300, 6), Color(0.55, 0.25, 0.25))
+	_box(Rect2(300, -80, 70, 80), Color(0.5, 0.25, 0.3))
+	_box(Rect2(215, -110, 30, 110), WOOD)
+	_box(Rect2(190, -130, 80, 24), WOOD.lightened(0.1))
+	draw_rect(Rect2(198, -142, 64, 14), Color(0.92, 0.88, 0.75))
+	_candle(Vector2(130, -60))
+	# Librarian's table by the door.
+	_box(Rect2(1380, -80, 130, 80), WOOD)
+	_box(Rect2(1395, -104, 40, 24), Color(0.6, 0.3, 0.3))
+	_box(Rect2(1440, -96, 50, 16), Color(0.92, 0.88, 0.75))
+	_candle(Vector2(1495, -80))
+	# Candle-lit desk at the far east end.
+	_box(Rect2(2380, -86, 120, 86), WOOD.darkened(0.1))
+	_candle(Vector2(2400, -86))
+	_candle(Vector2(2480, -86))
+
+
+func _candle(at: Vector2) -> void:
+	draw_rect(Rect2(at.x - 4, at.y - 18, 8, 18), Color(0.95, 0.92, 0.82))
+	draw_circle(at + Vector2(0, -24), 5.0, CANDLE)
+	draw_circle(at + Vector2(0, -24), 16.0, Color(CANDLE, 0.2))
 
 
 func _draw_altar() -> void:
+	# West alcove: Ascension records (past runs) on a stone tablet.
+	_box(Rect2(120, -260, 180, 260), Color(0.13, 0.11, 0.18))
+	_box(Rect2(160, -200, 100, 140), Color(0.45, 0.42, 0.5))
+	for i in 5:
+		draw_line(Vector2(175, -180 + i * 24), Vector2(245, -180 + i * 24), Color(0.25, 0.22, 0.3), 3.0)
+	# East alcove: an empty pedestal kept for future leaders.
+	_box(Rect2(2360, -260, 180, 260), Color(0.13, 0.11, 0.18))
+	_box(Rect2(2390, -90, 120, 90), Color(0.43, 0.38, 0.35, 0.7))
 	for i in _statues.size():
 		var x := STATUE_XS[i]
 		_box(Rect2(x - 60, -90, 120, 90), Color(0.43, 0.38, 0.35))

@@ -41,7 +41,7 @@ static func build(panel: AreaPanel) -> void:
 	var capacity := MetaProgress.research_capacity()
 	var capacity_label := Label.new()
 	capacity_label.theme_type_variation = &"HeaderLabel"
-	capacity_label.text = "CAPACITY %d / %d  ·  Common 1, Rare 2, Mythical 3" % [used, capacity]
+	capacity_label.text = "CAPACITY %d / %d  ·  Common 1, Rare 2" % [used, capacity]
 	right.add_child(capacity_label)
 	var bar := CapacityBar.new()
 	right.add_child(bar)
@@ -135,6 +135,9 @@ static func _detail(panel: AreaPanel, right: VBoxContainer, bar: CapacityBar, us
 	button.focus_mode = Control.FOCUS_NONE
 	if chosen:
 		button.text = "Remove from the next run"
+	elif not MetaProgress.can_research(selected):
+		button.text = "Mythicals can't be taken"
+		button.disabled = true
 	else:
 		button.text = "Choose (%d capacity)" % cost
 		button.theme_type_variation = &"GreenButton"

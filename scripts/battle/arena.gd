@@ -28,9 +28,18 @@ var _team_forms: Array[LeaderFormData] = []
 ## the battle screen before `start`.
 var blessings: Array[Blessing.Type] = []
 var enemy_hp_multiplier := 1.0
+## Ultimate charge the leader starts the wave with (GDD round 6: it carries
+## over between waves and nodes); set by the battle screen before `start`.
+var ultimate_start_charge := 0.0
+## Seconds the current wave has run (bot log: GDD round 6 wave length).
+var battle_time := 0.0
 ## Wave damage meter for the player team:
 ## MonsterInstance -> {dealt, taken, healed}.
 var meter := {}
+## Leader contribution this wave (GDD round 5 bot log): damage, shields,
+## heals, skill casts, ultimates, the player team's total damage, and
+## seconds on the field vs on the leader bench.
+var leader_report := {}
 ## Team -> HP fraction for the next ally that dies (ultimate "revive" effects).
 var _team_revive: Dictionary = {}
 var _pulses: Array[Dictionary] = []  # {caster, skill, left, time}
@@ -44,6 +53,8 @@ var _effects: Array[Dictionary] = []  # short-lived lines / bursts to draw
 ## passives are unlocked.
 func start(player: Array[MonsterInstance], wave: WaveData, team_forms: Array[LeaderFormData], leader: MonsterInstance, ultimate_enabled: bool) -> void:
 	clear()
+	battle_time = 0.0
+	leader_report = {"damage": 0.0, "shields": 0.0, "heals": 0.0, "skills": 0, "ultimates": 0, "team_damage": 0.0, "team_heals": 0.0, "team_shields": 0.0, "field_time": 0.0, "bench_time": 0.0}
 	_ultimate_enabled = ultimate_enabled
 	_team_forms = team_forms
 	var no_forms: Array[LeaderFormData] = []
@@ -60,6 +71,8 @@ func start(player: Array[MonsterInstance], wave: WaveData, team_forms: Array[Lea
 		leader_unit.apply_stats(player_tiers, team_forms, 1.0, false)
 		leader_unit.set_meta(&"benched", true)
 		units.erase(leader_unit)
+	if leader_unit and ultimate_enabled:
+		leader_unit.ultimate_progress = ultimate_start_charge
 	var enemy_team: Array[MonsterInstance] = []
 	for spawn in wave.living_enemies():
 		enemy_team.append(spawn.instance)
@@ -74,7 +87,8 @@ func start(player: Array[MonsterInstance], wave: WaveData, team_forms: Array[Lea
 		battle_unit.is_boss = spawn.is_boss
 		_add_unit(battle_unit, inst, GameEnums.Team.ENEMY, inst.row(), BoardLayout.slot_position(inst.zone, inst.slot_index, GameEnums.Team.ENEMY))
 		battle_unit.apply_stats(enemy_tiers, no_forms, multiplier, false)
-		battle_unit.max_hp *= enemy_hp_multiplier
+		# Ascension multiplier and the GDD round 6 HP bonus for longer waves.
+		battle_unit.max_hp *= enemy_hp_multiplier * balance.enemy_hp_multiplier
 		battle_unit.base_stats[GameEnums.Stat.HP] = battle_unit.max_hp
 		battle_unit.hp = battle_unit.max_hp * spawn.hp_fraction
 		_spawn_of[battle_unit] = spawn
@@ -98,18 +112,15 @@ func _add_unit(battle_unit: BattleUnit, unit: MonsterInstance, team: GameEnums.T
 	units.append(battle_unit)
 
 
-## Beast synergy: the first N fielded Beast monsters (N = tier value) each
-## create a smaller copy that uses the same attack type. An evolved monster
-## summons its previous form.
+## Beast synergy (one tier at 3): each fielded Beast monster creates one
+## smaller copy that uses the same attack type. An evolved monster summons
+## its previous form; a Form 1 summons a smaller Form 1.
 func _spawn_beast_summons(team_units: Array[MonsterInstance], tiers: Dictionary, team: GameEnums.Team) -> void:
 	var beast := GameData.synergy_for(SynergyData.Kind.CLASS, GameEnums.MonsterClass.BEAST)
 	if beast == null or not tiers.has(beast):
 		return
-	var remaining := int(beast.tier_values[tiers[beast]])
 	for battle_unit in units.duplicate():
-		if remaining <= 0:
-			break
-		if battle_unit.team != team or not battle_unit.instance.classes().has(GameEnums.MonsterClass.BEAST):
+		if battle_unit.is_summon or battle_unit.team != team or not battle_unit.instance.classes().has(GameEnums.MonsterClass.BEAST):
 			continue
 		var form := GameData.previous_form(battle_unit.data)
 		var copy := MonsterInstance.new(form if form else battle_unit.data)
@@ -119,7 +130,6 @@ func _spawn_beast_summons(team_units: Array[MonsterInstance], tiers: Dictionary,
 		_add_unit(summon, copy, team, battle_unit.row, clamp_to_field(battle_unit.position + offset))
 		var no_forms: Array[LeaderFormData] = []
 		summon.apply_stats({}, no_forms, GameData.balance.beast_summon_stat_ratio, false)
-		remaining -= 1
 
 
 func clear() -> void:
@@ -157,6 +167,7 @@ func try_cast_ultimate(skill: SkillData) -> bool:
 	leader_unit.casting_ultimate = true
 	SkillCaster.cast(leader_unit, skill)
 	leader_unit.casting_ultimate = false
+	_add_leader_report("ultimates", 1)
 	return true
 
 
@@ -215,6 +226,9 @@ func _physics_process(delta: float) -> void:
 		return
 	for battle_unit in units.duplicate():
 		battle_unit.tick(delta)
+	battle_time += delta
+	if leader_unit:
+		_add_leader_report("bench_time" if leader_unit.has_meta(&"benched") else "field_time", delta)
 	# A benched support leader only charges its ultimate.
 	if leader_unit and leader_unit.has_meta(&"benched") and _ultimate_enabled:
 		leader_unit.ultimate_progress = minf(leader_unit.ultimate_progress + delta / GameData.balance.ultimate_fill_seconds, 1.0)
@@ -285,10 +299,11 @@ func _tick_pulses(delta: float) -> void:
 
 # --- Queries ---
 
+## Targetable enemies of `team` (a diving Aquatic can't be targeted).
 func enemies_of(team: GameEnums.Team) -> Array[BattleUnit]:
 	var result: Array[BattleUnit] = []
 	for battle_unit in units:
-		if battle_unit.alive and battle_unit.team != team:
+		if battle_unit.alive and battle_unit.team != team and not battle_unit.is_diving():
 			result.append(battle_unit)
 	return result
 
@@ -327,7 +342,7 @@ func enemies_in_range(of: BattleUnit, attack_range: float) -> Array[BattleUnit]:
 func enemies_near(around: BattleUnit, radius: float) -> Array[BattleUnit]:
 	var result: Array[BattleUnit] = []
 	for battle_unit in units:
-		if battle_unit.alive and battle_unit.team == around.team and battle_unit.position.distance_to(around.position) <= radius:
+		if battle_unit.alive and battle_unit.team == around.team and not battle_unit.is_diving() and battle_unit.position.distance_to(around.position) <= radius:
 			result.append(battle_unit)
 	return result
 
@@ -441,6 +456,9 @@ func report_attack(attacker: BattleUnit) -> void:
 func report_damage(source: BattleUnit, amount: float, target: BattleUnit = null) -> void:
 	if source and source.team == GameEnums.Team.PLAYER:
 		stats[LeaderData.Condition.DEAL_DAMAGE] += amount
+		_add_leader_report("team_damage", amount)
+		if _is_leader(source):
+			_add_leader_report("damage", amount)
 	_add_to_meter(source, "dealt", amount)
 	_add_to_meter(target, "taken", amount)
 
@@ -454,6 +472,43 @@ func report_heal(target: BattleUnit, amount: float, healer: BattleUnit = null) -
 	if target.team == GameEnums.Team.PLAYER:
 		stats[LeaderData.Condition.HEAL_HP] += amount
 	_add_to_meter(healer, "healed", amount)
+	# Leader report: self-heals (lifesteal etc.) count for the unit itself.
+	if target.team == GameEnums.Team.PLAYER:
+		_add_leader_report("team_heals", amount)
+		if _is_leader(healer if healer else target):
+			_add_leader_report("heals", amount)
+
+
+## A shield was given to `target`; `source` is who it counts for.
+func report_shield(source: BattleUnit, amount: float, target: BattleUnit) -> void:
+	if target.team != GameEnums.Team.PLAYER:
+		return
+	_add_leader_report("team_shields", amount)
+	if _is_leader(source):
+		_add_leader_report("shields", amount)
+
+
+## The leader's wave-start team shield on `target` (given in apply_stats,
+## so the shield was already reported under the target).
+func credit_leader_shield(target: BattleUnit, amount: float) -> void:
+	if target.team == GameEnums.Team.PLAYER and not _is_leader(target):
+		_add_leader_report("shields", amount)
+
+
+## A leader unit cast its skill.
+func report_skill(caster: BattleUnit) -> void:
+	if _is_leader(caster):
+		_add_leader_report("skills", 1)
+
+
+## The player's leader (it may cast from the leader bench).
+func _is_leader(unit: BattleUnit) -> bool:
+	return unit != null and is_instance_valid(unit) and unit.team == GameEnums.Team.PLAYER and unit.instance and unit.instance.is_leader and not unit.is_summon
+
+
+func _add_leader_report(key: String, amount: float) -> void:
+	if leader_report.has(key):
+		leader_report[key] += amount
 
 
 ## Player monsters only (summons are left out).

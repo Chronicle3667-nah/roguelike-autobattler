@@ -6,7 +6,7 @@
 script = ExtResource("1_emuue")
 archetype = 4
 display_name = "Thunder"
-description = "Thunder monsters' hits have a % chance to chain lightning to nearby enemies. Tier 4 also stuns for 0.5 s."
-thresholds = PackedInt32Array(3, 6, 9, 12)
-tier_values = PackedFloat32Array(20, 30, 40, 50)
-secondary_values = PackedFloat32Array(1, 2, 3, 3)
+description = "Thunder monsters' hits have a % chance to chain lightning to nearby enemies (extra targets). At 9 the chains also stun for 0.5 s."
+thresholds = PackedInt32Array(3, 6, 9)
+tier_values = PackedFloat32Array(20, 40, 50)
+secondary_values = PackedFloat32Array(1, 3, 3)

@@ -242,7 +242,7 @@ static func after_ranged_hit(unit: BattleUnit, target: BattleUnit, dealt: float)
 			PE.SHIELD_ON_HIT:
 				var ally := arena.lowest_hp_ally(unit)
 				if ally:
-					ally.add_shield(ally.max_hp * value / 100.0)
+					ally.add_shield(ally.max_hp * value / 100.0, null, unit)
 			PE.SLOW_ON_HIT:
 				target.add_buff(GameEnums.Stat.SPEED, -value, 2.0)
 			PE.SAP_ATTACK_SPEED:
@@ -373,7 +373,7 @@ static func on_skill_hit(unit: BattleUnit, target: BattleUnit, dealt: float) -> 
 			PE.SKILL_SHIELDS_ALLY:
 				var ally := unit.arena.lowest_hp_ally(unit)
 				if ally:
-					ally.add_shield(dealt * value / 100.0)
+					ally.add_shield(dealt * value / 100.0, null, unit)
 			PE.SKILL_CHAINS:
 				unit.chain_lightning(target, dealt, int(value))
 

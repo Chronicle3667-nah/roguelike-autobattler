@@ -13,13 +13,14 @@ const THEME_COLORS := {
 }
 ## What each node type gives (GDD reward sources).
 const REWARDS := {
-	MapNode.Type.BATTLE: "Gold for each kill and wave won, a pick of 3 rewards after each wave, sometimes a gear drop.",
-	MapNode.Type.ELITE: "Elite waves: extra Gold, a gear component pick and an extra monster pick.",
-	MapNode.Type.BOSS: "The act boss guards a chest with a tier 2 gear pick. Beat the final boss to win the run.",
+	MapNode.Type.BATTLE: "Gold for each wave won. Clearing the node: fixed Gold and a pick of 3 rewards.",
+	MapNode.Type.ELITE: "Clearing the node: more Gold, a pick of 3 rewards and an elite component pick.",
+	MapNode.Type.BOSS: "Clearing an act boss: Gold, a pick of 3 rewards and a chest with a tier 2 gear pick. Beat the final boss to win the run.",
 	MapNode.Type.EVENT: "A random event: treasure, evolution, recruits, blessings, trades and more.",
 	MapNode.Type.SHOP: "Buy monsters and gear, evolve monsters or train them.",
-	MapNode.Type.TREASURE: "Free gear components.",
+	MapNode.Type.TREASURE: "Free gear components or a mutation item.",
 	MapNode.Type.REST: "Restore 1 life, or pick 1 of 3 free gear pieces.",
+	MapNode.Type.MYTHIC_TRIAL: "A Mythical offers a task. Finish it and the Mythical joins you for free; fail it and nothing is lost. One trial at a time.",
 }
 const PANEL_WIDTH := 300.0
 const SLIDE_SECONDS := 0.2
@@ -54,6 +55,8 @@ func _ready() -> void:
 	_lives_label.text = "♥ %d / %d" % [RunState.lives, RunState.max_lives]
 	GoldText.apply(_gold_label, "%d{g}" % RunState.gold)
 	_leader_label.text = "%s · Lv %d" % [RunState.leader.current_form().monster.display_name, RunState.leader.level]
+	_show_threat()
+	_show_trial()
 	_canvas.build(map)
 	_build_legend()
 	_canvas.node_selected.connect(_open_node_panel)
@@ -68,6 +71,28 @@ func _ready() -> void:
 	_scroll.scroll_vertical = int(_canvas.current_row_y() - _scroll.size.y * 0.6)
 
 
+## GDD round 6 Threat score, after the act in the top bar.
+func _show_threat() -> void:
+	var label := Label.new()
+	label.text = RunState.threat_text()
+	label.tooltip_text = "Threat: the party's power (evolved forms, gear, mutations, Training, Mythicals).\nEnemy Attack and HP rise with it, up to +%d%%." % roundi((GameData.balance.threat_max_multiplier - 1.0) * 100.0)
+	label.mouse_filter = Control.MOUSE_FILTER_STOP
+	_act_label.add_sibling(label)
+
+
+## The active Mythic Trial quest, after the act in the top bar.
+func _show_trial() -> void:
+	var trial := RunState.trial
+	if trial == null:
+		return
+	var label := Label.new()
+	label.text = "Trial: %s" % trial.monster.display_name
+	label.tooltip_text = "Mythic Trial: %s.\n%s joins you for free when it's done." % [trial.task_text(), trial.monster.display_name]
+	label.mouse_filter = Control.MOUSE_FILTER_STOP
+	label.add_theme_color_override(&"font_color", GameEnums.rarity_color(GameEnums.Rarity.MYTHICAL))
+	_act_label.add_sibling(label)
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		_close_node_panel()
@@ -79,6 +104,8 @@ func _open_node_panel(node: MapNode) -> void:
 	_type_label.modulate = MapNodeView.TYPE_COLORS[node.type].lightened(0.3)
 	var waves := _canvas.wave_count(node)
 	_waves_label.text = "Row %d · %s" % [node.row + 1, "%d waves" % waves if waves > 0 else "no battle"]
+	if waves > 0:
+		_waves_label.text += "\n" + RunState.threat_text()
 	_rewards_label.text = REWARDS[node.type]
 	if node.mutant:
 		_type_label.modulate = MutationMark.COLOR

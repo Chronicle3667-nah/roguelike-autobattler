@@ -1,7 +1,8 @@
 extends Control
 ## GDD run end summary: Victory/Defeat banner, run stats (leader, nodes,
 ## waves, lives, Gold, summons, evolutions, MVP), the final team in its board
-## placement with gear, Essence earned and Back to hub.
+## placement with gear, Essence earned, Save run log (GDD round 5: writes
+## every run action to a file) and Back to hub.
 
 @onready var _banner: Label = %Banner
 @onready var _stats: GridContainer = %Stats
@@ -41,3 +42,12 @@ func _ready() -> void:
 	_notes.text = "\n".join(notes)
 	_notes.visible = not notes.is_empty()
 	%BackButton.pressed.connect(func() -> void: get_tree().change_scene_to_file(RunState.HUB_SCENE))
+	%SaveLogButton.pressed.connect(_save_log)
+
+
+func _save_log() -> void:
+	var path := RunLog.save()
+	var button: Button = %SaveLogButton
+	button.disabled = true
+	button.text = "Saved" if path != "" else "Couldn't save"
+	button.tooltip_text = path

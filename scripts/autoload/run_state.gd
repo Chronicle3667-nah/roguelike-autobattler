@@ -34,8 +34,9 @@ var pending_encounter: WaveFactory.Encounter = WaveFactory.Encounter.NORMAL
 var special_shop := false
 var nodes_cleared := 0
 var acts_cleared := 0
-## Evolved forms the Summoning Gate may offer this run: MonsterData -> true.
-## A form unlocks when the player gets it from a reward or by evolving.
+## Evolved forms the Gate, shops, rewards and events may offer this run:
+## MonsterData -> true. GDD round 5: a form unlocks only when the player
+## evolves that monster into it (not from rewards, mutation or the tamer).
 var gate_unlocked_forms := {}
 ## Run-wide counters for leader evolution conditions (LeaderData.Condition -> amount).
 var progress := {}
@@ -67,6 +68,11 @@ var last_result := {}
 var items: Array[ItemData] = []
 ## Mutations made this run (run end stats and the test bot).
 var mutations_made := 0
+## GDD Mythic Trial: the active quest (null when none).
+var trial: MythicTrial
+## GDD round 6: the leader's ultimate charge (0-1), kept between waves and
+## nodes until it's used.
+var ultimate_charge := 0.0
 
 
 func start_run(leader_data: LeaderData) -> void:
@@ -103,6 +109,8 @@ func start_run(leader_data: LeaderData) -> void:
 	last_result.clear()
 	progress.clear()
 	gate_unlocked_forms.clear()
+	trial = null
+	ultimate_charge = 0.0
 	for condition in LeaderData.Condition.values():
 		progress[condition] = 0
 	var leader_unit := MonsterInstance.new(leader.current_form().monster)
@@ -112,7 +120,7 @@ func start_run(leader_data: LeaderData) -> void:
 	# Research Center picks and Blacksmith gear come with the player.
 	for id in MetaProgress.codex_picks:
 		var monster := GameData.monster_by_id(id)
-		if monster:
+		if monster and MetaProgress.can_research(monster):
 			roster.add_to_bench(monster)
 	gear_inventory.clear()
 	for id in MetaProgress.blacksmith_picks:
@@ -121,6 +129,12 @@ func start_run(leader_data: LeaderData) -> void:
 			gear_inventory.append(piece)
 	_refresh_leader()
 	act_map = ActMap.generate(act, rng, balance)
+	RunLog.start(leader_data.display_name)
+	for unit in roster.units:
+		if not unit.is_leader:
+			RunLog.acquired("monster", unit.data.display_name, "Research Center")
+	for piece in gear_inventory:
+		RunLog.acquired("gear", piece.display_name, "Blacksmith")
 
 
 # --- Gold ---
@@ -150,15 +164,23 @@ func refresh_cost() -> int:
 func pay_refresh() -> bool:
 	if free_refresh_ready:
 		free_refresh_ready = false
+		RunLog.add("Refresh (free)")
 		return true
-	return spend_gold(GameData.balance.refresh_cost)
+	var paid := spend_gold(GameData.balance.refresh_cost)
+	if paid:
+		RunLog.add("Refresh (%d Gold)" % GameData.balance.refresh_cost)
+	return paid
 
 
 # --- Monsters & gear ---
 
 ## Adds a monster to the bench. Returns false when the bench is full.
-func add_monster(monster: MonsterData) -> bool:
-	return roster.add_to_bench(monster) != null
+## `source` names where it came from (run log): Gate, shop, node reward, ...
+func add_monster(monster: MonsterData, source := "") -> bool:
+	var added := roster.add_to_bench(monster) != null
+	if added and source != "":
+		RunLog.acquired("monster", monster.display_name, source)
+	return added
 
 
 ## GDD: monsters sell for their full (current form) price. Gear returns to the inventory.
@@ -168,6 +190,7 @@ func sell(unit: MonsterInstance) -> void:
 	gear_inventory.append_array(unit.gear)
 	roster.remove(unit)
 	add_gold(unit.data.summon_price)
+	RunLog.add("Sold %s for %d Gold" % [unit.data.display_name, unit.data.summon_price])
 
 
 ## GDD (approved): gear sells for half its shop
@@ -177,6 +200,7 @@ func gear_sell_price(piece: GearData) -> int:
 
 
 func sell_item(index: int) -> void:
+	RunLog.add("Sold %s for %d Gold" % [items[index].display_name, GameData.balance.item_sell_price])
 	items.remove_at(index)
 	add_gold(GameData.balance.item_sell_price)
 
@@ -185,6 +209,7 @@ func sell_gear(index: int) -> void:
 	var piece := gear_inventory[index]
 	gear_inventory.remove_at(index)
 	add_gold(gear_sell_price(piece))
+	RunLog.add("Sold %s for %d Gold" % [piece.display_name, gear_sell_price(piece)])
 
 
 func equip_gear(piece: GearData, unit: MonsterInstance) -> bool:
@@ -193,6 +218,7 @@ func equip_gear(piece: GearData, unit: MonsterInstance) -> bool:
 	gear_inventory.erase(piece)
 	unit.gear.append(piece)
 	roster.changed.emit()
+	RunLog.add("Equipped %s on %s" % [piece.display_name, unit.data.display_name])
 	return true
 
 
@@ -202,6 +228,7 @@ func unequip_gear(piece: GearData, unit: MonsterInstance) -> void:
 		unit.gear.erase(piece)
 		gear_inventory.append(piece)
 		roster.changed.emit()
+		RunLog.add("Unequipped %s from %s" % [piece.display_name, unit.data.display_name])
 
 
 ## `mutation_from`: the copy whose mutation the evolved form keeps (GDD: the
@@ -213,11 +240,13 @@ func evolve(unit: MonsterInstance, mutation_from: MonsterInstance = null) -> Mon
 	if evolved:
 		evolutions_made += 1
 		unlock_gate_form(evolved.data)
+		RunLog.add("Evolved into %s" % evolved.data.display_name)
 	return evolved
 
 
 ## Evolves one monster straight to its next form (shop / Evolution event).
 func evolve_single(unit: MonsterInstance) -> void:
+	RunLog.add("Evolved %s into %s" % [unit.data.display_name, unit.data.next_form.display_name])
 	unit.data = unit.data.next_form
 	evolutions_made += 1
 	unlock_gate_form(unit.data)
@@ -245,10 +274,21 @@ func mutate(first: MonsterInstance, second: MonsterInstance, result: MonsterData
 	unit.mutation_other = other
 	roster.units.append(unit)
 	mutations_made += 1
-	unlock_gate_form(result)
 	MetaProgress.mark_seen(result)
+	RunLog.add("Mutated %s + %s into %s (passive of %s)" % [first.data.display_name, second.data.display_name, result.display_name, inherited.display_name])
 	roster.changed.emit()
 	return returned
+
+
+## A Twist Serum or a Graft Stone, 50 / 50.
+func random_mutation_item() -> ItemData:
+	return GameData.item_of_kind(ItemData.Kind.TWIST_SERUM if rng.randf() < 0.5 else ItemData.Kind.GRAFT_STONE)
+
+
+## Adds a mutation item; `source` names where it came from (run log).
+func add_item(item: ItemData, source: String) -> void:
+	items.append(item)
+	RunLog.acquired("item", item.display_name, source)
 
 
 ## Uses one carried item of `kind`. Returns false when none is carried.
@@ -270,6 +310,7 @@ func twist_mutation(unit: MonsterInstance) -> bool:
 		return false
 	if not use_item(ItemData.Kind.TWIST_SERUM):
 		return false
+	RunLog.add("Used Twist Serum on %s" % unit.data.display_name)
 	var previous := unit.mutation
 	unit.mutation = unit.mutation_other
 	unit.mutation_other = previous
@@ -286,13 +327,14 @@ func graft_mutation(from: MonsterInstance, to: MonsterInstance) -> bool:
 		return false
 	from.move_mutation_to(to)
 	roster.changed.emit()
+	RunLog.add("Used Graft Stone: %s to %s" % [from.data.display_name, to.data.display_name])
 	return true
 
 
-## Adds a monster picked from a reward (wave, elite or Recruit event).
-func add_reward_monster(monster: MonsterData) -> bool:
-	unlock_gate_form(monster)
-	return add_monster(monster)
+## Adds a monster picked from a reward (node reward, Recruit event, Mythic
+## Trial or the tamer). It does not unlock its form for other sources.
+func add_reward_monster(monster: MonsterData, source := "node reward") -> bool:
+	return add_monster(monster, source)
 
 
 ## GDD Training: Gold cost of the next Training for `unit`, or -1 at the max.
@@ -307,6 +349,7 @@ func train(unit: MonsterInstance) -> bool:
 		return false
 	unit.training += 1
 	roster.changed.emit()
+	RunLog.add("Trained %s (level %d) for %d Gold" % [unit.data.display_name, unit.training, cost])
 	return true
 
 
@@ -317,6 +360,7 @@ func rarity_bonus(base: float) -> float:
 
 func add_blessing(type: Blessing.Type) -> void:
 	blessings.append(type)
+	RunLog.add("Blessing: %s" % Blessing.Type.keys()[type].capitalize())
 	if type == Blessing.Type.GREED:
 		max_lives = maxi(1, max_lives + Blessing.GREED_MAX_LIVES)
 		lives = mini(lives, max_lives)
@@ -329,7 +373,7 @@ func tamer_trade(unit: MonsterInstance) -> MonsterData:
 		return null
 	var result := GameData.random_of(rng, unit.data.rarity, unit.data.form + 1)
 	sacrifice(unit)
-	add_reward_monster(result)
+	add_reward_monster(result, "event: Wandering tamer")
 	MetaProgress.mark_seen(result)
 	return result
 
@@ -422,6 +466,7 @@ func combine_pieces(source_unit: MonsterInstance, source_index: int, target_unit
 	var result := combine_result(source_list[source_index], target_list[target_index], choice)
 	if result == null:
 		return null
+	RunLog.add("Combined %s + %s into %s" % [source_list[source_index].display_name, target_list[target_index].display_name, result.display_name])
 	target_list[target_index] = result
 	source_list.remove_at(source_index)
 	if source_unit or target_unit:
@@ -510,6 +555,7 @@ func level_up() -> bool:
 		return false
 	leader.level += 1
 	_refresh_leader()
+	RunLog.add("Leader to Lv %d for %d Gold" % [leader.level, cost])
 	return true
 
 
@@ -593,6 +639,7 @@ func depth() -> int:
 ## Opens the scene for a map node.
 func enter_node(node: MapNode) -> void:
 	current_node = node
+	RunLog.add("Entered node (%d Gold, %d lives)" % [gold, lives])
 	free_refresh_ready = MetaProgress.has_perk(MetaProgress.PERK_FREE_REFRESH)
 	match node.type:
 		MapNode.Type.BATTLE:
@@ -605,7 +652,7 @@ func enter_node(node: MapNode) -> void:
 		MapNode.Type.SHOP:
 			special_shop = false
 			get_tree().change_scene_to_file(SHOP_SCENE)
-		MapNode.Type.EVENT, MapNode.Type.TREASURE:
+		MapNode.Type.EVENT, MapNode.Type.TREASURE, MapNode.Type.MYTHIC_TRIAL:
 			get_tree().change_scene_to_file(EVENT_SCENE)
 		MapNode.Type.REST:
 			get_tree().change_scene_to_file(REST_SCENE)
@@ -614,6 +661,91 @@ func enter_node(node: MapNode) -> void:
 func start_battle(encounter: WaveFactory.Encounter) -> void:
 	pending_encounter = encounter
 	get_tree().change_scene_to_file(BATTLE_SCENE)
+
+
+## Accepts a Mythic Trial quest (one active at a time).
+func start_trial(new_trial: MythicTrial) -> void:
+	trial = new_trial
+	RunLog.add("Mythic Trial accepted: %s - %s" % [trial.monster.display_name, trial.task_text()])
+
+
+## A battle node was cleared: updates the Mythic Trial. Returns a message
+## for the player ("" when nothing changed).
+func trial_battle_cleared(encounter: WaveFactory.Encounter, lives_lost_here: int, fielded: Array[MonsterInstance], leader_alive: bool) -> String:
+	if trial == null:
+		return ""
+	trial.on_battle_cleared(encounter, lives_lost_here, fielded, leader_alive)
+	if trial.failed_at_boss(encounter):
+		return _end_trial("Mythic Trial failed: your leader fell. %s leaves." % trial.monster.display_name)
+	if not trial.done:
+		return ""
+	if add_reward_monster(trial.monster, "quest: Mythic Trial"):
+		return _end_trial("Mythic Trial complete! %s joins you for free." % trial.monster.display_name)
+	return "Mythic Trial complete! %s joins you once a bench slot is free." % trial.monster.display_name
+
+
+## A wave was lost: a "no life lost" Mythic Trial fails. Returns a message.
+func trial_life_lost() -> String:
+	if trial and trial.on_life_lost():
+		return _end_trial("Mythic Trial failed: you lost a life. %s leaves." % trial.monster.display_name)
+	return ""
+
+
+func _end_trial(message: String) -> String:
+	RunLog.add(message)
+	trial = null
+	return message
+
+
+## GDD round 6 Threat score of the whole party (field and bench): +1 per
+## form above Form 1, equipped gear +1 / +2 / +3 by tier, +2 per mutated
+## monster, +1 per Training level, +4 per Mythical (the leader's own
+## rarity doesn't count).
+func threat_score() -> int:
+	var score := 0
+	for unit in roster.units:
+		score += unit.data.form - 1
+		for piece in unit.gear:
+			score += piece.tier
+		if unit.is_mutated():
+			score += 2
+		score += unit.training
+		if not unit.is_leader and unit.data.rarity == GameEnums.Rarity.MYTHICAL:
+			score += 4
+	return score
+
+
+## Enemy Attack and HP multiplier from the Threat score (capped).
+func threat_multiplier() -> float:
+	var balance := GameData.balance
+	return minf(1.0 + balance.threat_percent_per_point / 100.0 * threat_score(), balance.threat_max_multiplier)
+
+
+## "Threat 54 · enemies +32%" (map top bar and node panel).
+func threat_text() -> String:
+	return "Threat %d · enemies +%d%%" % [threat_score(), roundi((threat_multiplier() - 1.0) * 100.0)]
+
+
+## GDD round 6: the leader's all-stats bonus from its level (0 at Lv 2).
+func leader_level_bonus_percent() -> float:
+	if leader == null:
+		return 0.0
+	return maxf(leader.level - 2, 0) * GameData.balance.leader_level_stat_percent
+
+
+## GDD round 5: fixed Gold for clearing a battle node, by encounter and act
+## (0 for the final boss, which ends the run).
+func node_gold(encounter: WaveFactory.Encounter) -> int:
+	var balance := GameData.balance
+	var table := PackedInt32Array()
+	match encounter:
+		WaveFactory.Encounter.NORMAL, WaveFactory.Encounter.AMBUSH:
+			table = balance.battle_node_gold
+		WaveFactory.Encounter.ELITE, WaveFactory.Encounter.AMBUSH_ELITE:
+			table = balance.elite_node_gold
+		WaveFactory.Encounter.ACT_BOSS:
+			table = balance.boss_node_gold
+	return table[mini(act, table.size() - 1)] if not table.is_empty() else 0
 
 
 ## Called when the current node is finished. Moves on to the map, the next
@@ -636,6 +768,7 @@ func complete_node() -> void:
 
 ## Ends the run, awards Summoner Essence and returns to the hub.
 func end_run(won: bool) -> void:
+	RunLog.add("Run ended: %s" % ("Victory" if won else "Defeat"))
 	var balance := GameData.balance
 	var earned := nodes_cleared * balance.essence_per_node + acts_cleared * balance.essence_per_act
 	if MetaProgress.has_perk(MetaProgress.PERK_ESSENCE_BONUS):

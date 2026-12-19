@@ -477,7 +477,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
   <h2>Gear &amp; items</h2>
   <div class="tablewrap"><table>
     <tr><th style="width:22%">Type</th><th>Rules</th></tr>
-    <tr><td>Gear (equipment)</td><td>Up to 3 per monster. Has tiers; combine lower-tier gear into stronger gear (like TFT). Depending on the recipe, a combine takes 2 or 3 pieces (recipes below). Gear can be unequipped at any time; the piece goes back to the player's inventory. All recipes can be checked in the recipe menu (see UI)</td></tr>
+    <tr><td>Gear (equipment)</td><td>Up to 3 per monster. Has tiers; combine lower-tier gear into stronger gear (like TFT). Depending on the recipe, a combine takes 2 or 3 pieces (recipes below). <b>Combining is drag-and-drop, like TFT (2026-12-18), with no Combine button</b>: drag one piece onto another (in the backpack or on a monster). Component onto component makes the tier 2 piece; a component onto a tier 2 piece makes the tier 3 piece when the three components match its recipe (every tier 3 recipe is 3 components, so it is always a tier 2 + 1 component). Hovering shows the result before release; a pair with no recipe shows “No recipe” and does not combine. A result made on a monster stays equipped on it. Gear can be unequipped at any time; the piece goes back to the player's inventory. All recipes can be checked in the recipe menu (see UI)</td></tr>
     <tr><td>Items</td><td>Consumables, used during the Preparation phase</td></tr>
     <tr><td>Mutation items</td><td><b>Twist Serum</b>: switch a mutated monster's inherited passive to the other sacrificed monster's passive. <b>Graft Stone</b>: move a mutation to another monster, including the leader. Dropped by mutant elites</td></tr>
   </table></div>
@@ -585,10 +585,11 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
     <tr><td>Mutation passive</td><td>Randomly inherits the full passive (including the position part) of one of the 2 sacrificed monsters. Keeps its own passive too. Before confirming, both possible passives are shown side by side, marked 50 / 50</td></tr>
     <tr><td>Mutation passive strength</td><td>Uses the numbers of the form the sacrificed monster was at and does not change when the mutated monster evolves. Each Training on the mutated monster also raises the mutation passive's numbers by 10% (up to +30%) (starting value)</td></tr>
     <tr><td>Limit</td><td>1 mutation per monster</td></tr>
-    <tr><td>Look</td><td>Mutated monsters have a small 🧬 icon and a purple aura that follows the sprite's outline on the board, bench and cards. The inspect panel shows the mutation passive in its own section, with where it came from</td></tr>
+    <tr><td>Look</td><td>Mutated monsters have a small 🧬 icon and a purple aura that follows the sprite's outline on the board, bench and cards. The inspect panel shows the mutation passive as a purple 🧬 pill inside the scrollable part (like the passive), with where it came from</td></tr>
     <tr><td>Shop station</td><td>The <b>Mutate</b> tab of the Shop's middle panel (next to Training and Evolve): drag 2 monsters into its two boxes → see the trait pool, cost and 50/50 passive preview → Confirm → pick 1 of 3 (free rerolls if unlocked)</td></tr>
     <tr><td>Unstable Lab (event)</td><td>A free mutation, but only 2 offers instead of 3 and no rerolls</td></tr>
     <tr><td>Mutant elites</td><td>From act 2, some elites are mutated (🧬 icon, carry another monster's passive). Beating one drops a Twist Serum or Graft Stone</td></tr>
+    <tr><td>Mutation items in shops</td><td>Added 2026-12-18 (too few sources): each Shop node has a 10% chance that one offer slot is a Twist Serum or Graft Stone (50/50), 6 Gold (sells for 3). Starting values, to tune</td></tr>
     <tr><td>Evolution</td><td>The mutation survives evolution. Mutated monsters combine with normal copies; when evolving, the player picks which copy (normal or mutated) becomes the evolved form</td></tr>
   </table></div>
 
@@ -859,52 +860,10 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
 <!-- ============ CONTENT SUGGESTIONS ============ -->
 <section id="content-ideas" data-title="Content Suggestions">
   <h1>Content Suggestions</h1>
-  <p class="lead">Proposed content: future synergies, events and Library perks. Proposals only, not part of the design until approved.</p>
+  <p class="lead">Proposed content: events and Library perks (future synergies are on Synergies.html). Proposals only, not part of the design until approved.</p>
 
-  <h2>Future elements</h2>
-  <div class="tablewrap"><table>
-    <tr><th style="width:22%">Element</th><th style="width:28%">Theme</th><th>Idea</th></tr>
-    <tr><td><span class="tag">Ice</span></td><td>Control / slow</td><td>Hits slow enemy movement and attack speed; higher tiers freeze briefly.</td></tr>
-    <tr><td><span class="tag">Dark</span></td><td>Lifesteal / execute</td><td>Heal for part of damage dealt; bonus damage to low-HP enemies.</td></tr>
-    <tr><td><span class="tag">Light</span></td><td>Cleanse / protection</td><td>Removes debuffs (burn, slow, stun) from allies; short damage immunity at high tiers.</td></tr>
-    <tr><td><span class="tag">Nature</span></td><td>Regen / thorns</td><td>Reflects part of melee damage back to attackers; slow passive regen.</td></tr>
-    <tr><td><span class="tag">Poison</span></td><td>Stacking debuff</td><td>Stacks that reduce enemy Defense and healing received. Contrasts with Fire's raw damage over time.</td></tr>
-    <tr><td><span class="tag">Metal</span></td><td>Armor break</td><td>Attacks ignore part of the target's Defense %.</td></tr>
-  </table></div>
-
-  <h2>Future classes</h2>
-  <div class="tablewrap"><table>
-    <tr><th style="width:22%">Class</th><th style="width:28%">Theme</th><th>Idea</th></tr>
-    <tr><td><span class="tag">Spirit</span></td><td>On-death effects</td><td>The first ally to die revives with part of its HP, or dying allies buff the team.</td></tr>
-    <tr><td><span class="tag">Insectoid</span></td><td>Attack stacking</td><td>Each consecutive hit on the same target deals more damage.</td></tr>
-    <tr><td><span class="tag">Golem</span></td><td>Damage reduction</td><td>Flat damage reduction per hit; good against fast, many-hit teams.</td></tr>
-    <tr><td><span class="tag">Fae</span></td><td>Debuff / trickery</td><td>Chance on hit to confuse an enemy so it attacks the wrong target briefly.</td></tr>
-    <tr><td><span class="tag">Undead</span></td><td>Sacrifice / revive</td><td>Monsters keep fighting for a few seconds at 0 HP before dying.</td></tr>
-  </table></div>
-
-  <h2>Proposed tier values: future archetypes</h2>
-  <div class="tablewrap"><table>
-    <tr><th>Archetype</th><th>3</th><th>6</th><th>9</th><th>12</th></tr>
-    <tr><td>Ice (slow on hit)</td><td>10%</td><td>20%</td><td>30%</td><td>30% + 20% chance to freeze 1 s</td></tr>
-    <tr><td>Dark (lifesteal / bonus dmg to &lt;30% HP)</td><td>5% / 10%</td><td>10% / 20%</td><td>15% / 30%</td><td>25% / 50%</td></tr>
-    <tr><td>Light (cleanse allies every)</td><td>6 s</td><td>5 s</td><td>4 s</td><td>3 s + 1 s immunity</td></tr>
-    <tr><td>Nature (thorns, % melee dmg / regen per 3 s)</td><td>10% / 1%</td><td>20% / 1%</td><td>30% / 2%</td><td>40% / 3%</td></tr>
-    <tr><td>Poison (max stacks; each −2% Def, −5% healing)</td><td>3</td><td>5</td><td>7</td><td>10</td></tr>
-    <tr><td>Metal (Defense ignored)</td><td>10%</td><td>20%</td><td>30%</td><td>40%</td></tr>
-    <tr><td>Spirit (revives / HP on revive)</td><td>1 / 30%</td><td>1 / 50%</td><td>2 / 50%</td><td>3 / 60%</td></tr>
-    <tr><td>Insectoid (dmg per consecutive hit, max 5)</td><td>+3%</td><td>+5%</td><td>+7%</td><td>+10%</td></tr>
-    <tr><td>Golem (flat dmg reduction per hit)</td><td>5</td><td>10</td><td>15</td><td>20</td></tr>
-    <tr><td>Fae (confuse chance, 1.5 s)</td><td>5%</td><td>10%</td><td>15%</td><td>20%</td></tr>
-    <tr><td>Undead (seconds alive at 0 HP)</td><td>1 s</td><td>2 s</td><td>3 s</td><td>4 s</td></tr>
-  </table></div>
-  <p style="font-size:13px;color:var(--muted)">All numbers are starting points for balancing.</p>
-
-  <h2>Design notes</h2>
-  <ul>
-    <li>Keep each new archetype to one clear role so it does not overlap existing ones (e.g. Water = healing, Aquatic = max HP).</li>
-    <li>Add counters as the roster grows: Light counters Fire/Poison/Ice debuffs; Metal counters Reptilian/Earth Defense; Poison counters Water healing.</li>
-    <li>New archetypes need enough monsters to reach the 12 threshold, so each likely needs at least 6–8 monsters (evolved forms count separately).</li>
-  </ul>
+  <h2>Future synergies</h2>
+  <p>Future elements and classes now have their own page: <a href="Synergies.html"><b>Synergies.html</b></a> (2026-12-18). It holds the older ideas from this page (Ice, Dark, Light, Nature, Poison, Steel (was Metal), Spirit, Insectoid, Golem, Fae, Undead) plus new non-humanoid class ideas to go with Steel, Dark and Light. Confirmed ones move into the Synergies page of this GDD.</p>
 
   <h2>Event ideas</h2>
   <ul class="sugg">
@@ -958,7 +917,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
     <tr><td>Spawn</td><td>Right in front of the Gate, so starting a run is the shortest walk</td></tr>
     <tr><td>NPC houses</td><td>One NPC house between each pair of places, in varied sizes (some wide, some tall), decoration for now (lit windows, a villager walking past)</td></tr>
     <tr><td>Modular street</td><td>Built from blocks (place block + house block); new places or houses can be added later and the street grows. Fast travel and the map use the same list, so the length can change with future features</td></tr>
-    <tr><td>Outdoor vs indoor</td><td>Outdoor, interact directly with F: Blacksmith, Shop, Gate. Indoor (press F at the door, walk to a station inside, F to open its menu; leave by the door or Back): Research Center, Builder House, Library, Summoner Altar hall. Each interior is one screen wide (no scrolling)</td></tr>
+    <tr><td>Outdoor vs indoor</td><td>Outdoor, interact directly with F: Blacksmith, Shop, Gate. Indoor (press F at the door, walk to a station inside, F to open its menu; leave by the door or Back): Research Center, Builder House, Library, Summoner Altar hall. Each interior is wider than the screen (about 1.5 to 2 screens) and side-scrolls like the street: the camera follows the summoner with the same look-ahead and stops at the room's walls. Widths now: Builder House 1920 px, Research Center 2240 px, Library 2560 px, Altar hall 2560 px (one screen is 1280 px). The door is at the west end</td></tr>
     <tr><td>Locked areas</td><td>Shown as ruins with scaffolding and a sign “Rebuild at the Builder House · cost”; F on the sign explains it. After building, a short rebuild animation plays the first time you walk past. Locked places can still be travelled to</td></tr>
     <tr><td>Scale</td><td>Indoor buildings (Research Center, Builder House, Library, Altar hall) are the biggest fronts on the street; outdoor stations and NPC houses are smaller, but every building is at least about 4× the summoner's height (NPC houses vary: some wide and low, some taller and narrow, but never taller than the Gate). The camera is zoomed in so about 3 fronts fit on screen at once</td></tr>
     <tr><td>Camera and layers</td><td>Side view; the camera follows the summoner with a little look-ahead in the walking direction. 3 parallax layers behind the street (far: hills, the lake with the lighthouse and fishing hut; mid: trees and fences; street), plus foreground props (lamps, crates)</td></tr>
@@ -1071,8 +1030,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
     <tr><td>Summoning Gate bar</td><td>One row along the bottom: leader panel and Upgrade on the left, 6 monster cards (image, element + class, price, rarity), then Gold, Refresh and Lock stacked on the right. Hovering a card lifts it and runs the synergy preview</td></tr>
     <tr><td>Leader panel</td><td>Left end of the Gate bar: leader portrait and level, next-level cost with the Upgrade button, evolution condition progress bar, ultimate charge bar. When the ultimate is ready the portrait glows; tap the portrait or the leader on the board to use it</td></tr>
     <tr><td>Synergy tracker</td><td>Full list on the left: icon, name, count / next threshold and tier pips. Active synergies on top, partial ones dimmed below. The synergy preview highlights the row a hovered Gate card would raise</td></tr>
-    <tr><td>Gear backpack</td><td>Panel under the synergy tracker showing unequipped gear. <b>Holds at most 8 pieces</b> (shown as 8 slots, e.g. 5/8); equipped gear does not count. When new gear arrives with the backpack full, a prompt offers: equip it on a monster, swap it for a backpack piece (the old piece is discarded), or leave it. Drag gear onto a monster to equip it; drag it off to unequip. Small gold markers under a monster show how many pieces it wears. The 📜 Recipes button sits in this panel's header</td></tr>
-    <tr><td>Inspect panel (tooltips)</td><td>Tooltips open in a fixed panel on the right instead of next to the pointer: portrait, rarity/form/role, element + class, stats, skill, passive and equipped gear. Hover on PC, long-press on mobile</td></tr>
+    <tr><td>Gear backpack</td><td>Panel under the synergy tracker showing unequipped gear. <b>Holds at most 8 pieces</b> (shown as 8 slots, e.g. 5/8); equipped gear does not count. When new gear arrives with the backpack full, a prompt offers: equip it on a monster, swap it for a backpack piece (the old piece is discarded), or leave it. Drag gear onto a monster to equip it; drag it off to unequip. <b>No drag-instruction text in the panel (2026-12-18)</b>; in its place a 🗑 Discard drop zone: drag a piece onto it to throw it away (no Gold; selling is only in the shop Sell basket). Small gold markers under a monster show how many pieces it wears. The 📜 Recipes button sits in this panel's header</td></tr>
+    <tr><td>Inspect panel (tooltips)</td><td>Tooltips open in a fixed panel on the right instead of next to the pointer: portrait, rarity/form/role, element + class, stats, skill, passive and equipped gear. Hover on PC, long-press on mobile. <b>View only (2026-12-18): no upgrade buttons here</b>; Training, Evolve and Mutate happen only at Shop nodes</td></tr>
     <tr><td>View enemy / Begin battle</td><td>Above the Gate bar on the right: 👁 View enemy, then the green Begin battle button</td></tr>
   </table></div>
 
@@ -1139,7 +1098,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
     <tr><td>Damage number colors</td><td>By attack kind, in floating numbers and hit flashes: Melee white · Ranged sky blue · Skill pink · Ultimate gold, larger, with "!" · Burn and other damage over time small orange · Poison lime · Heal green with "+" · Shield pale grey-blue (no crit color; crit is not in the design)</td></tr>
     <tr><td>Attack kind tags</td><td>The words Melee, Ranged, Skill and Ultimate appear as small tags in the same colors. A monster's Attacks line is two tags with icons, e.g. [Melee · Claw] [Ranged · Fireball]</td></tr>
     <tr><td>Status keywords</td><td>Bold keyword + icon + color: 🔥 Burn, 💫 Stun, 🐌 Slow, 🛡 Shield, ✚ Heal, ☠ Poison, ⚡ Chain, 💥 Splash, 🌵 Thorns. Hover (long-press on mobile) shows the full rule in a small popup, so descriptions don't repeat it. The same icons float over units in battle while the effect is active</td></tr>
-    <tr><td>Monster card</td><td>Layout “Corner badges” (chosen 2026-12-18, UILayout.html → Monster card B), used in the Gate, shop offers and rewards: trait icons stacked top-left, form stars top-right, sprite about 2.5× in the middle, name, then the Key line under the name (full width, wraps, never clipped), cost at the bottom; rarity frame colors as before</td></tr>
+    <tr><td>Field cap counter</td><td>Added 2026-12-18 (playtesters forgot the cap). A badge on the board itself, bottom-right of the player rows, during Preparation: “👥 5 / 6” in big digits (field count / field cap). Green while there is room, gold when full (“FIELD FULL”), red if over. Dragging a monster onto a full field: the badge flashes red and shakes, empty slots tint red, the drop is refused with “Field full: level up your leader”. When the cap rises on a leader level-up the badge pulses with +1 / +2. Hidden or dimmed during battle</td></tr>
+<tr><td>Monster card</td><td>Layout “Corner badges” (chosen 2026-12-18, UILayout.html → Monster card B), used in the Gate, shop offers and rewards: trait icons stacked top-left, form stars top-right, sprite about 2.5× in the middle, name, then the Key line under the name (full width, wraps, never clipped), cost at the bottom; rarity frame colors as before</td></tr>
 <tr><td>Form stars</td><td>Every “Form 1 / 2 / 3” in menus is shown as gold stars ★ / ★★ / ★★★ (name “Form N” on hover / long-press). Unreached forms of the monster can show as dim ☆, e.g. ★☆☆ for a Form 1 Common. Leader levels stay as numbers</td></tr>
 <tr><td>Trait icons</td><td>Element and class words (Fire, Water, Wind, Earth, Thunder; Beast, Aquatic, Avian, Draconic, Reptilian) are shown as the same icons as the synergy tracker, in the trait color, in every monster menu (Gate and shop cards, Before/After boxes, inspect panel, rewards, codex, Research, mutation ritual). The name shows on hover / long-press. Icon + word only where there is room (synergy tracker, codex section headers)</td></tr>
 <tr><td>Key line</td><td>Each monster has a 1-line Key in gold at the top of its card and inspect panel: its role plus its standout effect, e.g. "★ Frontline burner", "Backline healer", "Shield tank". Shop and Summoning Gate cards show only the Key, the icons and the price; the full text stays in the inspect panel. Each roster monster needs a Key written for it</td></tr>
@@ -1154,7 +1114,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
   <ul>
     <li><b>Gate lock:</b> a lock button on the Summoning Gate bar keeps the current 6 offers for the next Preparation phase.</li>
     <li><b>Synergy preview:</b> hovering a Summoning Gate card highlights which synergies it would raise and to what tier.</li>
-    <li><b>Settings menu:</b> audio, default battle speed, key bindings.</li>
+    <li><b>Settings menu:</b> audio, default battle speed, key bindings, and <b>Text size</b> (Display tab, added 2026-12-18): Normal 100% (body 8 px) / Large 150% (12 px) / Extra large 200% (16 px); default Large on mobile, Normal on Windows; scales all UI text, panels wrap or grow so nothing is clipped, applies at once with a preview line.</li>
     <li><b>Sprite centering:</b> many base and Form 2 sprites are small and sit at the bottom of their 32x32 canvas. Wherever a monster is shown in a slot, card, tile, tree node or portrait, center it by its visible pixels (the opaque area), not by the canvas. Keep the pixel scale the same for every form, so small forms still look small.</li>
     <li><b>No form badges:</b> monsters on the board, bench and cards show no form number (F1/F2/F3). Each form has its own sprite, so the art shows the form. Where a menu names the form in text, it uses stars (see Readability).</li>
     <li>Everything works with a single pointer; hover = long-press on mobile.</li>
@@ -1258,12 +1218,21 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
   <p class="lead">Open questions, followed by optional additions. Nothing here is part of the design until approved.</p>
 
   <h2>Needs more information</h2>
+  <p>The wider-interior questions and ideas below are also in HubSide.html (Round 3: Indoor layout), with Confirm / Scratch buttons.</p>
   <ul>
-    <li>None right now.</li>
+    <li><b>Wider interiors, walking time.</b> The summoner walks 90 px/s and runs 180 px/s, so crossing the Library or Altar hall (2560 px) takes about 28 s walking or 14 s running. Is that fine, or should rooms be narrower, or the summoner move faster indoors?</li>
+    <li><b>Wider interiors, what fills the extra space.</b> Right now there are placeholder pillars, windows, specimen jars (Research Center) and a lumber stack (Builder House). Should the extra space hold more stations (new menus), NPCs to talk to, or decoration only?</li>
+    <li><b>Altar hall statues.</b> The five statues are now spread over the wider hall, 2 west of the monolith and 3 east, so the first visit walks past two statues before the monolith. Keep that, or put the monolith at the far east end so all five statues line the walk?</li>
+    <li><b>Room exits.</b> One door at the west end only, or a second door at the east end leading back to the street (so the summoner never has to walk back)?</li>
   </ul>
 
   <h2>Suggested additions</h2>
-  <p>None pending. All earlier suggestions have been added to the design.</p>
+  <ul>
+    <li><b>Interior parallax.</b> A slower back-wall layer (arches, banners, hanging lamps) behind the stations, like the street's 3 parallax layers, so the wider rooms feel deep while scrolling.</li>
+    <li><b>Fast travel inside rooms.</b> The minimap could show the room's stations while indoors; clicking one walks or fades the summoner to it, as the street map does for places.</li>
+    <li><b>Station signposts.</b> A small floating label over each station when it is off screen (an arrow at the screen edge), so the player knows which way to walk in a long room.</li>
+    <li><b>Per-room ambience.</b> Library: candles and a reading nook at the far end; Research Center: a monster specimen display that shows the last seen monster; Builder House: the village model gains a building each time one is rebuilt.</li>
+  </ul>
 </section>
 
 </main>

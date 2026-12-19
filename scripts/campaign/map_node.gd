@@ -2,7 +2,8 @@ class_name MapNode
 extends RefCounted
 ## One node on an act map.
 
-enum Type { BATTLE, ELITE, EVENT, SHOP, TREASURE, REST, BOSS }
+## MYTHIC_TRIAL (GDD round 6): one ★ node per act, rows 3 to 6.
+enum Type { BATTLE, ELITE, EVENT, SHOP, TREASURE, REST, BOSS, MYTHIC_TRIAL }
 
 var type: Type = Type.BATTLE
 var row := 0
@@ -31,6 +32,8 @@ func label() -> String:
 			return "Rest"
 		Type.BOSS:
 			return "Boss"
+		Type.MYTHIC_TRIAL:
+			return "Mythic Trial"
 	return ""
 
 
@@ -48,4 +51,6 @@ func short_label() -> String:
 			return "R"
 		Type.BOSS:
 			return "BOSS"
+		Type.MYTHIC_TRIAL:
+			return "★"
 	return "B"

@@ -21,6 +21,9 @@ const TYPE_COLORS := {
 	MapNode.Type.SHOP: Color("#E0A526"),
 	MapNode.Type.TREASURE: Color("#F08C2E"),
 	MapNode.Type.REST: Color("#3DAA5C"),
+	# Not in the GDD color table (★ icon only): magenta, apart from the
+	# shop's gold and the elite's purple.
+	MapNode.Type.MYTHIC_TRIAL: Color("#C24FA0"),
 }
 const VISITED_COLOR := Color(0.45, 0.45, 0.47)
 const UNREACHABLE_ALPHA := 0.45
@@ -129,6 +132,13 @@ func _draw_icon(c: Vector2, s: float) -> void:
 			draw_rect(Rect2(c + Vector2(-s, -s * 0.5), Vector2(s * 2, s * 1.3)), white)
 			draw_line(c + Vector2(-s, -s * 0.05), c + Vector2(s, -s * 0.05), TYPE_COLORS[type], 2.0)
 			draw_rect(Rect2(c + Vector2(-s * 0.15, -s * 0.2), Vector2(s * 0.3, s * 0.35)), TYPE_COLORS[type])
+		MapNode.Type.MYTHIC_TRIAL:  # ★
+			var star := PackedVector2Array()
+			for i in 10:
+				var radius := s * (1.05 if i % 2 == 0 else 0.45)
+				var angle := -PI / 2.0 + i * PI / 5.0
+				star.append(c + Vector2(cos(angle), sin(angle)) * radius)
+			draw_colored_polygon(star, white)
 		MapNode.Type.REST:  # campfire
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.5, s * 0.5), c + Vector2(0, -s), c + Vector2(s * 0.5, s * 0.5)]), Color(1, 0.85, 0.3))
 			draw_line(c + Vector2(-s, s * 0.8), c + Vector2(s, s * 0.5), white, 3.0)

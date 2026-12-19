@@ -229,11 +229,16 @@ func research_used() -> int:
 	return used
 
 
+## GDD round 5: Mythicals can't be taken (only the Mythic Trial gives them).
+static func can_research(monster: MonsterData) -> bool:
+	return monster.rarity != GameEnums.Rarity.MYTHICAL
+
+
 ## Picks or unpicks a base form for the next run. Returns false when it does not fit.
 func toggle_research_pick(monster: MonsterData) -> bool:
 	if codex_picks.has(monster.id):
 		codex_picks.erase(monster.id)
-	elif monster.form == 1 and research_used() + research_cost(monster) <= research_capacity():
+	elif monster.form == 1 and can_research(monster) and research_used() + research_cost(monster) <= research_capacity():
 		codex_picks.append(monster.id)
 	else:
 		return false

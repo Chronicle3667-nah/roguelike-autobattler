@@ -6,7 +6,7 @@ extends Control
 ## it (synergy change, or who can use the gear), Reroll below, and a Hide
 ## button that hides the overlay for a look at the board.
 
-## `choice` is a MonsterData, a GearData, or null when skipped.
+## `choice` is a MonsterData, a GearData, an ItemData, or null when skipped.
 signal picked(choice: Resource)
 signal reroll_requested
 
@@ -42,7 +42,18 @@ func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full
 		var column := VBoxContainer.new()
 		column.add_theme_constant_override(&"separation", 6)
 		_cards.add_child(column)
-		if option is GearData:
+		if option is ItemData:
+			# A mutation item (boss chest): its name in purple on a plain card.
+			var item_card := Button.new()
+			item_card.custom_minimum_size = CARD_SIZE
+			item_card.focus_mode = Control.FOCUS_NONE
+			item_card.text = option.display_name
+			item_card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			item_card.add_theme_color_override(&"font_color", MutationMark.COLOR)
+			RichTip.set_tip(item_card, "[b]%s[/b]\n%s" % [option.display_name, Readable.format(option.description)])
+			column.add_child(item_card)
+			item_card.pressed.connect(_on_pick.bind(option))
+		elif option is GearData:
 			var gear_card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
 			gear_card.custom_minimum_size = CARD_SIZE
 			column.add_child(gear_card)
@@ -75,16 +86,25 @@ func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full
 ## the same card screen as "Wave cleared! Pick 1": one card per piece with
 ## its short description under it. Returns the picked piece.
 static func pick_gear(parent: Node, title: String, choices: Array[GearData]) -> GearData:
+	return await pick(parent, title, choices) as GearData
+
+
+## Gear and mutation item picks (the boss chest mixes both). Returns the
+## picked option.
+static func pick(parent: Node, title: String, choices: Array) -> Resource:
 	var dialog: RewardDialog = load("res://scenes/ui/reward_dialog.tscn").instantiate()
 	parent.add_child(dialog)
 	var hints := PackedStringArray()
-	for piece in choices:
-		# Components share one long generic text; a short line is enough.
-		hints.append("Component · tier 1" if piece.tier == 1 else Readable.plain(piece.description))
+	for option: Resource in choices:
+		if option is ItemData:
+			hints.append("Mutation item")
+		else:
+			# Components share one long generic text; a short line is enough.
+			hints.append("Component · tier 1" if option.tier == 1 else Readable.plain(option.description))
 	dialog.open(title, choices, -1, 0, false, hints)
 	var choice: Resource = await dialog.picked
 	dialog.queue_free()
-	return choice as GearData if choice else choices[0]
+	return choice if choice else choices[0]
 
 
 func _set_hidden(hidden: bool) -> void:

@@ -3,8 +3,9 @@ extends Node2D
 ## summoner walks left / right (A / D or ← / →, Shift to run), F interacts
 ## with the target in reach: outdoor places (Blacksmith, Shop, Gate) open
 ## their menu directly; indoor places (Research Center, Builder House,
-## Library, Summoner Altar hall) are entered by their door into a
-## one-screen room with stations. M or the minimap opens the map strip for
+## Library, Summoner Altar hall) are entered by their door into a wide,
+## side-scrolling room with stations (door in the middle; indoors the
+## minimap lists the room's stations, click one to go there). M or the minimap opens the map strip for
 ## fast travel. HUD: minimap top-right, Essence under it, area name
 ## top-centre, interact prompt above the target.
 
@@ -36,6 +37,8 @@ var _target: Dictionary = {}
 var _look := 0.0
 ## On-screen buttons, only on touch screens.
 var _touch: TouchControls
+## Indoor minimap: the room's stations (replaces the street strip indoors).
+var _room_strip: RoomStrip
 
 @onready var _street: HubStreet = %Street
 @onready var _backdrop: Node2D = %Backdrop
@@ -65,6 +68,11 @@ func _ready() -> void:
 	_map_strip.clickable = true
 	_minimap.tapped.connect(_toggle_map)
 	_map_strip.place_clicked.connect(_travel_to)
+	_room_strip = RoomStrip.new()
+	_room_strip.custom_minimum_size = _minimap.custom_minimum_size
+	_room_strip.hide()
+	_minimap.add_sibling(_room_strip)
+	_room_strip.station_clicked.connect(_go_to_station)
 	%MapClose.pressed.connect(_toggle_map)
 	_map.hide()
 	_fade.color.a = 0.0
@@ -92,6 +100,10 @@ func _process(delta: float) -> void:
 	_camera.position = _camera.position.lerp(_camera_goal(), minf(1.0, delta * FOLLOW))
 	_minimap.player_x = _summoner.position.x if _room == null else _street_x_of_room()
 	_minimap.queue_redraw()
+	if _room:
+		_room_strip.player_x = _summoner.position.x - _room.position.x
+		_room_strip.queue_redraw()
+		_room.set_scroll(_camera.position.x - _room.position.x - get_viewport_rect().size.x / 2.0)
 	if _room == null:
 		_area_label.text = _street.area_name_at(_summoner.position.x)
 		_check_rebuilds()
@@ -117,9 +129,12 @@ func _menu_open() -> bool:
 
 
 func _camera_goal() -> Vector2:
-	if _room:
-		return _room.position + Vector2(HubRoom.WIDTH / 2.0, HubRoom.HEIGHT / 2.0 - HubRoom.FLOOR_Y)
 	var half := get_viewport_rect().size.x / 2.0
+	if _room:
+		# Rooms are wider than the screen: follow the summoner (with the
+		# look-ahead), kept inside the room's walls.
+		var room_x := clampf(_summoner.position.x - _room.position.x + _look, half, maxf(half, _room.width - half))
+		return _room.position + Vector2(room_x, HubRoom.HEIGHT / 2.0 - HubRoom.FLOOR_Y)
 	var x := clampf(_summoner.position.x + _look, half, maxf(half, _street.length() - half))
 	return Vector2(x, get_viewport_rect().size.y / 2.0 - STREET_GROUND_Y)
 
@@ -169,7 +184,11 @@ func _open_menu(area_id: StringName, arg: Variant = null) -> void:
 	if area_id == MetaProgress.AREA_GATE and not MetaProgress.has_starting_leader():
 		_hint_label.text = "Choose your first leader at the monolith in the Summoner Altar hall first."
 		return
-	if area_id == MetaProgress.AREA_LIBRARY and arg != null:
+	if area_id == HubRoom.VILLAGE_MODEL:
+		_show_village_model()
+		return
+	# The librarian's table (empty arg) opens the menu as it was left.
+	if area_id == MetaProgress.AREA_LIBRARY and arg is StringName and arg != &"":
 		LibraryMenu.selected = arg
 	if area_id == MetaProgress.AREA_SUMMONER_ALTAR:
 		SummonerAltarMenu.viewed = null
@@ -192,7 +211,29 @@ func _fade_then(action: Callable) -> void:
 	tween.tween_property(_fade, "color:a", 0.0, FADE_SECONDS)
 
 
-## Into a one-screen room; the summoner starts at its door.
+## Builder House village model: what is built and what is left.
+func _show_village_model() -> void:
+	var built := PackedStringArray()
+	var left := PackedStringArray()
+	for block in _layout.blocks:
+		if block.is_place():
+			(built if MetaProgress.has_area(block.area_id) else left).append(block.display_name)
+	var body := "Built: %s" % (", ".join(built) if not built.is_empty() else "nothing yet")
+	body += "\nStill ruins: %s" % (", ".join(left) if not left.is_empty() else "none, the village is rebuilt!")
+	_prompt.hide()
+	await _choice_dialog.ask("Village model", body, PackedStringArray(["Close"]))
+
+
+## Indoor minimap click: fade to the station.
+func _go_to_station(station: Dictionary) -> void:
+	if _room == null or _menu_open():
+		return
+	_fade_then(func() -> void:
+		_summoner.position.x = _room.position.x + station.x
+		_snap_camera())
+
+
+## Into a room; the summoner starts at its door, in the middle.
 func _enter_room(block: StreetBlock) -> void:
 	if _room == null:
 		_room = HubRoom.new()
@@ -202,10 +243,14 @@ func _enter_room(block: StreetBlock) -> void:
 	_room.setup(block.area_id, block.display_name)
 	_room.show()
 	_set_street_visible(false)
-	_summoner.position = _room.position + Vector2(HubRoom.DOOR_X, 0)
+	_summoner.position = _room.position + Vector2(_room.door_x, 0)
 	_summoner.min_x = _room.position.x + 40.0
-	_summoner.max_x = _room.position.x + HubRoom.WIDTH - 40.0
+	_summoner.max_x = _room.position.x + _room.width - 40.0
 	_area_label.text = block.display_name
+	_room_strip.room = _room
+	_room_strip.show()
+	_minimap.hide()
+	$UI/MinimapPanel/VBox/MapLabel.text = "ROOM · M: map"
 	_snap_camera()
 
 
@@ -219,6 +264,10 @@ func _enter_street(area_id: StringName = &"") -> void:
 	if _room:
 		_room.hide()
 	_room = null
+	if _room_strip:
+		_room_strip.hide()
+		_minimap.show()
+		$UI/MinimapPanel/VBox/MapLabel.text = "MAP · M"
 	_set_street_visible(true)
 	_summoner.min_x = 40.0
 	_summoner.max_x = _street.length() - 40.0

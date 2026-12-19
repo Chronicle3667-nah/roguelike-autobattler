@@ -33,5 +33,5 @@ func _ready() -> void:
 func _search() -> void:
 	var choices := GameData.gear_choices(RunState.rng, 1, GEAR_CHOICES)
 	var piece := await RewardDialog.pick_gear(self, "Search the camp: pick 1", choices)
-	await GearIntake.receive(piece, _choice_dialog)
+	await GearIntake.receive(piece, _choice_dialog, "rest")
 	RunState.complete_node()

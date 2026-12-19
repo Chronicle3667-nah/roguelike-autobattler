@@ -58,8 +58,26 @@ static func generate(act_index: int, rng: RandomNumberGenerator, balance: Balanc
 		map.rows.append(row_nodes)
 	for node in map.rows[row_count - 1]:
 		node.next.append(boss)
+	map._place_mythic_trial(rng)
 	map.rows.append([boss] as Array[MapNode])
 	return map
+
+
+## GDD round 6: each act has one Mythic Trial node in rows 3 to 6 (0-based
+## 2 to 5), on one of the paths (it replaces a random node there).
+const TRIAL_ROWS := Vector2i(2, 5)
+
+
+func _place_mythic_trial(rng: RandomNumberGenerator) -> void:
+	var candidates: Array[MapNode] = []
+	for r in range(TRIAL_ROWS.x, mini(TRIAL_ROWS.y, rows.size() - 2) + 1):
+		for node: MapNode in rows[r]:
+			candidates.append(node)
+	if candidates.is_empty():
+		return
+	var trial_node := candidates[rng.randi() % candidates.size()]
+	trial_node.type = MapNode.Type.MYTHIC_TRIAL
+	trial_node.mutant = false
 
 
 func _roll_type(row: int, row_count: int, rng: RandomNumberGenerator) -> MapNode.Type:

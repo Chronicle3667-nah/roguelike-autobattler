@@ -8,8 +8,12 @@ const SYNERGY_DIR := "res://resources/synergies/"
 const GEAR_DIR := "res://resources/gear/"
 const ITEM_DIR := "res://resources/items/"
 
-## GDD: base odds per rarity (Common, Rare, Mythical), for the Gate, shops and rewards.
-const RARITY_ODDS: Array[float] = [0.70, 0.27, 0.03]
+## GDD round 5: base odds per rarity (Common, Rare, Mythical) for the
+## player's rolls (Gate, shops, rewards, events). Mythicals come only from
+## the Mythic Trial event.
+const RARITY_ODDS: Array[float] = [0.72, 0.28, 0.0]
+## Enemy rolls keep their Mythicals (act 2+, see WaveFactory).
+const ENEMY_RARITY_ODDS: Array[float] = [0.70, 0.27, 0.03]
 ## GDD: Common form split 70 / 20 / 10.
 const COMMON_FORM_ODDS: Array[float] = [0.70, 0.20, 0.10]
 ## Not in the GDD: Rare form split (placeholder).
@@ -159,20 +163,26 @@ func roll_monster(rng: RandomNumberGenerator, rarity_bonus := 0.0, is_reward := 
 
 
 ## Rolls a rarity from the GDD odds; `rarity_bonus` (0-1) moves odds from
-## Common toward Rare (70%) and Mythical (30%).
-func roll_rarity(rng: RandomNumberGenerator, rarity_bonus := 0.0) -> GameEnums.Rarity:
-	var odds := RARITY_ODDS.duplicate()
-	odds[0] = maxf(odds[0] - rarity_bonus, 0.2)
-	odds[1] += rarity_bonus * 0.7
-	odds[2] += rarity_bonus * 0.3
+## Common toward Rare (player rolls), or Rare (70%) and Mythical (30%) for
+## `enemy` rolls.
+func roll_rarity(rng: RandomNumberGenerator, rarity_bonus := 0.0, enemy := false) -> GameEnums.Rarity:
+	var odds := (ENEMY_RARITY_ODDS if enemy else RARITY_ODDS).duplicate()
+	var moved: float = odds[0] - maxf(odds[0] - rarity_bonus, 0.2)
+	odds[0] -= moved
+	if enemy:
+		odds[1] += moved * 0.7
+		odds[2] += moved * 0.3
+	else:
+		odds[1] += moved
 	return _weighted_index(rng, odds) as GameEnums.Rarity
 
 
-## Rolls a Summoning Gate offer. An evolved form is only offered once the
-## player has unlocked it this run (got it from a reward or by evolving);
-## otherwise the roll drops back to the highest unlocked form of that line.
-func roll_gate_monster(rng: RandomNumberGenerator, rarity_bonus: float, unlocked_forms: Dictionary) -> MonsterData:
-	var monster := roll_monster(rng, rarity_bonus)
+## Rolls a monster for the player (Gate, shop, node rewards, events). GDD
+## round 5: an evolved form is only offered once the player has evolved that
+## monster into it this run; otherwise the roll drops back to the highest
+## unlocked form of that line. `is_reward` uses the reward form odds.
+func roll_gate_monster(rng: RandomNumberGenerator, rarity_bonus: float, unlocked_forms: Dictionary, is_reward := false) -> MonsterData:
+	var monster := roll_monster(rng, rarity_bonus, is_reward)
 	while monster.form > 1 and not unlocked_forms.has(monster):
 		monster = previous_form(monster)
 	return monster

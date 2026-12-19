@@ -11,15 +11,16 @@ enum Kind { ELEMENT, CLASS }
 @export var archetype: int = 0
 @export var display_name: String = ""
 @export_multiline var description: String = ""
-## Different monsters needed per tier.
-@export var thresholds: PackedInt32Array = PackedInt32Array([3, 6, 9, 12])
+## Different monsters needed per tier (GDD round 5: elements 3 / 6 / 9,
+## classes one tier at 3).
+@export var thresholds: PackedInt32Array = PackedInt32Array([3, 6, 9])
 ## Main value per tier (percent, count or chance, see description).
-@export var tier_values: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0])
+@export var tier_values: PackedFloat32Array = PackedFloat32Array([0, 0, 0])
 ## Second value per tier where the GDD gives one (e.g. Thunder chain targets).
-@export var secondary_values: PackedFloat32Array = PackedFloat32Array([0, 0, 0, 0])
+@export var secondary_values: PackedFloat32Array = PackedFloat32Array([0, 0, 0])
 
 
-## Active tier index (0-3) for a monster count, or -1 if none.
+## Active tier index for a monster count, or -1 if none.
 func tier_for_count(count: int) -> int:
 	var tier := -1
 	for i in thresholds.size():

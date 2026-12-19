@@ -6,7 +6,7 @@
 script = ExtResource("1_8723o")
 kind = 1
 display_name = "Beast"
-description = "Beast monsters create smaller copies (count) that use the same attack type. Evolved monsters summon their previous form."
-thresholds = PackedInt32Array(3, 6, 9, 12)
-tier_values = PackedFloat32Array(1, 2, 3, 4)
-secondary_values = PackedFloat32Array(0, 0, 0, 0)
+description = "At wave start each Beast monster summons one smaller copy of itself (its previous form; a Form 1 summons a smaller Form 1)."
+thresholds = PackedInt32Array(3)
+tier_values = PackedFloat32Array(1)
+secondary_values = PackedFloat32Array(0)

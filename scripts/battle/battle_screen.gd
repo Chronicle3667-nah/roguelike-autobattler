@@ -24,8 +24,14 @@ var _viewing_enemy := false
 var _reward_options: Array = []  # MonsterData or GearData
 ## Gear dropped by geared enemies during the wave; offered after it.
 var _pending_drops: Array[GearData] = []
+## Gear pieces geared enemies dropped in this node (GDD round 6: at most 1).
+var _node_drops := 0
 ## Begin battle was pressed and is waiting on a prompt (no double start).
 var _starting := false
+## Lives lost in this node, and whether the leader ended the last wave
+## alive on the field (Mythic Trial tasks).
+var _lives_lost_here := 0
+var _leader_alive_end := false
 ## Backpack index of the gear piece being dragged (-1: none, or an item).
 var _drag_index := -1
 ## Gold / red outline and result tip while dragging gear over gear.
@@ -44,7 +50,8 @@ func _ready() -> void:
 		RunState.current_node = RunState.act_map.rows[0][0]
 	var map := RunState.act_map
 	var mutant := RunState.current_node != null and RunState.current_node.mutant
-	waves = WaveFactory.build(RunState.pending_encounter, RunState.act, RunState.depth(), map.theme, RunState.rng, mutant)
+	waves = WaveFactory.build(RunState.pending_encounter, RunState.act, RunState.depth(), map.theme, RunState.rng, mutant, RunState.threat_multiplier())
+	RunLog.add("Battle: Threat %d (enemies x%.2f)" % [RunState.threat_score(), RunState.threat_multiplier()])
 	for wave in waves:
 		for spawn in wave.enemies:
 			MetaProgress.mark_seen(spawn.instance.data)
@@ -205,7 +212,7 @@ func _on_summon_pressed(index: int) -> void:
 		hud.flash_message("Bench is full")
 		return
 	RunState.spend_gold(monster.summon_price)
-	RunState.add_monster(monster)
+	RunState.add_monster(monster, "Gate")
 	RunState.monsters_summoned += 1
 	gate_offer[index] = null
 	_refresh_ui()
@@ -416,14 +423,23 @@ func _on_unequip_requested(unit: MonsterInstance, piece: GearData) -> void:
 func _on_unit_clicked(unit: MonsterInstance) -> void:
 	if phase != Phase.PREPARATION:
 		return
-	# Clicking a monster only inspects it; upgrades (Training, Evolve,
-	# Mutate) happen at Shop nodes only (Chronicle). Unequip gear stays.
+	# Click menu: Evolve when 3 copies are on the team (free, as always) and
+	# Unequip gear. Paid upgrades (Training, single Evolve, Mutate) are shop
+	# only (Chronicle).
 	var actions: Array[Callable] = []
 	var options := PackedStringArray()
 	var title := unit.data.display_name
 	var body := ""
 	var columns := PackedStringArray()
 	var column_monsters: Array = []
+	if RunState.roster.can_evolve(unit):
+		var next := unit.data.next_form
+		title = "Evolve %s?" % unit.data.display_name
+		body = "Combines 3 copies into 1 %s." % next.display_name
+		columns = MonsterInfo.compare_bbcode(unit.data, next)
+		column_monsters = [unit.data, next]
+		options.append("Evolve")
+		actions.append(_evolve_unit.bind(unit))
 	if not unit.gear.is_empty():
 		options.append("Unequip gear")
 		actions.append(_ask_unequip.bind(unit))
@@ -566,7 +582,7 @@ func _check_leader_evolution() -> void:
 	# GDD leader milestone: each evolution gives a gear pick matched to the branch.
 	var melee := leader.first_branch == LeaderState.FirstBranch.MELEE
 	var ids: Array[StringName] = GameData.MELEE_COMPONENTS if melee else GameData.RANGED_COMPONENTS
-	await _pick_gear("Evolution gift: pick a %s piece" % ("melee" if melee else "ranged"), GameData.gear_choices(RunState.rng, 1, GameData.balance.gear_pick_choices, ids))
+	await _pick_gear("Evolution gift: pick a %s piece" % ("melee" if melee else "ranged"), GameData.gear_choices(RunState.rng, 1, GameData.balance.gear_pick_choices, ids), "leader milestone")
 	# Both evolutions can be ready at once (e.g. levels bought before the condition was met).
 	_check_leader_evolution()
 
@@ -594,7 +610,7 @@ func _on_ready_pressed() -> void:
 	_starting = true
 	for emblem in RunState.reward_top_synergies(RunState.roster.fielded()):
 		hud.flash_message("Synergy at its top tier: +%s" % emblem.display_name)
-		await GearIntake.receive(emblem, hud.choice_dialog)
+		await GearIntake.receive(emblem, hud.choice_dialog, "synergy milestone")
 	_starting = false
 	_refresh_ui()
 	phase = Phase.BATTLE
@@ -607,6 +623,7 @@ func _on_ready_pressed() -> void:
 	var leader := RunState.roster.leader()
 	arena.blessings = RunState.blessings
 	arena.enemy_hp_multiplier = Ascension.enemy_hp_multiplier(RunState.ascension_level)
+	arena.ultimate_start_charge = RunState.ultimate_charge
 	arena.start(RunState.roster.fielded(), wave, RunState.team_forms(), leader, RunState.leader.has_ultimate() and _leader_can_cast(leader))
 	hud.damage_meter.track(arena.meter)
 	if not arena.ultimate_enabled():
@@ -650,14 +667,16 @@ func _on_enemy_defeated(spawn: WaveData.EnemySpawn) -> void:
 	RunState.add_gold(gold)
 	# GDD: beating a mutant elite drops a Twist Serum or a Graft Stone.
 	if spawn.is_elite and spawn.instance.is_mutated():
-		var kind: ItemData.Kind = ItemData.Kind.TWIST_SERUM if RunState.rng.randf() < 0.5 else ItemData.Kind.GRAFT_STONE
-		var item := GameData.item_of_kind(kind)
-		RunState.items.append(item)
+		var item := RunState.random_mutation_item()
+		RunState.add_item(item, "drop")
 		hud.flash_message("Dropped: %s" % item.display_name)
-	# Geared enemies drop the piece they wear (offered after the wave).
+	# Geared enemies sometimes drop the piece they wear (offered after the
+	# wave): GDD round 6, 15% each, at most 1 drop per node.
 	if not spawn.instance.gear.is_empty():
-		_pending_drops.append_array(spawn.instance.gear)
-		hud.flash_message("Dropped: %s" % spawn.instance.gear[0].display_name)
+		if _node_drops < balance.enemy_gear_drops_per_node and RunState.rng.randf() < balance.enemy_gear_drop_chance:
+			_node_drops += 1
+			_pending_drops.append(spawn.instance.gear[0])
+			hud.flash_message("Dropped: %s" % spawn.instance.gear[0].display_name)
 		spawn.instance.gear.clear()
 	hud.gate_bar.show_offer(gate_offer, RunState.gold)
 
@@ -676,6 +695,7 @@ func _on_time_up() -> void:
 func _on_battle_finished(player_won: bool) -> void:
 	phase = Phase.RESULT
 	arena.store_enemy_health()
+	_leader_alive_end = arena.leader_unit != null and arena.leader_unit.alive and not arena.leader_unit.has_meta(&"benched")
 	RunState.add_progress(arena.stats)
 	await get_tree().create_timer(0.8).timeout
 	_end_wave()
@@ -687,36 +707,55 @@ func _on_battle_finished(player_won: bool) -> void:
 
 
 func _wave_won() -> void:
-	var wave := waves[wave_index]
 	# GDD: Gold bonus for each wave won (not on a draw or loss).
 	RunState.add_gold(GameData.balance.wave_win_gold)
 	RunState.waves_won += 1
-	# Elite wave bonus: extra Gold, a gear component and an extra monster pick.
-	var balance := GameData.balance
-	var rng := RunState.rng
-	if wave.has_elite and RunState.pending_encounter == WaveFactory.Encounter.ELITE:
-		# GDD elite drop: Gold, a component picked from 3, and an extra monster pick.
-		RunState.add_gold(balance.elite_wave_bonus_gold)
-		await _pick_gear("Elite defeated! +%d Gold. Pick a component" % balance.elite_wave_bonus_gold, GameData.gear_choices(rng, 1, balance.gear_pick_choices))
-		await _offer_reward("Elite reward: pick 1")
-	elif wave.has_boss and RunState.pending_encounter == WaveFactory.Encounter.ACT_BOSS:
-		# GDD boss chest (acts 1 and 2): a tier 2 piece picked from 3.
-		await _pick_gear("Boss chest: pick a tier 2 piece", GameData.gear_choices(rng, 2, balance.gear_pick_choices))
-	elif not wave.has_elite and not wave.has_boss and rng.randf() < balance.wave_loot_chance:
-		# GDD loot drop: a normal wave won may also drop a component.
-		var loot := GameData.random_component(rng)
-		hud.flash_message("Loot: %s" % loot.display_name)
-		await GearIntake.receive(loot, hud.choice_dialog)
-	await _offer_reward("Wave cleared! Pick 1")
+	RunLog.add("Wave %d won" % (wave_index + 1))
+	if wave_index + 1 >= waves.size():
+		await _node_cleared()
 	_advance_wave()
 
 
+## GDD round 5: no pick after each wave. Clearing the node gives its fixed
+## Gold and 1 pick of 3; an elite node adds the elite component (1 of 3),
+## an act boss the boss chest. The final boss ends the run.
+func _node_cleared() -> void:
+	var encounter := RunState.pending_encounter
+	var gold := RunState.node_gold(encounter)
+	RunState.add_gold(gold)
+	RunLog.add("Node cleared: +%d Gold, %d lives lost here" % [gold, _lives_lost_here])
+	var trial_message := RunState.trial_battle_cleared(encounter, _lives_lost_here, RunState.roster.fielded(), _leader_alive_end)
+	if trial_message != "":
+		await hud.choice_dialog.ask("Mythic Trial", trial_message, PackedStringArray(["Continue"]))
+		_refresh_ui()
+	if encounter == WaveFactory.Encounter.FINAL_BOSS:
+		return
+	await _offer_reward("Node cleared! +%d Gold. Pick 1" % gold)
+	var balance := GameData.balance
+	var rng := RunState.rng
+	if encounter == WaveFactory.Encounter.ELITE or encounter == WaveFactory.Encounter.AMBUSH_ELITE:
+		await _pick_gear("Elite defeated! Pick a component", GameData.gear_choices(rng, 1, balance.gear_pick_choices), "elite drop")
+	elif encounter == WaveFactory.Encounter.ACT_BOSS:
+		# Boss chest (acts 1 and 2): a tier 2 piece picked from 3; one of the
+		# picks can be a mutation item instead.
+		var choices: Array = []
+		choices.assign(GameData.gear_choices(rng, 2, balance.gear_pick_choices))
+		if not choices.is_empty() and rng.randf() < balance.boss_chest_item_chance:
+			choices[rng.randi() % choices.size()] = RunState.random_mutation_item()
+		var picked: Resource = await RewardDialog.pick(hud, "Boss chest: pick 1", choices)
+		if picked is ItemData:
+			RunState.add_item(picked, "boss chest")
+		else:
+			await GearIntake.receive(picked, hud.choice_dialog, "boss chest")
+		_refresh_ui()
+
+
 ## Shows `choices` and adds the picked piece to the gear inventory.
-func _pick_gear(title: String, choices: Array[GearData]) -> void:
+func _pick_gear(title: String, choices: Array[GearData], source: String) -> void:
 	if choices.is_empty():
 		return
 	var piece := await RewardDialog.pick_gear(hud, title, choices)
-	await GearIntake.receive(piece, hud.choice_dialog)
+	await GearIntake.receive(piece, hud.choice_dialog, source)
 	_refresh_ui()
 
 
@@ -725,7 +764,7 @@ func _offer_reward(title: String) -> void:
 	_open_reward(title)
 	var choice: Resource = await hud.reward_dialog.picked
 	if choice is GearData:
-		await GearIntake.receive(choice, hud.choice_dialog)
+		await GearIntake.receive(choice, hud.choice_dialog, "node reward")
 	elif choice is MonsterData:
 		RunState.add_reward_monster(choice)
 	_refresh_ui()
@@ -738,7 +777,7 @@ func _roll_reward_options() -> void:
 		if RunState.rng.randf() < GameData.balance.reward_component_chance:
 			_reward_options.append(GameData.random_component(RunState.rng))
 		else:
-			_reward_options.append(GameData.roll_monster(RunState.rng, RunState.rarity_bonus(minf(RunState.depth() * 0.015, 0.25)), true))
+			_reward_options.append(GameData.roll_gate_monster(RunState.rng, RunState.rarity_bonus(minf(RunState.depth() * 0.015, 0.25)), RunState.gate_unlocked_forms, true))
 
 
 func _open_reward(title: String) -> void:
@@ -754,6 +793,11 @@ func _on_reward_reroll() -> void:
 
 
 func _wave_lost() -> void:
+	_lives_lost_here += 1
+	RunLog.add("Wave %d lost" % (wave_index + 1))
+	var trial_message := RunState.trial_life_lost()
+	if trial_message != "":
+		hud.flash_message(trial_message)
 	if RunState.lose_life():
 		await hud.choice_dialog.ask("Wave lost", "-1 life. Your team is fully healed. Defeated enemies stay dead and survivors keep their damage.", PackedStringArray(["Retry wave"]))
 		_start_preparation()
@@ -781,6 +825,9 @@ func _advance_wave() -> void:
 ## Wave over: the live damage meter keeps its numbers (GDD: it stays open
 ## after the wave) and they count toward the run's MVP.
 func _end_wave() -> void:
+	# GDD round 6: the ultimate charge carries over until it's used.
+	if arena.ultimate_enabled() and arena.leader_unit and is_instance_valid(arena.leader_unit):
+		RunState.ultimate_charge = arena.leader_unit.ultimate_progress
 	hud.damage_meter.freeze()
 	RunState.record_damage(arena.meter)
 	arena.clear()
@@ -789,7 +836,7 @@ func _end_wave() -> void:
 ## Gear dropped by geared enemies goes to the backpack (prompt when full).
 func _receive_drops() -> void:
 	while not _pending_drops.is_empty():
-		await GearIntake.receive(_pending_drops.pop_front(), hud.choice_dialog)
+		await GearIntake.receive(_pending_drops.pop_front(), hud.choice_dialog, "drop")
 	_refresh_ui()
 
 

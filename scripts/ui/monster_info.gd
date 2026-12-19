@@ -19,6 +19,8 @@ static func describe(monster: MonsterData, unit: MonsterInstance = null) -> Stri
 	lines.append("%s  (%s, %s)" % [monster.display_name, GameEnums.rarity_name(monster.rarity), form_stars_text(monster)])
 	if unit and unit.training > 0:
 		lines.append("Trained %d / %d: +%d%% all stats" % [unit.training, GameData.balance.training_costs.size(), roundi(unit.training * GameData.balance.training_percent)])
+	if unit and unit.is_leader and RunState.leader_level_bonus_percent() > 0.0:
+		lines.append("Leader Lv %d: +%d%% all stats" % [RunState.leader.level, roundi(RunState.leader_level_bonus_percent())])
 	var archetypes := monster.archetype_text()
 	if unit:
 		var extra: PackedStringArray = []
@@ -232,7 +234,7 @@ static func all_recipes_text() -> String:
 static func describe_synergy(synergy: SynergyData, count: int, tier: int) -> String:
 	var tiers: PackedStringArray = []
 	for i in synergy.thresholds.size():
-		var value := str(synergy.tier_values[i])
+		var value := "Effect on" if synergy.kind == SynergyData.Kind.CLASS else str(synergy.tier_values[i])
 		if synergy.secondary_values[i] > 0.0:
 			value += " / %s" % synergy.secondary_values[i]
 		var mark := " <" if i == tier else ""
@@ -355,6 +357,8 @@ static func body_bbcode(monster: MonsterData, unit: MonsterInstance = null, with
 		lines.append(attacks)
 	if unit and unit.training > 0:
 		lines.append("[color=%s]Trained %d / %d: +%d%% all stats[/color]" % [CHANGED_COLOR, unit.training, GameData.balance.training_costs.size(), roundi(unit.training * GameData.balance.training_percent)])
+	if unit and unit.is_leader and RunState.leader_level_bonus_percent() > 0.0:
+		lines.append("[color=%s]Leader Lv %d: +%d%% all stats[/color]" % [CHANGED_COLOR, RunState.leader.level, roundi(RunState.leader_level_bonus_percent())])
 	if monster.next_form:
 		lines.append("[color=#9aa1b9]Evolves into %s (3 copies).[/color]" % monster.next_form.display_name)
 	return "\n\n".join(lines)

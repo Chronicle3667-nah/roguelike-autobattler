@@ -6,6 +6,6 @@
 script = ExtResource("1_g4pt1")
 display_name = "Fire"
 description = "Fire monsters' hits burn for a % of Attack over 3 s."
-thresholds = PackedInt32Array(3, 6, 9, 12)
-tier_values = PackedFloat32Array(10, 20, 35, 50)
-secondary_values = PackedFloat32Array(0, 0, 0, 0)
+thresholds = PackedInt32Array(3, 6, 9)
+tier_values = PackedFloat32Array(10, 35, 50)
+secondary_values = PackedFloat32Array(0, 0, 0)

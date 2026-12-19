@@ -12,9 +12,10 @@ const THEME_CHANCE := 0.5
 
 ## `depth` = nodes deep into the run (0 at the first node of act 1).
 ## `mutant`: a mutant elite node; its elite carries another monster's passive.
-static func build(encounter: Encounter, act: int, depth: int, theme: GameEnums.Element, rng: RandomNumberGenerator, mutant := false) -> Array[WaveData]:
+## `threat_scale` is the GDD round 6 Threat multiplier on enemy Attack and HP.
+static func build(encounter: Encounter, act: int, depth: int, theme: GameEnums.Element, rng: RandomNumberGenerator, mutant := false, threat_scale := 1.0) -> Array[WaveData]:
 	var waves: Array[WaveData] = []
-	var ctx := {"act": act, "depth": depth, "theme": theme, "rng": rng, "final": encounter == Encounter.FINAL_BOSS, "mutant": mutant}
+	var ctx := {"act": act, "depth": depth, "theme": theme, "rng": rng, "final": encounter == Encounter.FINAL_BOSS, "mutant": mutant, "threat": threat_scale}
 	match encounter:
 		Encounter.NORMAL:
 			for i in 3:
@@ -71,6 +72,7 @@ static func _wave(ctx: Dictionary, wave_index: int, elite: bool, boss: bool) -> 
 	var opening := act == 0 and depth < balance.act_1_hard_from_row
 	if act == 0 and not opening:
 		wave.stat_scale *= balance.act_1_enemy_stat_multiplier
+	wave.stat_scale *= ctx.threat
 	wave.boss_multiplier = balance.final_boss_stat_multiplier if ctx.final else balance.boss_stat_multiplier
 	var count := enemy_count(act, depth, wave_index)
 	if elite or boss:
@@ -148,7 +150,7 @@ static func _make_spawn(monster: MonsterData) -> WaveData.EnemySpawn:
 static func _roll_enemy(act: int, depth: int, theme: GameEnums.Element, rng: RandomNumberGenerator, allow_mythical: bool) -> MonsterData:
 	var balance := GameData.balance
 	var bonus := minf(depth * balance.enemy_rarity_per_depth, balance.enemy_rarity_max)
-	var rarity := GameData.roll_rarity(rng, bonus)
+	var rarity := GameData.roll_rarity(rng, bonus, true)
 	if rarity == GameEnums.Rarity.MYTHICAL and not allow_mythical:
 		rarity = GameEnums.Rarity.RARE
 	var monster: MonsterData = null

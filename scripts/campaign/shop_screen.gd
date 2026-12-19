@@ -14,7 +14,7 @@ const MONSTER_OFFERS := 5
 const GEAR_OFFERS := 3
 ## Sometimes (balance.shop_item_chance) one gear offer slot holds a
 ## mutation item instead: Twist Serum or Graft Stone, 50/50.
-## Special shop: chance each gear offer is tier 3 instead of tier 2.
+## Act 3 Special shop: chance each gear offer is tier 3 instead of tier 2.
 const SPECIAL_TIER_3_CHANCE := 0.33
 
 var _monsters: Array[MonsterData] = []
@@ -53,18 +53,12 @@ func _ready() -> void:
 		# Shop offers follow the Gate rule: evolved forms only once unlocked this run.
 		var bonus := RunState.rarity_bonus(minf(RunState.depth() * 0.015, 0.25) + (0.1 if RunState.special_shop else 0.0))
 		_monsters.append(GameData.roll_gate_monster(rng, bonus, RunState.gate_unlocked_forms))
-	# Special shop: tier 2 gear, and it may also offer tier 3 (Element Emblems
-	# are left out: their stats come from the components used to craft them).
-	var tier_3 := GameData.gear_of_tier(3).filter(func(g: GearData) -> bool: return not g.recipe_any_three_same)
 	for i in GEAR_OFFERS:
-		var pool := GameData.gear_of_tier(1)
-		if RunState.special_shop:
-			pool = tier_3 if rng.randf() < SPECIAL_TIER_3_CHANCE else GameData.gear_of_tier(2)
+		var pool := _gear_pool(rng)
 		_gear.append(pool[rng.randi() % pool.size()])
 	if rng.randf() < GameData.balance.shop_item_chance:
 		_item_slot = rng.randi() % GEAR_OFFERS
-		var kind := ItemData.Kind.TWIST_SERUM if rng.randf() < 0.5 else ItemData.Kind.GRAFT_STONE
-		_item_offer = GameData.item_of_kind(kind)
+		_item_offer = RunState.random_mutation_item()
 		_gear[_item_slot] = null
 	_training.validate = _training_problem
 	_training.describe = _training_info
@@ -90,6 +84,23 @@ func _ready() -> void:
 	_leave_button.pressed.connect(_on_leave)
 	_build_sell()
 	_refresh()
+
+
+## GDD round 5 shop gear by act: act 1 sells components only; from act 2
+## shops also sell tier 2 (half the offers) and the Special shop sells tier
+## 2; tier 3 only in act 3 Special shops. Element Emblems are left out:
+## their stats come from the components used to craft them.
+func _gear_pool(rng: RandomNumberGenerator) -> Array[GearData]:
+	var act := RunState.act
+	if act == 0:
+		return GameData.gear_of_tier(1)
+	if not RunState.special_shop:
+		return GameData.gear_of_tier(1 if rng.randf() < 0.5 else 2)
+	if act >= 2 and rng.randf() < SPECIAL_TIER_3_CHANCE:
+		var tier_3: Array[GearData] = []
+		tier_3.assign(GameData.gear_of_tier(3).filter(func(g: GearData) -> bool: return not g.recipe_any_three_same))
+		return tier_3
+	return GameData.gear_of_tier(2)
 
 
 ## Applies the Special shop discount and the Library "Fair price" perk.
@@ -208,7 +219,7 @@ func _item_button() -> Button:
 	button.disabled = RunState.gold < price
 	button.pressed.connect(func() -> void:
 		if RunState.spend_gold(price):
-			RunState.items.append(item)
+			RunState.add_item(item, "shop")
 			_item_offer = null
 			_refresh())
 	return button
@@ -220,7 +231,7 @@ func _buy_monster(index: int) -> void:
 		_message.text = "Bench is full."
 		return
 	if RunState.spend_gold(price):
-		RunState.add_monster(_monsters[index])
+		RunState.add_monster(_monsters[index], "shop")
 		_monsters[index] = null
 		_refresh()
 
@@ -231,6 +242,7 @@ func _buy_gear(index: int) -> void:
 		return
 	if RunState.spend_gold(_price(_gear_price(_gear[index]))):
 		RunState.gear_inventory.append(_gear[index])
+		RunLog.acquired("gear", _gear[index].display_name, "shop")
 		_gear[index] = null
 		_refresh()
 
@@ -253,6 +265,7 @@ func _buy_and_equip(data: Variant, unit: MonsterInstance) -> void:
 	if RunState.spend_gold(_price(_gear_price(piece))):
 		unit.gear.append(piece)
 		RunState.roster.changed.emit()
+		RunLog.acquired("gear", piece.display_name, "shop")
 		_gear[data.index] = null
 		_message.text = "%s equipped on %s." % [piece.display_name, unit.data.display_name]
 		_refresh()
@@ -315,8 +328,28 @@ func _combine(source_unit: MonsterInstance, source_index: int, target_unit: Mons
 
 ## Clicking a team monster that holds gear: pick a piece to put back in the
 ## backpack.
+## Clicking a team monster: Evolve when 3 copies are on the team (free, as
+## in battle prep), and Unequip gear.
 func _ask_unequip(unit: MonsterInstance) -> void:
-	if unit == null or unit.gear.is_empty():
+	if unit == null:
+		return
+	if RunState.roster.can_evolve(unit):
+		var next := unit.data.next_form
+		var options := PackedStringArray(["Evolve"])
+		if not unit.gear.is_empty():
+			options.append("Unequip gear")
+		options.append("Cancel")
+		var answer := await _choice_dialog.ask("Evolve %s?" % unit.data.display_name, "Combines 3 copies into 1 %s." % next.display_name, options, MonsterInfo.compare_bbcode(unit.data, next), 0, [unit.data, next])
+		if answer == 0:
+			var name := unit.data.display_name
+			_evolve.clear()
+			RunState.evolve(unit)
+			_message.text = "%s evolved (3 copies combined)!" % name
+			_refresh()
+			return
+		if options[answer] != "Unequip gear":
+			return
+	if unit.gear.is_empty():
 		return
 	var options := PackedStringArray()
 	for piece in unit.gear:

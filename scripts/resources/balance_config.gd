@@ -9,12 +9,15 @@ extends Resource
 @export var starting_gold: int = 10
 ## GDD: each run starts with the leader at this level for free.
 @export var starting_leader_level: int = 2
-## GDD: Gold per kill.
-@export var gold_per_kill: int = 1
+## GDD: Gold per kill (round 5: normal enemies give none).
+@export var gold_per_kill: int = 0
 @export var gold_per_elite_kill: int = 3
 @export var gold_per_boss_kill: int = 6
-## GDD: extra Gold for clearing an elite wave.
-@export var elite_wave_bonus_gold: int = 5
+## GDD round 5: fixed Gold when a node is cleared, by act (index 0 = act 1).
+## Battle events (Ambush) pay like a Battle, an elite Ambush like an Elite.
+@export var battle_node_gold: PackedInt32Array = PackedInt32Array([12, 20, 28])
+@export var elite_node_gold: PackedInt32Array = PackedInt32Array([18, 28, 38])
+@export var boss_node_gold: PackedInt32Array = PackedInt32Array([30, 40])
 ## GDD: Gold for each wave won (not on a draw or loss).
 @export var wave_win_gold: int = 2
 ## GDD: cost of a Summoning Gate refresh or a wave reward reroll.
@@ -29,7 +32,7 @@ extends Resource
 @export var shop_gear_prices: PackedInt32Array = PackedInt32Array([3, 7, 12])
 ## GDD: chance a shop offers a mutation item (Twist Serum or Graft Stone,
 ## 50/50) in one of its gear offer slots.
-@export var shop_item_chance: float = 0.1
+@export var shop_item_chance: float = 0.25
 ## GDD: shop price of a mutation item.
 @export var shop_item_price: int = 6
 ## GDD: Gold a mutation item sells for.
@@ -49,10 +52,15 @@ extends Resource
 @export var codex_seen_rewards: PackedInt32Array = PackedInt32Array([5, 10, 20])
 
 @export_group("Gear sources")
-## GDD: chance each normal wave won also drops a random component.
-@export var wave_loot_chance: float = 0.15
-## GDD: chance each wave reward card is a component instead of a monster.
+## GDD: chance each node reward card is a component instead of a monster.
 @export var reward_component_chance: float = 0.2
+## GDD Treasure: chance the chest holds gear (else mutation items), and the
+## chance a mutation item is also in it.
+@export var treasure_gear_chance: float = 0.5
+@export var treasure_item_chance: float = 0.2
+## GDD boss chest (acts 1 and 2): chance one of its picks is a mutation item.
+## Not a number in the GDD ("can be"): a starting value.
+@export var boss_chest_item_chance: float = 0.5
 ## Not in the GDD ("some enemies"): chance a normal enemy wears a gear piece
 ## from act 2 (a component in act 2, a tier 2 piece in act 3).
 @export var geared_enemy_chance: float = 0.2
@@ -112,14 +120,26 @@ extends Resource
 ## GDD: wave time limit in acts 1 and 2, and in act 3.
 @export var wave_time_limit: float = 75.0
 @export var final_act_wave_time_limit: float = 90.0
-## Seconds for Draconic's all-stats bonus to ramp up to its tier maximum.
-@export var draconic_ramp_seconds: float = 20.0
 ## Stats of Beast swarm summons relative to the original.
 @export var beast_summon_stat_ratio: float = 0.4
 ## Leader ultimate bar: seconds to fill passively, and bonus per hit dealt / taken.
 ## (GDD: under review.)
-@export var ultimate_fill_seconds: float = 40.0
+## GDD round 6: the ultimate bar fills in 30 s on its own, +1% per leader
+## hit, +2% per leader skill cast; the charge carries over between waves
+## and nodes and resets only when used.
+@export var ultimate_fill_seconds: float = 30.0
 @export var ultimate_fill_per_hit: float = 0.01
+@export var ultimate_fill_per_skill: float = 0.02
+## GDD round 6: each leader level gives the leader +N% all stats over Lv 2.
+@export var leader_level_stat_percent: float = 6.0
+## GDD round 6 Threat score: enemy Attack and HP x(1 + N% x Threat), capped.
+@export var threat_percent_per_point: float = 0.6
+@export var threat_max_multiplier: float = 1.6
+## GDD round 6: enemy HP multiplier for longer waves (Attack unchanged).
+@export var enemy_hp_multiplier: float = 1.5
+## GDD round 6: chance a geared enemy drops its piece, and drops per node.
+@export var enemy_gear_drop_chance: float = 0.15
+@export var enemy_gear_drops_per_node: int = 1
 ## GDD: default burn (percent of Attack per second) for skills that burn without a number.
 @export var skill_burn_percent: float = 10.0
 ## GDD: default knockback in pixels (60 px is used for whole-field pushes).

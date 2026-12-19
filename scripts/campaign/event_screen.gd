@@ -1,11 +1,12 @@
 extends Control
 ## Event node. Picks one of the MVP event types (names are GDD placeholders):
 ## Treasure, Evolution, Recruit, Ambush, Special shop, Forge, Trade-off altar,
-## Salvage camp, Blessing, Wandering tamer and Unstable Lab. Also shows the Treasure node.
+## Salvage camp, Blessing, Wandering tamer, Unstable Lab and Mythic Trial.
+## Also shows the Treasure node.
 ## GDD layout: event art on the left; title, text and choice buttons on the
 ## right, with the Team & backpack button under the choices.
 
-enum EventType { TREASURE, EVOLUTION, RECRUIT, AMBUSH, SPECIAL_SHOP, FORGE, TRADE_OFF_ALTAR, SALVAGE_CAMP, BLESSING, WANDERING_TAMER, UNSTABLE_LAB }
+enum EventType { TREASURE, EVOLUTION, RECRUIT, AMBUSH, SPECIAL_SHOP, FORGE, TRADE_OFF_ALTAR, SALVAGE_CAMP, BLESSING, WANDERING_TAMER, UNSTABLE_LAB, MYTHIC_TRIAL }
 
 const TREASURE_PIECES := 2
 const RECRUIT_CHOICES := 3
@@ -15,6 +16,8 @@ const BLESSING_CHOICES := 3
 const AMBUSH_ELITE_CHANCE := 0.3
 
 var _event: EventType
+## Unstable Lab: its free Twist Serum was handed out (the lab page reopens on Back).
+var _lab_serum_given := false
 
 @onready var _title: Label = %Title
 @onready var _description: Label = %Description
@@ -30,13 +33,20 @@ func _ready() -> void:
 		RunState.start_run(GameData.leaders[0])
 		RunState.current_node = RunState.act_map.rows[0][0]
 	%TeamButton.pressed.connect(_team_view.open)
-	# A Treasure map node always opens the Treasure event.
-	if RunState.current_node and RunState.current_node.type == MapNode.Type.TREASURE:
+	# Treasure and Mythic Trial map nodes always open their own event; the
+	# Mythic Trial is no longer a random event (GDD round 6).
+	var node_type := RunState.current_node.type if RunState.current_node else MapNode.Type.EVENT
+	if node_type == MapNode.Type.TREASURE:
 		_event = EventType.TREASURE
+	elif node_type == MapNode.Type.MYTHIC_TRIAL:
+		_event = EventType.MYTHIC_TRIAL
 	else:
-		_event = (RunState.rng.randi() % EventType.size()) as EventType
+		var types: Array = EventType.values()
+		types.erase(EventType.MYTHIC_TRIAL)
+		_event = types[RunState.rng.randi() % types.size()]
+	RunLog.add("Event: %s" % EventType.keys()[_event].capitalize())
 	# Placeholder art: the map icon of the node type.
-	_art.setup(MapNode.Type.TREASURE if _event == EventType.TREASURE else MapNode.Type.EVENT, MapNodeView.State.LEGEND, "")
+	_art.setup(node_type if node_type == MapNode.Type.TREASURE or node_type == MapNode.Type.MYTHIC_TRIAL else MapNode.Type.EVENT, MapNodeView.State.LEGEND, "")
 	match _event:
 		EventType.TREASURE:
 			_treasure()
@@ -60,22 +70,38 @@ func _ready() -> void:
 			_wandering_tamer()
 		EventType.UNSTABLE_LAB:
 			_unstable_lab()
+		EventType.MYTHIC_TRIAL:
+			_mythic_trial()
 
 
+## GDD Treasure: gear (2 components) or a mutation item, 50 / 50; sometimes
+## a mutation item is in the chest as well.
 func _treasure() -> void:
 	_title.text = "Treasure"
+	var rng := RunState.rng
+	var balance := GameData.balance
 	var found: Array[GearData] = []
+	var found_items: Array[ItemData] = []
 	var names: PackedStringArray = []
-	var components := GameData.gear_of_tier(1)
-	for i in TREASURE_PIECES:
-		var piece := components[RunState.rng.randi() % components.size()]
-		found.append(piece)
+	if rng.randf() < balance.treasure_gear_chance:
+		var components := GameData.gear_of_tier(1)
+		for i in TREASURE_PIECES:
+			found.append(components[rng.randi() % components.size()])
+	else:
+		found_items.append(RunState.random_mutation_item())
+	if rng.randf() < balance.treasure_item_chance:
+		found_items.append(RunState.random_mutation_item())
+	for piece in found:
 		names.append(piece.display_name)
+	for item in found_items:
+		names.append(item.display_name)
 	_description.text = "You find a hidden cache: %s." % ", ".join(names)
 	_add_option("Take it and move on", func() -> void:
 		_clear_options()
+		for item in found_items:
+			RunState.add_item(item, "event: Treasure")
 		for piece in found:
-			await GearIntake.receive(piece, _choice_dialog)
+			await GearIntake.receive(piece, _choice_dialog, "event: Treasure")
 		RunState.complete_node())
 
 
@@ -101,11 +127,11 @@ func _recruit() -> void:
 	_description.text = "A wild monster wants to join you."
 	var options: Array[MonsterData] = []
 	for i in RECRUIT_CHOICES:
-		options.append(GameData.roll_monster(RunState.rng, RunState.rarity_bonus(minf(RunState.depth() * 0.015, 0.25)), true))
+		options.append(GameData.roll_gate_monster(RunState.rng, RunState.rarity_bonus(minf(RunState.depth() * 0.015, 0.25)), RunState.gate_unlocked_forms, true))
 	_reward_dialog.open("Recruit: pick 1 monster", options, -1, RunState.gold, RunState.roster.free_bench_index() == -1, RewardHints.for_options(options))
 	var picked: Resource = await _reward_dialog.picked
 	if picked is MonsterData:
-		RunState.add_reward_monster(picked)
+		RunState.add_reward_monster(picked, "event: Recruit")
 	RunState.complete_node()
 
 
@@ -130,7 +156,7 @@ func _offer_gear_pick(text: String, choices: Array[GearData]) -> void:
 	_clear_options()
 	_description.text = text
 	var piece := await RewardDialog.pick_gear(self, text, choices)
-	await GearIntake.receive(piece, _choice_dialog)
+	await GearIntake.receive(piece, _choice_dialog, "event")
 	RunState.complete_node()
 
 
@@ -245,11 +271,15 @@ func _wandering_tamer() -> void:
 	_add_option("Leave", RunState.complete_node)
 
 
-## GDD Unstable Lab: a free mutation, but only 2 offers and no rerolls.
+## GDD Unstable Lab: a free mutation, but only 2 offers and no rerolls;
+## also gives a free Twist Serum.
 func _unstable_lab() -> void:
 	_clear_options()
 	_title.text = "Unstable Lab"
-	_description.text = "A free mutation: sacrifice 2 monsters (not the leader) for 1 of %d monsters from their traits. It inherits one of their passives, 50 / 50. No rerolls." % GameData.balance.unstable_lab_offers
+	_description.text = "A free mutation: sacrifice 2 monsters (not the leader) for 1 of %d monsters from their traits. It inherits one of their passives, 50 / 50. No rerolls. The lab also gives you a free Twist Serum." % GameData.balance.unstable_lab_offers
+	if not _lab_serum_given:
+		_lab_serum_given = true
+		RunState.add_item(GameData.item_of_kind(ItemData.Kind.TWIST_SERUM), "event: Unstable Lab")
 	var choose := _add_option("Choose 2 monsters", func() -> void:
 		_show_picker("Pick 2 monsters to sacrifice.", true, 2,
 			func(u: MonsterInstance) -> bool: return not u.is_leader,
@@ -261,6 +291,26 @@ func _unstable_lab() -> void:
 				_finish("%s crawls out of the vat, carrying %s's passive." % [result.data.display_name, result.mutation.display_name]),
 			_unstable_lab, _lab_preview))
 	choose.disabled = RunState.roster.units.filter(func(u: MonsterInstance) -> bool: return not u.is_leader).size() < 2
+	_add_option("Leave", RunState.complete_node)
+
+
+## GDD Mythic Trial: names a Mythical and a task; finish it and the Mythical
+## joins for free, fail it and nothing is lost.
+func _mythic_trial() -> void:
+	_title.text = "Mythic Trial"
+	if not MythicTrial.can_offer():
+		# GDD: never more than one active quest.
+		_description.text = "A Mythical watches you from afar, but you are still on your current trial: %s." % RunState.trial.task_text()
+		_add_option("Move on", RunState.complete_node)
+		return
+	var trial := MythicTrial.roll(RunState.rng)
+	var monster := trial.monster
+	_title.text = "Mythic Trial"
+	_description.text = "%s, a Mythical %s monster, watches you from afar. Prove yourself and it will join you for free.\n\nTask: %s." % [monster.display_name, GameEnums.element_name(monster.element), trial.task_text()]
+	var accept := _add_option("Accept the trial", func() -> void:
+		RunState.start_trial(trial)
+		_finish("The trial begins: %s." % trial.task_text()))
+	RichTip.set_tip(accept, MonsterInfo.describe_bb(monster))
 	_add_option("Leave", RunState.complete_node)
 
 

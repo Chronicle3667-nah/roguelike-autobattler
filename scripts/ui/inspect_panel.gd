@@ -135,7 +135,8 @@ func show_synergy(synergy: SynergyData, count: int, tier: int) -> void:
 	_set_stats([])
 	var tiers: PackedStringArray = []
 	for i in synergy.thresholds.size():
-		var value := str(synergy.tier_values[i])
+		# Classes have one tier with an effect instead of a number.
+		var value := "Effect on" if synergy.kind == SynergyData.Kind.CLASS else str(synergy.tier_values[i])
 		if synergy.secondary_values[i] > 0.0:
 			value += " / %s" % synergy.secondary_values[i]
 		var line := "(%d) %s" % [synergy.thresholds[i], value]

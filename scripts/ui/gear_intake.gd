@@ -11,7 +11,10 @@ static func has_room() -> bool:
 
 
 ## Adds `piece` to the backpack, asking through `dialog` when it is full.
-static func receive(piece: GearData, dialog: ChoiceDialog) -> void:
+## `source` names where it came from (run log); "" for returned gear.
+static func receive(piece: GearData, dialog: ChoiceDialog, source := "") -> void:
+	if source != "":
+		RunLog.acquired("gear", piece.display_name, source)
 	if has_room():
 		RunState.gear_inventory.append(piece)
 		return

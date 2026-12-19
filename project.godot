@@ -21,6 +21,7 @@ _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 GameData="*res://scripts/autoload/game_data.gd"
 MetaProgress="*res://scripts/autoload/meta_progress.gd"
 RunState="*res://scripts/autoload/run_state.gd"
+RunLog="*res://scripts/autoload/run_log.gd"
 TouchSupport="*res://scripts/autoload/touch_support.gd"
 GameSettings="*res://scripts/autoload/game_settings.gd"
 
