@@ -89,52 +89,78 @@ def river_mask(cx, width, seed, wobble=18.0):
 
 # ---------------------------------------------------------------- fire
 def fire():
-    edge, idx = voronoi(1, 260)
+    """Magma canyon (Chronicle 2026-12-23): the field is the canyon floor,
+    cliff walls rise on both sides, magma oozes down the cliff faces and
+    pools at their feet; the canyon runs straight up to a volcano at the
+    enemy end."""
+    edge, idx = voronoi(1, 220)
     rng = np.random.default_rng(2)
-    tone = rng.choice([0, 1, 2], 260)
+    tone = rng.choice([0, 1, 2], 220)
     img = np.zeros((H, W, 3), np.float32)
-    base = [rgb("#2a2024"), rgb("#33272a"), rgb("#3c2e2e")]
-    for t in range(3):
-        img[tone[idx] == t] = base[t]
-    hot = rng.random(260) < 0.28
-    crack = edge < 1.2
-    img[crack] = rgb("#140d10")
-    glow = crack & (hot[idx]) & (edge < 0.8)
-    img[glow] = rgb("#e0602a")
-    img[(edge >= 1.2) & (edge < 2.4) & hot[idx]] = rgb("#6a2a1c")
-    # volcanoes in the two top corners beside the enemy rows, each feeding a
-    # magma river down its side of the field (board x about +-275)
-    for side, seed in ((-1, 5), (1, 9)):
-        vx, vy = (side * 345 - X0) / 2, (-250 - Y0) / 2   # crater, board (+-345, -250)
-        rough = value_noise(seed + 50, 12, 2) * 10
-        slope = (yy - vy) * 0.6 + 8 + rough * 0.6
-        cone = (np.abs(xx - vx) < slope) & (yy > vy - 4) & (yy < vy + 48 + rough * 0.6)
-        lit = (xx - vx) * side < 0
-        img[cone & lit] = rgb("#6a4a3c")
-        img[cone & ~lit] = rgb("#46302a")
-        band = cone & (np.sin((yy - vy) * 0.45 + rough * 0.3) > 0.7)
-        img[band] = img[band] * 0.8
-        for k, off in enumerate((-0.55, 0.0, 0.5)):
-            lane = cone & (np.abs(xx - vx - off * (yy - vy) - np.sin(yy / 5.0 + k) * 2) < 1.6) & (yy < vy + 30 + k * 8)
-            img[lane] = rgb("#ff7a2e")
-        rim = cone & (np.abs(np.abs(xx - vx) - slope) < 1.5)
-        img[rim] = rgb("#140d10")
-        img[((xx - vx) ** 2 / 12 ** 2 + (yy - vy) ** 2 / 4 ** 2) < 1] = rgb("#ff8a32")
-        img[((xx - vx) ** 2 / 7 ** 2 + (yy - vy) ** 2 / 2 ** 2) < 1] = rgb("#ffe08a")
-        smoke = ((xx - vx - np.sin(yy / 6.0) * 4) ** 2 / 14 ** 2 + (yy - vy + 22) ** 2 / 16 ** 2) < 1
-        sm = smoke & (yy < vy - 4)
-        img[sm] = img[sm] * 0.4 + rgb("#6a5a5a") * 0.6
-        d = river_mask((side * 345 - X0) / 2, 0, seed, 8.0)
-        width = 10 + 2 * np.sin(yy / 33.0 + seed)
-        below = yy > vy
-        img[below & (d < width + 3)] = rgb("#1a1012")
-        img[below & (d < width + 1.5)] = rgb("#7a2416")
-        img[below & (d < width)] = rgb("#c8401c")
-        flow = (np.sin(yy * 0.35 - xx * 0.15 + np.sin(xx * 0.4) * 1.5) > 0.55) & (d < width - 2) & below
-        img[flow] = rgb("#ff9a3a")
-        img[below & (d < width * 0.3) & (np.sin(yy * 0.5 + xx * 0.7) > 0.3)] = rgb("#ffd27a")
-    speckle(img, 3, 900, rgb("#ffb050"))
-    speckle(img, 4, 1500, rgb("#4a3a38"))
+    base = [rgb("#3a2a26"), rgb("#43312b"), rgb("#4c3830")]
+    for k in range(3):
+        img[tone[idx] == k] = base[k]
+    img[edge < 1.1] = rgb("#22171a")
+    hot = rng.random(220) < 0.18
+    img[(edge < 0.8) & hot[idx]] = rgb("#d05424")
+    # canyon walls: the floor narrows toward the volcano (enemy end)
+    wobble = (value_noise(3, 10, 2) - 0.5) * 16
+    half = 296 - np.clip(-(BY + 270), 0, None) * 0.55 + wobble
+    half = np.maximum(half, 70)
+    out = np.abs(BX) - half          # >0: cliff
+    face = (out > 0) & (out < 90)    # the cliff face we look down onto
+    top = out >= 90                  # plateau above the cliff
+    strata = (np.sin((np.abs(BX) - half) * 0.35 + BY * 0.02 + wobble * 0.2) > 0)
+    face_col = np.where(strata[..., None], rgb("#5a3a2c"), rgb("#4a2e24"))
+    img[face] = face_col[face]
+    lip = (out >= 84) & (out < 90)
+    img[lip] = rgb("#7a5038")
+    img[(out > 0) & (out < 4)] = rgb("#1e1416")      # shadow at the cliff foot
+    plateau = img * 0.62
+    img[top] = plateau[top]
+    # magma oozing down the faces: streams from the lip to the foot, then a pool
+    for _ in range(26):
+        side = rng.choice([-1, 1])
+        by = rng.uniform(-700, 880)
+        cy = (by - Y0) / 2
+        row = int(np.clip(cy, 0, H - 1))
+        h_here = half[row, W // 2]
+        cx_lip = (side * (h_here + 88) - X0) / 2
+        cx_foot = (side * (h_here - 2) - X0) / 2
+        wid = rng.uniform(1.5, 3.2)
+        for tt in np.linspace(0, 1, 60):
+            x = cx_lip + (cx_foot - cx_lip) * tt
+            y = cy + math.sin(tt * 6 + by) * 2 + tt * 6
+            w = wid * (0.7 + tt * 0.6)
+            ys, ye = int(y - w), int(y + w) + 1
+            xs, xe = int(x - 1), int(x + 2)
+            if 0 <= ys and ye < H and 0 <= xs and xe < W:
+                img[ys:ye, xs:xe] = rgb("#e0602a")
+                img[int(y), xs:xe] = rgb("#ffb050")
+        # pool at the foot
+        pr = rng.uniform(5, 11)
+        pool = ((xx - cx_foot + side * pr * 0.6) ** 2 / pr ** 2 + (yy - cy - 6) ** 2 / (pr * 0.6) ** 2) < 1
+        img[pool] = rgb("#c8401c")
+        core = ((xx - cx_foot + side * pr * 0.6) ** 2 / (pr * 0.6) ** 2 + (yy - cy - 6) ** 2 / (pr * 0.32) ** 2) < 1
+        img[core] = rgb("#ffb050")
+    # the volcano at the enemy end, where the canyon leads
+    vx, vy = W / 2, (-470 - Y0) / 2
+    rough = value_noise(7, 10, 2) * 14
+    slope = (yy - vy) * 1.4 + 26 + rough
+    cone = (np.abs(xx - vx) < slope) & (yy > vy - 3) & (yy < (-275 - Y0) / 2 + rough * 0.4)
+    lit = xx < vx
+    img[cone & lit] = rgb("#6a4434")
+    img[cone & ~lit] = rgb("#4a2e26")
+    for k, off in enumerate((-0.8, -0.2, 0.4, 0.9)):
+        lane = cone & (np.abs(xx - vx - off * (yy - vy) - np.sin(yy / 4.0 + k) * 2) < 2) & (yy < vy + 50 + k * 10)
+        img[lane] = rgb("#ff7a2e")
+    img[((xx - vx) ** 2 / 30 ** 2 + (yy - vy) ** 2 / 8 ** 2) < 1] = rgb("#ff8a32")
+    img[((xx - vx) ** 2 / 18 ** 2 + (yy - vy) ** 2 / 4 ** 2) < 1] = rgb("#ffe08a")
+    smoke = ((xx - vx - np.sin(yy / 7.0) * 6) ** 2 / 34 ** 2 + (yy - vy + 34) ** 2 / 30 ** 2) < 1
+    sm = smoke & (yy < vy - 4)
+    img[sm] = img[sm] * 0.35 + rgb("#5a4a4a") * 0.65
+    speckle(img, 3, 1200, rgb("#ffb050"))
+    speckle(img, 4, 1200, rgb("#5a4440"))
     save("fire", img)
 
 
@@ -180,33 +206,58 @@ def water():
 
 # ---------------------------------------------------------------- wind
 def wind():
-    sky = bands(yy / H, [rgb("#5a8ed0"), rgb("#6a9cd8"), rgb("#7aaade")], [0.33, 0.66])
-    n = value_noise(21, 46, 3)
-    # clouds thicken toward the middle so the field stands on cloud
-    centre = np.exp(-(BX / 520.0) ** 2)
-    cloud = n * 0.55 + centre * 0.55
+    """Sky tower (Chronicle 2026-12-23): the field is the top of a tower that
+    pierces the clouds. Stone floor with a wind-rose mosaic, battlements
+    round the edge, the cloud sea far below with sky gaps and wind streaks."""
+    sky = bands(yy / H, [rgb("#4a7cc0"), rgb("#5888c8"), rgb("#6694d0")], [0.33, 0.66])
+    n = value_noise(21, 40, 3)
     img = sky.copy()
-    puff = value_noise(24, 18, 2)
-    img[cloud > 0.5] = rgb("#b8cbe2")
-    img[cloud > 0.56] = rgb("#cbd9ea")
-    inner = cloud > 0.6
-    img[inner & (puff > 0.45)] = rgb("#d6e2ef")
-    img[inner & (puff > 0.58)] = rgb("#e2ebf5")
-    ring = inner & (np.abs(puff - 0.45) < 0.012)
-    img[ring] = rgb("#aec2dc")
-    # shading: lower edge of each puff in blue-grey
-    lower = (cloud > 0.5) & (np.roll(cloud, -3, axis=0) <= 0.5)
-    img[lower] = rgb("#9fb6d4")
-    upper = (cloud > 0.56) & (np.roll(cloud, 3, axis=0) <= 0.56)
-    img[upper] = rgb("#eef3fa")
-    # wind streaks: long thin white dashes, slanted
+    img[n > 0.42] = rgb("#a8bcd8")
+    img[n > 0.5] = rgb("#c4d2e6")
+    img[n > 0.6] = rgb("#dce6f2")
+    lower = (n > 0.42) & (np.roll(n, -3, axis=0) <= 0.42)
+    img[lower] = rgb("#8aa2c4")
     rng = np.random.default_rng(22)
-    for _ in range(140):
+    for _ in range(120):
         x, y, L = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(14, 40)
-        for t in range(int(L)):
-            px, py = int(x + t), int(y + t * 0.12)
+        for s in range(int(L)):
+            px, py = int(x + s), int(y + s * 0.12)
             if 0 <= px < W and 0 <= py < H:
                 img[py, px] = img[py, px] * 0.4 + rgb("#ffffff") * 0.6
+    # the tower top: an octagon round the field and bench
+    cx, cy = 0.0, 40.0
+    ax, ay = 300.0, 420.0
+    u, v = np.abs(BX - cx) / ax, np.abs(BY - cy) / ay
+    octa = np.maximum(np.maximum(u, v), (u + v) * 0.68)
+    wall = (octa >= 0.93) & (octa < 1.0)
+    floor = octa < 0.93
+    shadow = (octa >= 1.0) & (octa < 1.06) & (BY > cy)
+    img[shadow] = img[shadow] * 0.6
+    tower_side = (octa >= 1.0) & (octa < 1.05) & (BY > cy + ay * 0.5)
+    img[tower_side] = rgb("#6a6a80")
+    # floor: radial stone courses
+    r = np.hypot((BX - cx) / ax, (BY - cy) / ay)
+    ang = np.arctan2(BY - cy, BX - cx)
+    course = (r * 14).astype(int)
+    stone = np.where((course % 2 == 0)[..., None], rgb("#b8b0a0"), rgb("#aca494"))
+    img[floor] = stone[floor]
+    joints = floor & ((np.abs((r * 14) - np.round(r * 14)) < 0.06) | (np.abs(np.sin(ang * (8 + course * 2))) < 0.04))
+    img[joints] = rgb("#8a8274")
+    # wind-rose mosaic between the two halves
+    rose_r = np.hypot(BX - 0, BY - 0)
+    rose = floor & (rose_r < 70)
+    img[rose] = rgb("#9aa8b8")
+    for k in range(8):
+        a = k * math.pi / 4
+        L = 66 if k % 2 == 0 else 40
+        pt = floor & (np.abs(np.sin(np.arctan2(BY, BX) - a)) * rose_r < (1 - rose_r / L) * 10) & (np.cos(np.arctan2(BY, BX) - a) > 0) & (rose_r < L)
+        img[pt] = rgb("#e8eef6") if k % 2 == 0 else rgb("#5a7ab8")
+    img[floor & (np.abs(rose_r - 70) < 2)] = rgb("#6a7488")
+    # battlements: wall ring with crenels
+    img[wall] = rgb("#8a8478")
+    crenel = wall & (np.sin(ang * 64) > 0.2) & (octa > 0.955)
+    img[crenel] = rgb("#c8c0b0")
+    img[wall & (octa < 0.94)] = rgb("#6a6458")
     speckle(img, 23, 300, rgb("#ffffff"))
     save("wind", img)
 
