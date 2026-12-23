@@ -58,6 +58,7 @@ func _ready() -> void:
 	var showcase := TeamShowcase.new()
 	# No act ground in the box on the result page (Chronicle 2026-12-23).
 	showcase.plain = true
+	showcase.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_team_board.add_sibling(showcase)
 	_team_board.hide()
 	showcase.show_roster(RunState.roster)

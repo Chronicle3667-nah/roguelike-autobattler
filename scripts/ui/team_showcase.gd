@@ -43,7 +43,7 @@ func _ready() -> void:
 	else:
 		theme_type_variation = &"ArcaneTreeBox"
 	_container.stretch = true
-	_container.custom_minimum_size = (VIEW.size * ZOOM).floor()
+	_container.custom_minimum_size = (_view().size * ZOOM).floor()
 	_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_container)
 	_viewport.transparent_bg = plain
@@ -54,7 +54,7 @@ func _ready() -> void:
 	_world.draw.connect(_draw_world)
 	_world.add_child(_fx)
 	_world.add_child(_camera)
-	_camera.position = VIEW.get_center()
+	_camera.position = _view().get_center()
 	_tray_style.texture = load("res://Sprites/UI/arcane/x2/bench_tray.png")
 	_tray_style.set_texture_margin_all(24)
 	_tray_style.texture_margin_top = 30
@@ -112,19 +112,41 @@ func _position(unit: MonsterInstance) -> Vector2:
 	return BoardLayout.slot_position(unit.zone, unit.slot_index)
 
 
+## The world area shown. The result page (plain, no leader spot) is
+## centred on the rows and the bench alone (Chronicle 2026-12-23).
+func _view() -> Rect2:
+	if not plain:
+		return VIEW
+	var xs: Array[float] = [_bench_x(0), _bench_x(7)]
+	for zone in [GameEnums.Zone.FRONT, GameEnums.Zone.BACK]:
+		for i in Roster.FIELD_ROW_SIZE:
+			xs.append(BoardLayout.slot_position(zone, i).x)
+	var pad := BoardLayout.SLOT_RADIUS + 12.0
+	var left: float = xs.min() - pad
+	var right: float = xs.max() + pad
+	return Rect2(left, VIEW.position.y, right - left, VIEW.size.y)
+
+
 func _bench_x(index: int) -> float:
-	return (index - 3.5) * BENCH_STEP - 20.0
+	var x := (index - 3.5) * BENCH_STEP - 20.0
+	if plain:
+		# Centred under the field rows (no leader spot on its right).
+		var front := BoardLayout.slot_position(GameEnums.Zone.FRONT, 0).x
+		var back := BoardLayout.slot_position(GameEnums.Zone.BACK, Roster.FIELD_ROW_SIZE - 1).x
+		x += (front + back) / 2.0 + 20.0
+	return x
 
 
 func _fit() -> void:
 	var size := _container.size
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
-	var zoom := minf(size.x / VIEW.size.x, size.y / VIEW.size.y)
+	var view := _view()
+	var zoom := minf(size.x / view.size.x, size.y / view.size.y)
 	_camera.zoom = Vector2.ONE * zoom
 	for child in _hits.get_children():
 		child.queue_free()
-	var xf := Transform2D(0.0, Vector2.ONE * zoom, 0.0, size / 2.0 - VIEW.get_center() * zoom)
+	var xf := Transform2D(0.0, Vector2.ONE * zoom, 0.0, size / 2.0 - view.get_center() * zoom)
 	for token in _tokens:
 		var hit := Control.new()
 		var side := BoardLayout.SLOT_RADIUS * 2.0 * zoom
