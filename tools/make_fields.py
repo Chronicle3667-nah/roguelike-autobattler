@@ -210,9 +210,9 @@ def wind():
                 img[py, px] = img[py, px] * 0.4 + rgb("#ffffff") * 0.6
     # the tower top: an octagon round the field and bench
     cx, cy = 0.0, 40.0
-    ax, ay = 440.0, 500.0
+    ax, ay = 300.0, 420.0
     u, v = np.abs(BX - cx) / ax, np.abs(BY - cy) / ay
-    octa = np.maximum(np.maximum(u, v), (u + v) * 0.6)
+    octa = np.maximum(np.maximum(u, v), (u + v) * 0.68)
     wall = (octa >= 0.93) & (octa < 1.0)
     floor = octa < 0.93
     shadow = (octa >= 1.0) & (octa < 1.06) & (BY > cy)
