@@ -25,7 +25,10 @@ const REWARDS := {
 const PANEL_WIDTH := 300.0
 const SLIDE_SECONDS := 0.2
 
+const INK_AMBER := Color("#8a5a12")
+
 var _selected: MapNode
+var _landmark := TextureRect.new()
 ## Labels added to the top bar in code (Threat), coloured for the banner.
 var _extra_labels: Array[Label] = []
 var _panel_tween: Tween
@@ -60,6 +63,7 @@ func _ready() -> void:
 	_show_threat()
 	_show_trial()
 	_style_top_bar(map.theme)
+	_style_node_panel()
 	_canvas.build(map)
 	_build_legend()
 	_canvas.node_selected.connect(_open_node_panel)
@@ -113,6 +117,46 @@ func _style_top_bar(element: GameEnums.Element) -> void:
 	move_child(_pause_panel, -1)
 
 
+## The node panel as a torn parchment note pinned on the map, in ink, with
+## the node's landmark at the top (Chronicle 2026-12-23).
+func _style_node_panel() -> void:
+	var box := StyleBoxTexture.new()
+	box.texture = preload("res://Sprites/UI/map/note.png")
+	box.set_texture_margin_all(16.0)
+	box.set_content_margin_all(22.0)
+	box.content_margin_top = 30.0
+	_node_panel.add_theme_stylebox_override(&"panel", box)
+	_node_panel.offset_top = 62.0
+	_node_panel.offset_bottom = -10.0
+	NotePin.attach(_node_panel)
+	_landmark.custom_minimum_size = Vector2(64, 64)
+	_landmark.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_type_label.get_parent().add_child(_landmark)
+	_type_label.get_parent().move_child(_landmark, 0)
+	_type_label.theme_type_variation = &"MixLabel"
+	_type_label.label_settings = LabelSettings.new()
+	_type_label.label_settings.font_size = 22
+	_type_label.label_settings.font = _type_label.get_theme_font(&"font", &"TitleLabel")
+	_type_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_waves_label.theme_type_variation = &"MixMutedLabel"
+	_rewards_label.theme_type_variation = &"MixLabel"
+	for title: Label in [$NodePanel/VBox/RewardsTitle, $NodePanel/VBox/LegendTitle]:
+		title.theme_type_variation = &"MixLabel"
+		title.add_theme_color_override(&"font_color", INK_AMBER)
+		var rule := TextureRect.new()
+		rule.texture = preload("res://Sprites/UI/map/rule.png")
+		rule.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title.add_sibling(rule)
+		title.get_parent().move_child(rule, title.get_index())
+	_close_button.theme_type_variation = &"MixButton"
+	_close_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_go_button.theme_type_variation = &"MixButton"
+	_go_button.add_theme_font_size_override(&"font_size", 18)
+	_legend.add_theme_constant_override(&"h_separation", 6)
+	_legend.add_theme_constant_override(&"v_separation", 4)
+
+
 ## GDD round 6 Threat score, after the act in the top bar.
 func _show_threat() -> void:
 	var label := Label.new()
@@ -144,14 +188,16 @@ func _gui_input(event: InputEvent) -> void:
 func _open_node_panel(node: MapNode) -> void:
 	_selected = node
 	_type_label.text = node.label()
-	_type_label.modulate = MapNodeView.TYPE_COLORS[node.type].lightened(0.3)
+	_type_label.modulate = Color.WHITE
+	_type_label.label_settings.font_color = MapNodeView.TYPE_COLORS[node.type].darkened(0.35)
+	_landmark.texture = MapNodeView.LANDMARKS[node.type]
 	var waves := _canvas.wave_count(node)
 	_waves_label.text = "Row %d · %s" % [node.row + 1, "%d waves" % waves if waves > 0 else "no battle"]
 	if waves > 0:
 		_waves_label.text += "\n" + RunState.threat_text()
 	_rewards_label.text = REWARDS[node.type]
 	if node.mutant:
-		_type_label.modulate = MutationMark.COLOR
+		_type_label.label_settings.font_color = MutationMark.COLOR.darkened(0.3)
 		_rewards_label.text += "\n\n%s The last wave holds a mutant elite.\nElite drop: Twist Serum or Graft Stone. The elite carries another monster's passive." % MutationMark.ICON
 	var reachable := RunState.act_map.available_nodes().has(node)
 	_go_button.disabled = not reachable
@@ -186,5 +232,6 @@ func _build_legend() -> void:
 		node.type = type
 		label.text = node.label()
 		label.add_theme_font_size_override(&"font_size", 12)
+		label.theme_type_variation = &"MixLabel"
 		_legend.add_child(icon)
 		_legend.add_child(label)

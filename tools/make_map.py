@@ -488,7 +488,38 @@ def pin(name):
     im.resize((52, 72), Image.NEAREST).save(os.path.join(OUT, "pin_%s.png" % name))
 
 
+def note():
+    """Node info panel: a torn parchment note pinned on the map (9-slice,
+    margins 16 at 2x)."""
+    S = 40
+    rng = random.Random(7)
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    px = im.load()
+    tear = [rng.choice((0, 1, 1, 2)) for _ in range(S)]
+    for y in range(S):
+        for x in range(S):
+            e = min(x - tear[y] * (x < 8), S - 1 - x - tear[y] * (x >= S - 8), y - tear[x] * (y < 8), S - 1 - y - tear[x] * (y >= S - 8))
+            if e < 0:
+                continue
+            base = (236, 220, 180) if (x * 7 + y * 13) % 11 else (228, 210, 168)
+            if e == 0:
+                c = (110, 70, 38)
+            elif e < 3:
+                k = 0.78 + e * 0.06
+                c = tuple(int(v * k) for v in base)
+            else:
+                c = base
+            px[x, y] = c + (255,)
+    im.resize((S * 2, S * 2), Image.NEAREST).save(os.path.join(OUT, "note.png"))
+    # Ink divider with a small diamond.
+    im, d = canvas(64, 5)
+    d.line([(2, 2), (27, 2)], fill=INK_SOFT); d.line([(37, 2), (61, 2)], fill=INK_SOFT)
+    d.polygon([(32, 0), (35, 2), (32, 4), (29, 2)], fill=(150, 40, 28, 255))
+    im.resize((128, 10), Image.NEAREST).save(os.path.join(OUT, "rule.png"))
+
+
 if __name__ == "__main__":
+    note()
     for i, n in enumerate(["fire", "water", "wind", "earth", "thunder"]):
         make_sheet(n, 100 + i * 17)
         pin(n)
