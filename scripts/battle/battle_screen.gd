@@ -26,8 +26,6 @@ var _reward_options: Array = []  # MonsterData or GearData
 var _pending_drops: Array[GearData] = []
 ## Gear pieces geared enemies dropped in this node (GDD round 6: at most 1).
 var _node_drops := 0
-## Begin battle was pressed and is waiting on a prompt (no double start).
-var _starting := false
 ## Lives lost in this node, and whether the leader ended the last wave
 ## alive on the field (Mythic Trial tasks).
 var _lives_lost_here := 0
@@ -199,7 +197,7 @@ func _on_offer_unhovered() -> void:
 func _roll_gate_offer() -> void:
 	gate_offer.clear()
 	for i in GateBar.OFFER_SIZE:
-		var monster := GameData.roll_gate_monster(RunState.rng, RunState.rarity_bonus(minf(RunState.depth() * 0.01, 0.15)), RunState.gate_unlocked_forms)
+		var monster := GameData.roll_gate_monster(RunState.rng, RunState.rarity_bonus(minf(RunState.depth() * 0.01, 0.15)), RunState.act)
 		gate_offer.append(monster)
 		MetaProgress.mark_seen(monster)
 
@@ -579,10 +577,8 @@ func _check_leader_evolution() -> void:
 	var answer := await hud.choice_dialog.ask("%s can evolve!" % leader.current_form().monster.display_name, "Choose its evolution path.", options, columns, -1, sprites, icons, false)
 	RunState.evolve_leader(answer + 1)
 	_refresh_ui()
-	# GDD leader milestone: each evolution gives a gear pick matched to the branch.
-	var melee := leader.first_branch == LeaderState.FirstBranch.MELEE
-	var ids: Array[StringName] = GameData.MELEE_COMPONENTS if melee else GameData.RANGED_COMPONENTS
-	await _pick_gear("Evolution gift: pick a %s piece" % ("melee" if melee else "ranged"), GameData.gear_choices(RunState.rng, 1, GameData.balance.gear_pick_choices, ids), "leader milestone")
+	# GDD round 7: the leader milestone gear pick is removed; the evolution
+	# is the reward.
 	# Both evolutions can be ready at once (e.g. levels bought before the condition was met).
 	_check_leader_evolution()
 
@@ -602,16 +598,11 @@ func _form_text(form: LeaderFormData) -> String:
 # --- Battle phase ---
 
 func _on_ready_pressed() -> void:
-	if phase != Phase.PREPARATION or _starting:
+	if phase != Phase.PREPARATION:
 		return
 	if RunState.roster.fielded().is_empty():
 		hud.flash_message("Place at least one monster on the field")
 		return
-	_starting = true
-	for emblem in RunState.reward_top_synergies(RunState.roster.fielded()):
-		hud.flash_message("Synergy at its top tier: +%s" % emblem.display_name)
-		await GearIntake.receive(emblem, hud.choice_dialog, "synergy milestone")
-	_starting = false
 	_refresh_ui()
 	phase = Phase.BATTLE
 	hud.set_preparation(false)
@@ -777,7 +768,7 @@ func _roll_reward_options() -> void:
 		if RunState.rng.randf() < GameData.balance.reward_component_chance:
 			_reward_options.append(GameData.random_component(RunState.rng))
 		else:
-			_reward_options.append(GameData.roll_gate_monster(RunState.rng, RunState.rarity_bonus(minf(RunState.depth() * 0.015, 0.25)), RunState.gate_unlocked_forms, true))
+			_reward_options.append(GameData.roll_gate_monster(RunState.rng, RunState.rarity_bonus(minf(RunState.depth() * 0.015, 0.25)), RunState.act))
 
 
 func _open_reward(title: String) -> void:
@@ -799,7 +790,7 @@ func _wave_lost() -> void:
 	if trial_message != "":
 		hud.flash_message(trial_message)
 	if RunState.lose_life():
-		await hud.choice_dialog.ask("Wave lost", "-1 life. Your team is fully healed. Defeated enemies stay dead and survivors keep their damage.", PackedStringArray(["Retry wave"]))
+		await hud.choice_dialog.ask("Wave lost", "-1 life. Your team is fully healed. Defeated enemies stay dead; survivors heal half of the HP they lost.", PackedStringArray(["Retry wave"]))
 		_start_preparation()
 		return
 	if RunState.can_continue():

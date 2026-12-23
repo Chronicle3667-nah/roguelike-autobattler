@@ -8,6 +8,6 @@ kind = 1
 archetype = 2
 display_name = "Avian"
 description = "Avian monsters dive to the enemy backline at wave start, and their ranged attacks fire 2 extra small projectiles (30% damage each)."
-thresholds = PackedInt32Array(3)
+thresholds = PackedInt32Array(5)
 tier_values = PackedFloat32Array(1)
 secondary_values = PackedFloat32Array(0)

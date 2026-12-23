@@ -43,6 +43,9 @@ func _ready() -> void:
 	else:
 		var types: Array = EventType.values()
 		types.erase(EventType.MYTHIC_TRIAL)
+		# GDD round 7: the Wandering tamer appears from act 2.
+		if RunState.act < 1:
+			types.erase(EventType.WANDERING_TAMER)
 		_event = types[RunState.rng.randi() % types.size()]
 	RunLog.add("Event: %s" % EventType.keys()[_event].capitalize())
 	# Placeholder art: the map icon of the node type.
@@ -127,7 +130,7 @@ func _recruit() -> void:
 	_description.text = "A wild monster wants to join you."
 	var options: Array[MonsterData] = []
 	for i in RECRUIT_CHOICES:
-		options.append(GameData.roll_gate_monster(RunState.rng, RunState.rarity_bonus(minf(RunState.depth() * 0.015, 0.25)), RunState.gate_unlocked_forms, true))
+		options.append(GameData.roll_gate_monster(RunState.rng, RunState.rarity_bonus(minf(RunState.depth() * 0.015, 0.25)), RunState.act))
 	_reward_dialog.open("Recruit: pick 1 monster", options, -1, RunState.gold, RunState.roster.free_bench_index() == -1, RewardHints.for_options(options))
 	var picked: Resource = await _reward_dialog.picked
 	if picked is MonsterData:
@@ -259,7 +262,7 @@ func _blessing() -> void:
 func _wandering_tamer() -> void:
 	_clear_options()
 	_title.text = "Wandering Tamer"
-	_description.text = "A tamer offers to trade one of your monsters for a random monster of the same rarity, one form higher. Form 3 monsters and Mythicals can't be traded. Its gear returns to you."
+	_description.text = "A tamer offers to trade one of your Common Form 1 monsters for a random Common Form 2. Its gear returns to you."
 	var trade := _add_option("Trade a monster", func() -> void:
 		_show_picker("Pick the monster to trade.", true, 1, RunState.can_tamer_trade,
 			func(picked: Array) -> String: return "Trade %s %s" % [picked[0].data.display_name, MonsterInfo.form_stars_text(picked[0].data)],

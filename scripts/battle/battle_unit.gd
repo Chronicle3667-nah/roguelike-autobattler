@@ -118,7 +118,7 @@ var _water_heal_percent := 0.0
 var _thunder_chance := 0.0
 var _thunder_targets := 0
 var _thunder_stun := false
-# Class synergies (one tier at 3): on or off for this unit.
+# Class synergies (one tier at 5): on or off for this unit.
 var _avian := false
 var _draconic := false
 var _aquatic := false

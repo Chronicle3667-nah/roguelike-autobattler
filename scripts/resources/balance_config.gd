@@ -26,8 +26,11 @@ extends Resource
 ## Income target (GDD): about 14 Gold per normal node in act 1, 25 in act 2,
 ## 35 in act 3. Extra Gold should have sinks rather than lower income.
 @export var leader_level_costs: PackedInt32Array = PackedInt32Array([4, 8, 12, 16, 20, 24, 28, 32, 36])
-## GDD: shop evolve costs this many times the copy's price.
-@export var shop_evolve_price_multiplier: int = 2
+## GDD round 7 shop evolve Gold: Common Form 1 -> 2 and Form 2 -> 3.
+## Combining 3 copies stays free.
+@export var shop_evolve_common_prices: PackedInt32Array = PackedInt32Array([20, 35])
+## GDD round 7: Rare base -> final form.
+@export var shop_evolve_rare_price: int = 40
 ## GDD: shop gear prices by tier (index 0 = tier 1).
 @export var shop_gear_prices: PackedInt32Array = PackedInt32Array([3, 7, 12])
 ## GDD: chance a shop offers a mutation item (Twist Serum or Graft Stone,
@@ -102,7 +105,7 @@ extends Resource
 @export var act_1_min_enemies_from_row_3: int = 3
 ## GDD: act 1 enemy stat multiplier, from this row (0-based) on. Earlier act 1
 ## rows use normal stats and only Form 1 Common enemies.
-@export var act_1_enemy_stat_multiplier: float = 1.3
+@export var act_1_enemy_stat_multiplier: float = 1.15
 @export var act_1_hard_from_row: int = 2
 ## GDD: enemy evolution chance = (depth - start) x per_depth, up to max.
 @export var enemy_evolve_start_depth: int = 4
@@ -114,6 +117,8 @@ extends Resource
 ## GDD: Elite / act boss / final boss stat multipliers.
 @export var elite_stat_multiplier: float = 1.6
 @export var boss_stat_multiplier: float = 2.5
+## GDD round 8: the act 1 boss is weaker than the act 2 boss (above).
+@export var act_1_boss_stat_multiplier: float = 1.7
 @export var final_boss_stat_multiplier: float = 3.5
 
 @export_group("Battle")
@@ -154,10 +159,18 @@ extends Resource
 @export_group("Campaign")
 ## GDD: 3 acts per run.
 @export var acts_per_run: int = 3
+## GDD round 7, forms locked by act: chance a Common offered to the player
+## (Gate, shops, node rewards, events) is Form 2, by act (index 0 = act 1).
+## Common Form 3 and Rare final forms are never offered.
+@export var common_form2_chance_by_act: PackedFloat32Array = PackedFloat32Array([0.0, 0.1, 0.2])
+## GDD round 8: act 1 has no elite nodes in its first rows (the first can
+## appear in row 4).
+@export var act_1_rows_without_elites: int = 3
 ## GDD: rows of regular nodes before the boss row.
 @export var rows_per_act: int = 7
-@export var map_columns: int = 4
-@export var map_paths: int = 4
+## GDD round 7: up to 5 paths (one column each at most).
+@export var map_columns: int = 5
+@export var map_paths: int = 5
 
 @export_group("Summoner Essence")
 ## GDD.
@@ -193,8 +206,13 @@ extends Resource
 @export var research_cost_by_rarity: PackedInt32Array = PackedInt32Array([1, 2, 3])
 
 @export_group("Mutation")
-## GDD: Gold for the 1st and 2nd mutation in one shop (max = this many per shop).
-@export var mutation_prices: PackedInt32Array = PackedInt32Array([8, 12])
+## GDD round 7: a mutation costs the two sacrificed monsters' prices added.
+## Common by form (1 / 2 / 3), Rare by form (base / final), Mythical.
+@export var mutation_common_prices: PackedInt32Array = PackedInt32Array([15, 25, 35])
+@export var mutation_rare_prices: PackedInt32Array = PackedInt32Array([25, 45])
+@export var mutation_mythical_price: int = 60
+## GDD: at most this many mutations per shop.
+@export var mutations_per_shop: int = 2
 ## GDD: monsters offered by a shop mutation and by the Unstable Lab event.
 @export var mutation_offers: int = 3
 @export var unstable_lab_offers: int = 2
@@ -202,3 +220,21 @@ extends Resource
 @export var mutation_training_percent: float = 10.0
 ## Not in the GDD ("some elites"): chance an elite is mutated, from act 2.
 @export var mutant_elite_chance: float = 0.3
+
+
+## GDD round 7: Gold to evolve `monster` one form in the shop (before
+## discounts).
+func shop_evolve_price(monster: MonsterData) -> int:
+	if monster.rarity == GameEnums.Rarity.RARE:
+		return shop_evolve_rare_price
+	return shop_evolve_common_prices[clampi(monster.form - 1, 0, shop_evolve_common_prices.size() - 1)]
+
+
+## GDD round 7: one sacrificed monster's share of a mutation's price.
+func mutation_price(monster: MonsterData) -> int:
+	match monster.rarity:
+		GameEnums.Rarity.RARE:
+			return mutation_rare_prices[clampi(monster.form - 1, 0, mutation_rare_prices.size() - 1)]
+		GameEnums.Rarity.MYTHICAL:
+			return mutation_mythical_price
+	return mutation_common_prices[clampi(monster.form - 1, 0, mutation_common_prices.size() - 1)]

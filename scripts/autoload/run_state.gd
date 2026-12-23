@@ -34,10 +34,6 @@ var pending_encounter: WaveFactory.Encounter = WaveFactory.Encounter.NORMAL
 var special_shop := false
 var nodes_cleared := 0
 var acts_cleared := 0
-## Evolved forms the Gate, shops, rewards and events may offer this run:
-## MonsterData -> true. GDD round 5: a form unlocks only when the player
-## evolves that monster into it (not from rewards, mutation or the tamer).
-var gate_unlocked_forms := {}
 ## Run-wide counters for leader evolution conditions (LeaderData.Condition -> amount).
 var progress := {}
 ## Run totals read by the balance test bot (tools/balance_bot.gd).
@@ -47,9 +43,6 @@ var evolutions_made := 0
 var lives_lost := 0
 ## Library "Free first refresh per node" perk: still unused in this node.
 var free_refresh_ready := false
-## Synergies that already reached their top tier this run (each gives its
-## Emblem once): SynergyData -> true.
-var top_synergies_rewarded := {}
 ## GDD Blessing event picks, kept for the rest of the run.
 var blessings: Array[Blessing.Type] = []
 ## Ascension level of this run (0 = off).
@@ -70,6 +63,9 @@ var items: Array[ItemData] = []
 var mutations_made := 0
 ## GDD Mythic Trial: the active quest (null when none).
 var trial: MythicTrial
+## GDD round 7, one Mythical per run: a trial was completed, so later acts
+## place no Mythic Trial node (after a failed one the next act still can).
+var mythical_won := false
 ## GDD round 6: the leader's ultimate charge (0-1), kept between waves and
 ## nodes until it's used.
 var ultimate_charge := 0.0
@@ -98,7 +94,6 @@ func start_run(leader_data: LeaderData) -> void:
 	acts_cleared = 0
 	gold_earned = 0
 	gold_spent = 0
-	top_synergies_rewarded.clear()
 	evolutions_made = 0
 	lives_lost = 0
 	waves_won = 0
@@ -108,8 +103,8 @@ func start_run(leader_data: LeaderData) -> void:
 	run_damage.clear()
 	last_result.clear()
 	progress.clear()
-	gate_unlocked_forms.clear()
 	trial = null
+	mythical_won = false
 	ultimate_charge = 0.0
 	for condition in LeaderData.Condition.values():
 		progress[condition] = 0
@@ -239,7 +234,6 @@ func evolve(unit: MonsterInstance, mutation_from: MonsterInstance = null) -> Mon
 	gear_inventory.append_array(returned)
 	if evolved:
 		evolutions_made += 1
-		unlock_gate_form(evolved.data)
 		RunLog.add("Evolved into %s" % evolved.data.display_name)
 	return evolved
 
@@ -249,7 +243,6 @@ func evolve_single(unit: MonsterInstance) -> void:
 	RunLog.add("Evolved %s into %s" % [unit.data.display_name, unit.data.next_form.display_name])
 	unit.data = unit.data.next_form
 	evolutions_made += 1
-	unlock_gate_form(unit.data)
 	roster.changed.emit()
 
 
@@ -332,7 +325,7 @@ func graft_mutation(from: MonsterInstance, to: MonsterInstance) -> bool:
 
 
 ## Adds a monster picked from a reward (node reward, Recruit event, Mythic
-## Trial or the tamer). It does not unlock its form for other sources.
+## Trial or the tamer).
 func add_reward_monster(monster: MonsterData, source := "node reward") -> bool:
 	return add_monster(monster, source)
 
@@ -366,8 +359,8 @@ func add_blessing(type: Blessing.Type) -> void:
 		lives = mini(lives, max_lives)
 
 
-## GDD Wandering tamer: trades a monster for a random one of the same rarity,
-## one form higher. Returns the new monster, or null if none exists.
+## GDD Wandering tamer (round 7, follows the act rule): trades a Common Form 1
+## for a random Common Form 2. Returns the new monster, or null if none exists.
 func tamer_trade(unit: MonsterInstance) -> MonsterData:
 	if not can_tamer_trade(unit):
 		return null
@@ -378,15 +371,10 @@ func tamer_trade(unit: MonsterInstance) -> MonsterData:
 	return result
 
 
-## Form 3 monsters and Mythicals can't be traded.
+## Only a Common Form 1 (not the leader) can be traded.
 func can_tamer_trade(unit: MonsterInstance) -> bool:
 	var data := unit.data
-	return not unit.is_leader and data.rarity != GameEnums.Rarity.MYTHICAL and data.form < 3 and GameData.has_pool(data.rarity, data.form + 1)
-
-
-func unlock_gate_form(monster: MonsterData) -> void:
-	if monster.form > 1:
-		gate_unlocked_forms[monster] = true
+	return not unit.is_leader and data.rarity == GameEnums.Rarity.COMMON and data.form == 1 and GameData.has_pool(data.rarity, 2)
 
 
 ## Crafts the inventory pieces at `indices` into stronger gear and returns
@@ -424,6 +412,9 @@ static func gear_parts(piece: GearData) -> Array[GearData]:
 ## Without `choice` an emblem result is its template (the element or class
 ## is picked on combine).
 static func combine_result(source: GearData, target: GearData, choice := -1) -> GearData:
+	# GDD round 7: tier 3 pieces, Emblems included, never combine.
+	if source.tier >= 3 or target.tier >= 3:
+		return null
 	var parts := gear_parts(source) + gear_parts(target)
 	if parts.size() > 3:
 		return null
@@ -518,22 +509,6 @@ func sacrifice(unit: MonsterInstance) -> void:
 		return
 	gear_inventory.append_array(unit.gear)
 	roster.remove(unit)
-
-
-## GDD synergy milestone: the first time a synergy reaches its top tier in a
-## run, the player gets that trait's Emblem. Returns the Emblems earned now
-## (the caller puts them in the backpack).
-func reward_top_synergies(team: Array[MonsterInstance]) -> Array[GearData]:
-	var given: Array[GearData] = []
-	for entry in SynergyRules.evaluate(team):
-		var synergy: SynergyData = entry.synergy
-		if entry.tier != synergy.thresholds.size() - 1 or top_synergies_rewarded.has(synergy):
-			continue
-		top_synergies_rewarded[synergy] = true
-		var emblem := GameData.element_emblem(synergy.archetype as GameEnums.Element) if synergy.kind == SynergyData.Kind.ELEMENT else GameData.class_emblem(synergy.archetype as GameEnums.MonsterClass)
-		if emblem:
-			given.append(emblem)
-	return given
 
 
 # --- Leader ---
@@ -679,6 +654,7 @@ func trial_battle_cleared(encounter: WaveFactory.Encounter, lives_lost_here: int
 		return _end_trial("Mythic Trial failed: your leader fell. %s leaves." % trial.monster.display_name)
 	if not trial.done:
 		return ""
+	mythical_won = true
 	if add_reward_monster(trial.monster, "quest: Mythic Trial"):
 		return _end_trial("Mythic Trial complete! %s joins you for free." % trial.monster.display_name)
 	return "Mythic Trial complete! %s joins you once a bench slot is free." % trial.monster.display_name
@@ -752,16 +728,18 @@ func node_gold(encounter: WaveFactory.Encounter) -> int:
 ## act, or ends the run after the final boss.
 func complete_node() -> void:
 	nodes_cleared += 1
-	lives = mini(lives + 1, max_lives)
 	current_node.visited = true
 	act_map.current = current_node
 	if current_node.type == MapNode.Type.BOSS:
+		# GDD round 7: no free life per node; beating an act boss gives +1.
+		lives = mini(lives + 1, max_lives)
+		lives_changed.emit(lives)
 		acts_cleared += 1
 		act += 1
 		if act >= GameData.balance.acts_per_run:
 			end_run(true)
 			return
-		act_map = ActMap.generate(act, rng, GameData.balance)
+		act_map = ActMap.generate(act, rng, GameData.balance, not mythical_won)
 		current_node = null
 	get_tree().change_scene_to_file(CAMPAIGN_SCENE)
 

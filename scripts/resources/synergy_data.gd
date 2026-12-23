@@ -12,7 +12,7 @@ enum Kind { ELEMENT, CLASS }
 @export var display_name: String = ""
 @export_multiline var description: String = ""
 ## Different monsters needed per tier (GDD round 5: elements 3 / 6 / 9,
-## classes one tier at 3).
+## classes one tier at 5).
 @export var thresholds: PackedInt32Array = PackedInt32Array([3, 6, 9])
 ## Main value per tier (percent, count or chance, see description).
 @export var tier_values: PackedFloat32Array = PackedFloat32Array([0, 0, 0])

@@ -3,7 +3,8 @@ extends RefCounted
 ## One node on an act map.
 
 ## MYTHIC_TRIAL (GDD round 6): one ★ node per act, rows 3 to 6.
-enum Type { BATTLE, ELITE, EVENT, SHOP, TREASURE, REST, BOSS, MYTHIC_TRIAL }
+## START (GDD round 7): the empty starting node below row 1.
+enum Type { BATTLE, ELITE, EVENT, SHOP, TREASURE, REST, BOSS, MYTHIC_TRIAL, START }
 
 var type: Type = Type.BATTLE
 var row := 0
@@ -34,6 +35,8 @@ func label() -> String:
 			return "Boss"
 		Type.MYTHIC_TRIAL:
 			return "Mythic Trial"
+		Type.START:
+			return "Start"
 	return ""
 
 

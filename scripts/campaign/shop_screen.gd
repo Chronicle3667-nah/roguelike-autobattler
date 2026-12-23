@@ -52,7 +52,7 @@ func _ready() -> void:
 	for i in MONSTER_OFFERS:
 		# Shop offers follow the Gate rule: evolved forms only once unlocked this run.
 		var bonus := RunState.rarity_bonus(minf(RunState.depth() * 0.015, 0.25) + (0.1 if RunState.special_shop else 0.0))
-		_monsters.append(GameData.roll_gate_monster(rng, bonus, RunState.gate_unlocked_forms))
+		_monsters.append(GameData.roll_gate_monster(rng, bonus, RunState.act))
 	for i in GEAR_OFFERS:
 		var pool := _gear_pool(rng)
 		_gear.append(pool[rng.randi() % pool.size()])
@@ -378,7 +378,7 @@ func _gear_price(piece: GearData) -> int:
 func _setup_tabs() -> void:
 	var balance := GameData.balance
 	_tabs.set_tab_tooltip(0, "+%d%% all stats for the run, up to %d times." % [roundi(balance.training_percent), balance.training_costs.size()])
-	_tabs.set_tab_tooltip(1, "Costs %d× the monster's summon price." % balance.shop_evolve_price_multiplier)
+	_tabs.set_tab_tooltip(1, "Common Form 1 → 2: %d Gold · Form 2 → 3: %d · Rare: %d. 3 copies on your team combine for free." % [balance.shop_evolve_common_prices[0], balance.shop_evolve_common_prices[1], balance.shop_evolve_rare_price])
 	_tabs.set_tab_tooltip(2, "Two monsters (not the leader) become one new mutated monster. Their gear goes back to the backpack; their mutations (if any) are lost.")
 	_tabs.tab_changed.connect(_show_station)
 	_tabs.set_drag_forwarding(Callable(),
@@ -433,7 +433,7 @@ func _evolve_info(units: Array[MonsterInstance]) -> Dictionary:
 	return {
 		"columns": MonsterInfo.compare_bbcode(unit.data, unit.data.next_form),
 		"monsters": [unit.data, unit.data.next_form],
-		"price": 0 if copies else _price(unit.data.summon_price * GameData.balance.shop_evolve_price_multiplier),
+		"price": 0 if copies else _price(GameData.balance.shop_evolve_price(unit.data)),
 		"summary": "3 copies on your team: combines them for free." if copies else "",
 	}
 
@@ -461,22 +461,23 @@ func _mutate_problem(unit: MonsterInstance) -> String:
 func _mutate_info(units: Array[MonsterInstance]) -> Dictionary:
 	var first := units[0].data
 	var second := units[1].data
-	var prices := GameData.balance.mutation_prices
+	var balance := GameData.balance
 	var info := {
 		"columns": PackedStringArray([Mutation.passive_bbcode(first), Mutation.passive_bbcode(second)]),
-		"price": prices[mini(_mutations, prices.size() - 1)],
+		# GDD round 7: the two sacrificed monsters' prices added.
+		"price": balance.mutation_price(first) + balance.mutation_price(second),
 		"columns_title": "Inherits one passive (50 / 50)",
 		"summary": Mutation.pool_text(first, second),
 	}
-	if _mutations >= prices.size():
-		info.blocked = "Max %d mutations per shop" % prices.size()
+	if _mutations >= balance.mutations_per_shop:
+		info.blocked = "Max %d mutations per shop" % balance.mutations_per_shop
 	elif Mutation.candidates(first, second).is_empty():
 		info.blocked = "No monster has these traits"
 	return info
 
 
 func _on_mutate(units: Array[MonsterInstance], price: int) -> void:
-	if _mutations >= GameData.balance.mutation_prices.size() or not RunState.spend_gold(price):
+	if _mutations >= GameData.balance.mutations_per_shop or not RunState.spend_gold(price):
 		return
 	_mutations += 1
 	_mutate.clear()

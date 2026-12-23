@@ -112,7 +112,7 @@ func _add_unit(battle_unit: BattleUnit, unit: MonsterInstance, team: GameEnums.T
 	units.append(battle_unit)
 
 
-## Beast synergy (one tier at 3): each fielded Beast monster creates one
+## Beast synergy (one tier at 5): each fielded Beast monster creates one
 ## smaller copy that uses the same attack type. An evolved monster summons
 ## its previous form; a Form 1 summons a smaller Form 1.
 func _spawn_beast_summons(team_units: Array[MonsterInstance], tiers: Dictionary, team: GameEnums.Team) -> void:
@@ -255,11 +255,16 @@ func _check_end() -> void:
 		finished.emit(not enemy_alive)
 
 
-## Writes surviving enemies' HP back into the wave (for restarts).
+## Writes the enemies' HP back into the wave (for restarts). GDD round 8:
+## dead enemies stay dead and survivors get back half of the HP they lost.
 func store_enemy_health() -> void:
 	for battle_unit in _spawn_of:
 		var spawn: WaveData.EnemySpawn = _spawn_of[battle_unit]
-		spawn.hp_fraction = battle_unit.hp / battle_unit.max_hp if battle_unit.alive else 0.0
+		if not battle_unit.alive:
+			spawn.hp_fraction = 0.0
+			continue
+		var left := clampf(battle_unit.hp / battle_unit.max_hp, 0.0, 1.0)
+		spawn.hp_fraction = left + (1.0 - left) / 2.0
 
 
 ## Speed / attack speed auras from allies within each aura owner's Range.

@@ -8,6 +8,6 @@ kind = 1
 archetype = 1
 display_name = "Aquatic"
 description = "The first time each wave an Aquatic monster drops below 30% HP, it dives for 1.5 s: it can't be targeted, and it can't heal or be healed."
-thresholds = PackedInt32Array(3)
+thresholds = PackedInt32Array(5)
 tier_values = PackedFloat32Array(1)
 secondary_values = PackedFloat32Array(0)

@@ -73,7 +73,10 @@ static func _wave(ctx: Dictionary, wave_index: int, elite: bool, boss: bool) -> 
 	if act == 0 and not opening:
 		wave.stat_scale *= balance.act_1_enemy_stat_multiplier
 	wave.stat_scale *= ctx.threat
-	wave.boss_multiplier = balance.final_boss_stat_multiplier if ctx.final else balance.boss_stat_multiplier
+	if ctx.final:
+		wave.boss_multiplier = balance.final_boss_stat_multiplier
+	else:
+		wave.boss_multiplier = balance.act_1_boss_stat_multiplier if act == 0 else balance.boss_stat_multiplier
 	var count := enemy_count(act, depth, wave_index)
 	if elite or boss:
 		count = maxi(count - 2, 1)

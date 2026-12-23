@@ -14,13 +14,6 @@ const ITEM_DIR := "res://resources/items/"
 const RARITY_ODDS: Array[float] = [0.72, 0.28, 0.0]
 ## Enemy rolls keep their Mythicals (act 2+, see WaveFactory).
 const ENEMY_RARITY_ODDS: Array[float] = [0.70, 0.27, 0.03]
-## GDD: Common form split 70 / 20 / 10.
-const COMMON_FORM_ODDS: Array[float] = [0.70, 0.20, 0.10]
-## Not in the GDD: Rare form split (placeholder).
-const RARE_FORM_ODDS: Array[float] = [0.80, 0.20]
-## GDD: rewards drop evolved forms less often. Common 85 / 12 / 3, Rare 90 / 10.
-const REWARD_COMMON_FORM_ODDS: Array[float] = [0.85, 0.12, 0.03]
-const REWARD_RARE_FORM_ODDS: Array[float] = [0.90, 0.10]
 
 var balance: BalanceConfig = preload("res://resources/balance.tres")
 var monsters: Array[MonsterData] = []
@@ -108,11 +101,6 @@ func synergy_for(kind: SynergyData.Kind, archetype: int) -> SynergyData:
 	return null
 
 
-## GDD leader milestone picks: melee branch and ranged branch components.
-const MELEE_COMPONENTS: Array[StringName] = [&"claw", &"hide", &"heart", &"talon"]
-const RANGED_COMPONENTS: Array[StringName] = [&"lens", &"feather", &"crystal"]
-
-
 ## Up to `count` different random pieces of `tier` (or of `ids` when given).
 ## Element Emblems are left out: their stats come from the 3 components used.
 func gear_choices(rng: RandomNumberGenerator, tier: int, count: int, ids: Array[StringName] = []) -> Array[GearData]:
@@ -145,21 +133,6 @@ func gear_of_tier(tier: int) -> Array[GearData]:
 	return result
 
 
-## Rolls one summonable monster using the GDD summon odds.
-## `rarity_bonus` (0-1) shifts odds toward Rare / Mythical for later content.
-## `is_reward` uses the lower evolved-form odds of wave / elite / event rewards.
-func roll_monster(rng: RandomNumberGenerator, rarity_bonus := 0.0, is_reward := false) -> MonsterData:
-	var rarity := roll_rarity(rng, rarity_bonus)
-	var form := 1
-	match rarity:
-		GameEnums.Rarity.COMMON:
-			form = _weighted_index(rng, REWARD_COMMON_FORM_ODDS if is_reward else COMMON_FORM_ODDS) + 1
-		GameEnums.Rarity.RARE:
-			form = _weighted_index(rng, REWARD_RARE_FORM_ODDS if is_reward else RARE_FORM_ODDS) + 1
-	var pool: Array = _pool.get(Vector2i(rarity, form), [])
-	if pool.is_empty():
-		pool = _pool.get(Vector2i(GameEnums.Rarity.COMMON, 1), [])
-	return pool[rng.randi() % pool.size()]
 
 
 ## Rolls a rarity from the GDD odds; `rarity_bonus` (0-1) moves odds from
@@ -177,15 +150,21 @@ func roll_rarity(rng: RandomNumberGenerator, rarity_bonus := 0.0, enemy := false
 	return _weighted_index(rng, odds) as GameEnums.Rarity
 
 
-## Rolls a monster for the player (Gate, shop, node rewards, events). GDD
-## round 5: an evolved form is only offered once the player has evolved that
-## monster into it this run; otherwise the roll drops back to the highest
-## unlocked form of that line. `is_reward` uses the reward form odds.
-func roll_gate_monster(rng: RandomNumberGenerator, rarity_bonus: float, unlocked_forms: Dictionary, is_reward := false) -> MonsterData:
-	var monster := roll_monster(rng, rarity_bonus, is_reward)
-	while monster.form > 1 and not unlocked_forms.has(monster):
-		monster = previous_form(monster)
-	return monster
+## Rolls a monster for the player (Gate, shop, node rewards, events) in act
+## `act` (0-based). GDD round 7, forms locked by act: Form 1 only in act 1; a
+## Common can be Form 2 from act 2 (common_form2_chance_by_act); Common Form 3
+## and Rare final forms are never offered. `rarity_bonus` (0-1) shifts the
+## odds toward Rare.
+func roll_gate_monster(rng: RandomNumberGenerator, rarity_bonus: float, act: int) -> MonsterData:
+	var rarity := roll_rarity(rng, rarity_bonus)
+	var form := 1
+	var chances := balance.common_form2_chance_by_act
+	if rarity == GameEnums.Rarity.COMMON and rng.randf() < chances[clampi(act, 0, chances.size() - 1)]:
+		form = 2
+	var pool: Array = _pool.get(Vector2i(rarity, form), [])
+	if pool.is_empty():
+		pool = _pool.get(Vector2i(GameEnums.Rarity.COMMON, 1), [])
+	return pool[rng.randi() % pool.size()]
 
 
 ## A random summonable monster of an exact rarity and form, or null.

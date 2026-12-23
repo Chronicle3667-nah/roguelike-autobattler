@@ -82,7 +82,7 @@ func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full
 	show()
 
 
-## Gear picks (evolution gift, elite / boss chests, events, camp search) on
+## Gear picks (elite / boss chests, events, camp search) on
 ## the same card screen as "Wave cleared! Pick 1": one card per piece with
 ## its short description under it. Returns the picked piece.
 static func pick_gear(parent: Node, title: String, choices: Array[GearData]) -> GearData:
