@@ -29,10 +29,10 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -240.0
+offset_left = -260.0
 offset_top = 8.0
-offset_right = 240.0
-offset_bottom = 42.0
+offset_right = 260.0
+offset_bottom = 50.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_type_variation = &"PillPanel"
@@ -50,9 +50,9 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = 248.0
+offset_left = 268.0
 offset_top = 8.0
-offset_right = 300.0
+offset_right = 320.0
 offset_bottom = 42.0
 theme_type_variation = &"PillPanel"
 
@@ -75,6 +75,7 @@ mouse_filter = 2
 alignment = 2
 
 [node name="SpeedButton" type="Button" parent="TopRight"]
+theme_type_variation = &"ArcaneIconButton"
 icon = ExtResource("icon_speed")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(70, 0)
@@ -83,6 +84,7 @@ focus_mode = 0
 tooltip_text = "Battle speed"
 
 [node name="PauseButton" type="Button" parent="TopRight"]
+theme_type_variation = &"ArcaneIconButton"
 icon = ExtResource("icon_pause")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 0)
@@ -160,6 +162,7 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="ViewEnemyButton" type="Button" parent="RightColumn/PrepButtons"]
+theme_type_variation = &"ArcaneButton"
 icon = ExtResource("icon_eye")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 44)

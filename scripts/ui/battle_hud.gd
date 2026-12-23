@@ -39,6 +39,12 @@ var _timer_text := ""
 
 
 func _ready() -> void:
+	# Act banner drawn for the act's element, with its light effect.
+	var top: PanelContainer = $TopPill
+	var banner := ActBanner.new()
+	top.add_child(banner)
+	top.move_child(banner, 0)
+	banner.setup(top, _status_label, RunState.act_map.theme if RunState.act_map else GameEnums.Element.FIRE)
 	# Side columns end just above the gate bar, which grows with bigger text.
 	gate_bar.resized.connect(func() -> void:
 		for column: Control in [$LeftColumn, $RightColumn]:

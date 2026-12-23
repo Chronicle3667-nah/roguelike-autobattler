@@ -196,6 +196,55 @@ texture_margin_right = 8.0
 texture_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_ekf45"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+texture = ExtResource("2_0qjig")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(0.6, 0.6, 0.65, 1)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_1mhkg"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_ml1kc"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+texture = ExtResource("2_0qjig")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(1.25, 1.25, 1.35, 1)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_u2vfn"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+texture = ExtResource("2_0qjig")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(1.15, 1.15, 1.2, 1)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_x0gum"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+texture = ExtResource("2_0qjig")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_lbhjw"]
 content_margin_left = 6.0
 content_margin_top = 6.0
 content_margin_right = 6.0
@@ -207,9 +256,9 @@ texture_margin_right = 10.0
 texture_margin_bottom = 10.0
 modulate_color = Color(0.6, 0.6, 0.65, 1)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_1mhkg"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_h6rqb"]
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_ml1kc"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_l8fsw"]
 content_margin_left = 6.0
 content_margin_top = 6.0
 content_margin_right = 6.0
@@ -221,7 +270,7 @@ texture_margin_right = 10.0
 texture_margin_bottom = 10.0
 modulate_color = Color(1.25, 1.25, 1.35, 1)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_u2vfn"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_fdav8"]
 content_margin_left = 6.0
 content_margin_top = 6.0
 content_margin_right = 6.0
@@ -233,7 +282,7 @@ texture_margin_right = 10.0
 texture_margin_bottom = 10.0
 modulate_color = Color(1.15, 1.15, 1.2, 1)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_x0gum"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_vh3a6"]
 content_margin_left = 6.0
 content_margin_top = 6.0
 content_margin_right = 6.0
@@ -244,7 +293,7 @@ texture_margin_top = 10.0
 texture_margin_right = 10.0
 texture_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_lbhjw"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_o6eyx"]
 content_margin_left = 6.0
 content_margin_top = 6.0
 content_margin_right = 6.0
@@ -255,7 +304,7 @@ texture_margin_top = 10.0
 texture_margin_right = 10.0
 texture_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_h6rqb"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_farei"]
 content_margin_left = 16.0
 content_margin_top = 16.0
 content_margin_right = 16.0
@@ -268,7 +317,7 @@ texture_margin_bottom = 32.0
 axis_stretch_horizontal = 2
 axis_stretch_vertical = 2
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_l8fsw"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tqtj0"]
 content_margin_left = 6.0
 content_margin_top = 6.0
 content_margin_right = 6.0
@@ -279,7 +328,7 @@ texture_margin_top = 10.0
 texture_margin_right = 10.0
 texture_margin_bottom = 10.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_fdav8"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_6h502"]
 content_margin_left = 6.0
 content_margin_top = 6.0
 content_margin_right = 6.0
@@ -290,7 +339,7 @@ texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_vh3a6"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_3hkyo"]
 content_margin_left = 6.0
 content_margin_top = 6.0
 content_margin_right = 6.0
@@ -301,9 +350,9 @@ texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_o6eyx"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_275qq"]
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_farei"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_k6j7u"]
 content_margin_left = 12.0
 content_margin_top = 6.0
 content_margin_right = 12.0
@@ -315,7 +364,7 @@ texture_margin_right = 8.0
 texture_margin_bottom = 8.0
 modulate_color = Color(1.3, 1.3, 1.4, 1)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tqtj0"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_q834n"]
 content_margin_left = 12.0
 content_margin_top = 6.0
 content_margin_right = 12.0
@@ -326,7 +375,7 @@ texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_6h502"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_t7jkj"]
 content_margin_left = 12.0
 content_margin_top = 6.0
 content_margin_right = 12.0
@@ -337,7 +386,7 @@ texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_3hkyo"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_2slix"]
 content_margin_left = 8.0
 content_margin_top = 8.0
 content_margin_right = 8.0
@@ -1428,6 +1477,19 @@ ArcaneButton/styles/hover = SubResource("StyleBoxTexture_ebxim")
 ArcaneButton/styles/hover_pressed = SubResource("StyleBoxTexture_vawdq")
 ArcaneButton/styles/normal = SubResource("StyleBoxTexture_h4l8g")
 ArcaneButton/styles/pressed = SubResource("StyleBoxTexture_h4l8g")
+ArcaneIconButton/base_type = &"Button"
+ArcaneIconButton/colors/font_color = Color(0.9137255, 0.8784314, 1, 1)
+ArcaneIconButton/colors/font_disabled_color = Color(0.6039216, 0.5764706, 0.72156864, 1)
+ArcaneIconButton/colors/font_focus_color = Color(0.9137255, 0.8784314, 1, 1)
+ArcaneIconButton/colors/font_hover_color = Color(0.9137255, 0.8784314, 1, 1)
+ArcaneIconButton/colors/font_hover_pressed_color = Color(0.9137255, 0.8784314, 1, 1)
+ArcaneIconButton/colors/font_pressed_color = Color(0.9137255, 0.8784314, 1, 1)
+ArcaneIconButton/styles/disabled = SubResource("StyleBoxTexture_ekf45")
+ArcaneIconButton/styles/focus = SubResource("StyleBoxEmpty_1mhkg")
+ArcaneIconButton/styles/hover = SubResource("StyleBoxTexture_ml1kc")
+ArcaneIconButton/styles/hover_pressed = SubResource("StyleBoxTexture_u2vfn")
+ArcaneIconButton/styles/normal = SubResource("StyleBoxTexture_x0gum")
+ArcaneIconButton/styles/pressed = SubResource("StyleBoxTexture_x0gum")
 ArcaneNodeButton/base_type = &"Button"
 ArcaneNodeButton/colors/font_color = Color(0.9137255, 0.8784314, 1, 1)
 ArcaneNodeButton/colors/font_disabled_color = Color(0.6039216, 0.5764706, 0.72156864, 1)
@@ -1435,30 +1497,30 @@ ArcaneNodeButton/colors/font_focus_color = Color(0.9137255, 0.8784314, 1, 1)
 ArcaneNodeButton/colors/font_hover_color = Color(0.9137255, 0.8784314, 1, 1)
 ArcaneNodeButton/colors/font_hover_pressed_color = Color(0.9137255, 0.8784314, 1, 1)
 ArcaneNodeButton/colors/font_pressed_color = Color(0.9137255, 0.8784314, 1, 1)
-ArcaneNodeButton/styles/disabled = SubResource("StyleBoxTexture_ekf45")
-ArcaneNodeButton/styles/focus = SubResource("StyleBoxEmpty_1mhkg")
-ArcaneNodeButton/styles/hover = SubResource("StyleBoxTexture_ml1kc")
-ArcaneNodeButton/styles/hover_pressed = SubResource("StyleBoxTexture_u2vfn")
-ArcaneNodeButton/styles/normal = SubResource("StyleBoxTexture_x0gum")
-ArcaneNodeButton/styles/pressed = SubResource("StyleBoxTexture_lbhjw")
+ArcaneNodeButton/styles/disabled = SubResource("StyleBoxTexture_lbhjw")
+ArcaneNodeButton/styles/focus = SubResource("StyleBoxEmpty_h6rqb")
+ArcaneNodeButton/styles/hover = SubResource("StyleBoxTexture_l8fsw")
+ArcaneNodeButton/styles/hover_pressed = SubResource("StyleBoxTexture_fdav8")
+ArcaneNodeButton/styles/normal = SubResource("StyleBoxTexture_vh3a6")
+ArcaneNodeButton/styles/pressed = SubResource("StyleBoxTexture_o6eyx")
 ArcanePanel/base_type = &"PanelContainer"
-ArcanePanel/styles/panel = SubResource("StyleBoxTexture_h6rqb")
+ArcanePanel/styles/panel = SubResource("StyleBoxTexture_farei")
 ArcaneRail/base_type = &"PanelContainer"
-ArcaneRail/styles/panel = SubResource("StyleBoxTexture_l8fsw")
+ArcaneRail/styles/panel = SubResource("StyleBoxTexture_tqtj0")
 ArcaneRowDim/base_type = &"PanelContainer"
-ArcaneRowDim/styles/panel = SubResource("StyleBoxTexture_fdav8")
+ArcaneRowDim/styles/panel = SubResource("StyleBoxTexture_6h502")
 ArcaneRowLit/base_type = &"PanelContainer"
-ArcaneRowLit/styles/panel = SubResource("StyleBoxTexture_vh3a6")
+ArcaneRowLit/styles/panel = SubResource("StyleBoxTexture_3hkyo")
 ArcaneTabBar/base_type = &"TabBar"
 ArcaneTabBar/colors/font_hovered_color = Color(0.9137255, 0.8784314, 1, 1)
 ArcaneTabBar/colors/font_selected_color = Color(0.9137255, 0.8784314, 1, 1)
 ArcaneTabBar/colors/font_unselected_color = Color(0.6039216, 0.5764706, 0.72156864, 1)
-ArcaneTabBar/styles/tab_focus = SubResource("StyleBoxEmpty_o6eyx")
-ArcaneTabBar/styles/tab_hovered = SubResource("StyleBoxTexture_farei")
-ArcaneTabBar/styles/tab_selected = SubResource("StyleBoxTexture_tqtj0")
-ArcaneTabBar/styles/tab_unselected = SubResource("StyleBoxTexture_6h502")
+ArcaneTabBar/styles/tab_focus = SubResource("StyleBoxEmpty_275qq")
+ArcaneTabBar/styles/tab_hovered = SubResource("StyleBoxTexture_k6j7u")
+ArcaneTabBar/styles/tab_selected = SubResource("StyleBoxTexture_q834n")
+ArcaneTabBar/styles/tab_unselected = SubResource("StyleBoxTexture_t7jkj")
 ArcaneTreeBox/base_type = &"PanelContainer"
-ArcaneTreeBox/styles/panel = SubResource("StyleBoxTexture_3hkyo")
+ArcaneTreeBox/styles/panel = SubResource("StyleBoxTexture_2slix")
 Button/colors/font_color = Color(0.9372549, 0.9019608, 0.8117647, 1)
 Button/colors/font_disabled_color = Color(0.9372549, 0.9019608, 0.8117647, 0.45)
 Button/colors/font_focus_color = Color(0.9372549, 0.9019608, 0.8117647, 1)

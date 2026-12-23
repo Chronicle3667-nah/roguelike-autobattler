@@ -20,6 +20,12 @@ func _init() -> void:
 	plate.content_margin_left = 14.0
 	plate.content_margin_right = 14.0
 	_buttons(game, &"ArcaneButton", plate, plate)
+	# Small icon buttons (battle speed, pause): thin padding.
+	game.set_type_variation(&"ArcaneIconButton", &"Button")
+	var small := _box("button", 8.0, 4.0)
+	small.content_margin_left = 8.0
+	small.content_margin_right = 8.0
+	_buttons(game, &"ArcaneIconButton", small, small)
 	game.set_type_variation(&"ArcaneNodeButton", &"Button")
 	_buttons(game, &"ArcaneNodeButton", _box("node", 10.0, 6.0), _box("node_on", 10.0, 6.0))
 	_panel(game, &"ArcaneTreeBox", _box("tree_frame", 16.0, 8.0))
