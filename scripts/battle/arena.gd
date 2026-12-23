@@ -18,6 +18,8 @@ var units: Array[BattleUnit] = []
 var leader_unit: BattleUnit
 ## Asset pack effects, drawn below the monsters.
 var effects: EffectLayer
+## The act's battlefield hazard (ActHazard), below the monsters.
+var hazard: ActHazard
 ## Shows the leader's ultimate; set by the battle screen (null = no cutscenes).
 var cutscene: UltimateCutscene
 ## Run progress counters gathered for the player team this battle.
@@ -60,6 +62,8 @@ var _effects: Array[Dictionary] = []  # short-lived lines / bursts to draw
 func _ready() -> void:
 	effects = EffectLayer.new()
 	add_child(effects)
+	hazard = ActHazard.new()
+	add_child(hazard)
 
 
 ## `player` are fielded MonsterInstances; `leader` the leader instance when it
@@ -151,6 +155,8 @@ func _spawn_beast_summons(team_units: Array[MonsterInstance], tiers: Dictionary,
 
 
 func clear() -> void:
+	if hazard:
+		hazard.clear()
 	running = false
 	for battle_unit in units:
 		battle_unit.queue_free()
@@ -275,6 +281,7 @@ func _physics_process(delta: float) -> void:
 	_tick_later(delta)
 	_tick_projectiles(delta)
 	_tick_effects(delta)
+	hazard.tick(delta)
 	queue_redraw()
 	_check_end()
 
@@ -291,6 +298,7 @@ func _check_end() -> void:
 			enemy_alive = true
 	if not enemy_alive or not player_alive:
 		running = false
+		hazard.clear()
 		finished.emit(not enemy_alive)
 
 

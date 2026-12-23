@@ -667,6 +667,8 @@ func _on_ready_pressed() -> void:
 	arena.enemy_hp_multiplier = Ascension.enemy_hp_multiplier(RunState.ascension_level)
 	arena.ultimate_start_charge = RunState.ultimate_charge
 	arena.start(RunState.roster.fighting(), wave, RunState.team_forms(), leader, RunState.leader.has_ultimate() and _leader_can_cast(leader))
+	# Act hazard for this act's element (none in act 1).
+	arena.hazard.setup(arena, RunState.act_map.theme if RunState.act_map else GameEnums.Element.FIRE, RunState.act)
 	hud.damage_meter.track(arena.meter)
 	if not arena.ultimate_enabled():
 		hud.gate_bar.set_ultimate(0.0, false, _no_ultimate_reason(leader), true)
