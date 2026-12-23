@@ -1,7 +1,7 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/x2/card.png" id="1_jfsib"]
-[ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/x2/page.png" id="2_mqmcr"]
+[ext_resource type="Texture2D" path="res://Sprites/UI/kit_mix/x2/card.png" id="1_jfsib"]
+[ext_resource type="Texture2D" path="res://Sprites/UI/kit_mix/x2/page.png" id="2_mqmcr"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_kk7uh"]
 content_margin_left = 18.0
@@ -13,7 +13,7 @@ texture_margin_left = 18.0
 texture_margin_top = 18.0
 texture_margin_right = 18.0
 texture_margin_bottom = 18.0
-modulate_color = Color(0.55, 0.55, 0.55, 0.7)
+modulate_color = Color(0.6, 0.6, 0.6, 1)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qu6v6"]
 
@@ -27,7 +27,7 @@ texture_margin_left = 18.0
 texture_margin_top = 18.0
 texture_margin_right = 18.0
 texture_margin_bottom = 18.0
-modulate_color = Color(1.18, 1.18, 1.18, 1)
+modulate_color = Color(1.12, 1.12, 1.12, 1)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bsodh"]
 content_margin_left = 18.0
@@ -62,7 +62,7 @@ texture_margin_left = 18.0
 texture_margin_top = 18.0
 texture_margin_right = 18.0
 texture_margin_bottom = 18.0
-modulate_color = Color(0.8, 0.8, 0.8, 1)
+modulate_color = Color(0.82, 0.82, 0.82, 1)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_ijjjy"]
 content_margin_left = 28.0
