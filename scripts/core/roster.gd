@@ -35,6 +35,28 @@ func fielded() -> Array[MonsterInstance]:
 	return result
 
 
+## Fielded monsters that are alive: they fight and count for synergies. Dead
+## ones keep their slot (and count for the field cap) until moved.
+func fighting() -> Array[MonsterInstance]:
+	var result: Array[MonsterInstance] = []
+	result.assign(units.filter(func(u: MonsterInstance) -> bool: return u.is_on_field() and not u.is_dead()))
+	return result
+
+
+## Full HP for everyone, the dead included (new node, lost wave).
+func heal_all() -> void:
+	for unit in units:
+		unit.hp_fraction = 1.0
+
+
+## Heals every living monster in one row (or every row with Row.NONE) by
+## `amount` of its max HP (group heal items).
+func heal_row(row: GameEnums.Row, amount: float) -> void:
+	for unit in units:
+		if row == GameEnums.Row.NONE or unit.row() == row:
+			unit.heal_fraction(amount)
+
+
 ## Monsters counting toward the field cap (the special leader slot does not).
 func field_count() -> int:
 	var count := 0

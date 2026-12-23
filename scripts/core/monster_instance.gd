@@ -14,6 +14,9 @@ var training := 0
 var mutation: MonsterData
 ## The other sacrificed monster's form (a Twist Serum switches to it).
 var mutation_other: MonsterData
+## GDD step 2: share of max HP left between the waves of a node (0 = dead).
+## Full again at the next node and after a lost wave.
+var hp_fraction := 1.0
 
 
 func _init(monster_data: MonsterData = null) -> void:
@@ -40,6 +43,22 @@ func move_mutation_to(target: MonsterInstance) -> void:
 	target.mutation_other = mutation_other
 	mutation = null
 	mutation_other = null
+
+
+func is_dead() -> bool:
+	return hp_fraction <= 0.0
+
+
+## Heals a living monster by `amount` of its max HP (healing items).
+func heal_fraction(amount: float) -> void:
+	if not is_dead():
+		hp_fraction = minf(hp_fraction + amount, 1.0)
+
+
+## Brings a dead monster back with `amount` of its max HP (revive items).
+func revive(amount: float) -> void:
+	if is_dead():
+		hp_fraction = clampf(amount, 0.0, 1.0)
 
 
 ## True while this monster counts as fielded (fights and counts for synergies).

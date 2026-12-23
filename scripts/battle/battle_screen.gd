@@ -47,6 +47,8 @@ func _ready() -> void:
 		# Launched directly from the editor: start a test run with the first leader.
 		RunState.start_run(GameData.leaders[0])
 		RunState.current_node = RunState.act_map.rows[0][0]
+	# GDD step 2: the whole team is full again at each node.
+	RunState.roster.heal_all()
 	var map := RunState.act_map
 	var mutant := RunState.current_node != null and RunState.current_node.mutant
 	waves = WaveFactory.build(RunState.pending_encounter, RunState.act, RunState.depth(), map.theme, RunState.rng, mutant, RunState.threat_multiplier())
@@ -139,12 +141,13 @@ func _start_preparation() -> void:
 func _refresh_ui() -> void:
 	var roster := RunState.roster
 	_update_status()
-	hud.synergy_tracker.update_team(roster.fielded())
+	hud.synergy_tracker.update_team(roster.fighting())
 	hud.gate_bar.show_offer(gate_offer, RunState.gold)
 	hud.gate_bar.show_leader(RunState.leader, RunState.leader_progress(), RunState.level_up_cost(), RunState.gold, roster.field_count(), roster.field_cap)
 	if phase == Phase.PREPARATION:
 		hud.gate_bar.set_ultimate(0.0, false, "Ultimate charges in battle" if RunState.leader.has_ultimate() else "Ultimate at Lv 10", not RunState.leader.has_ultimate())
 	hud.gear_panel.show_gear(RunState.gear_inventory, RunState.items)
+	hud.gear_panel.show_bag(RunState.bag)
 	board.refresh()
 
 
@@ -189,12 +192,12 @@ func _on_lock_toggled(locked: bool) -> void:
 ## GDD synergy preview: hovering a Gate card shows which synergies it raises.
 func _on_offer_hovered(index: int) -> void:
 	if phase == Phase.PREPARATION and gate_offer[index]:
-		hud.synergy_tracker.update_team(RunState.roster.fielded(), gate_offer[index])
+		hud.synergy_tracker.update_team(RunState.roster.fighting(), gate_offer[index])
 		hud.inspect_panel.show_monster(gate_offer[index])
 
 
 func _on_offer_unhovered() -> void:
-	hud.synergy_tracker.update_team(RunState.roster.fielded())
+	hud.synergy_tracker.update_team(RunState.roster.fighting())
 
 
 func _roll_gate_offer() -> void:
@@ -487,6 +490,10 @@ func _evolve_unit(unit: MonsterInstance) -> void:
 func _use_item(item: ItemData, unit: MonsterInstance) -> void:
 	if phase != Phase.PREPARATION:
 		return
+	if item.is_healing():
+		if await _use_healing(item, unit):
+			RunState.bag.erase(item)
+		return
 	if item.kind == ItemData.Kind.TWIST_SERUM:
 		if not unit.is_mutated() or unit.mutation_other == null or unit.mutation_other.passive == null:
 			hud.flash_message("Twist Serum only works on a mutated monster with another passive to take")
@@ -523,6 +530,47 @@ func _use_item(item: ItemData, unit: MonsterInstance) -> void:
 	var answer := await hud.choice_dialog.ask("Graft Stone on %s" % unit.data.display_name, "Move the mutation from %s." % source.data.display_name, PackedStringArray(["Confirm", "Cancel"]), columns, 0)
 	if answer == 0:
 		RunState.graft_mutation(source, unit)
+
+
+## GDD healing items, between waves (the Preparation phase). Potion and
+## Revive Ember act on `unit`; Mending Mist asks for a row or the whole
+## team. Returns true when the item was used (nothing is spent otherwise).
+func _use_healing(item: ItemData, unit: MonsterInstance) -> bool:
+	var balance := GameData.balance
+	var roster := RunState.roster
+	match item.kind:
+		ItemData.Kind.POTION:
+			if unit.is_dead():
+				hud.flash_message("%s has fallen: use a Revive Ember" % unit.data.display_name)
+				return false
+			if unit.hp_fraction >= 1.0:
+				hud.flash_message("%s is at full HP" % unit.data.display_name)
+				return false
+			unit.heal_fraction(balance.potion_heal)
+		ItemData.Kind.REVIVE_EMBER:
+			if not unit.is_dead():
+				hud.flash_message("Revive Ember only works on a fallen monster")
+				return false
+			unit.revive(balance.revive_hp)
+		ItemData.Kind.MENDING_MIST:
+			var rows: Array[GameEnums.Row] = [GameEnums.Row.FRONT, GameEnums.Row.BACK, GameEnums.Row.NONE]
+			var options := PackedStringArray([
+				"Frontline +%d%%" % roundi(balance.mist_row_heal * 100.0),
+				"Backline +%d%%" % roundi(balance.mist_row_heal * 100.0),
+				"Whole team +%d%%" % roundi(balance.mist_team_heal * 100.0),
+				"Cancel"])
+			var pick := await hud.choice_dialog.ask("Mending Mist", "Heal one row, or the whole team (fallen monsters are not healed).", options)
+			if pick < 0 or pick >= rows.size():
+				return false
+			var hurt := roster.units.filter(func(u: MonsterInstance) -> bool:
+				return not u.is_dead() and u.hp_fraction < 1.0 and (rows[pick] == GameEnums.Row.NONE or u.row() == rows[pick]))
+			if hurt.is_empty():
+				hud.flash_message("Nobody there needs healing")
+				return false
+			roster.heal_row(rows[pick], balance.mist_team_heal if rows[pick] == GameEnums.Row.NONE else balance.mist_row_heal)
+	RunLog.add("Used %s" % item.display_name + ("" if item.kind == ItemData.Kind.MENDING_MIST else " on %s" % unit.data.display_name))
+	roster.changed.emit()
+	return true
 
 
 ## "🧬 Kindled Feathers (from Ashwing): +8% attack speed..."
@@ -603,8 +651,8 @@ func _form_text(form: LeaderFormData) -> String:
 func _on_ready_pressed() -> void:
 	if phase != Phase.PREPARATION:
 		return
-	if RunState.roster.fielded().is_empty():
-		hud.flash_message("Place at least one monster on the field")
+	if RunState.roster.fighting().is_empty():
+		hud.flash_message("Place at least one living monster on the field")
 		return
 	_refresh_ui()
 	phase = Phase.BATTLE
@@ -618,10 +666,16 @@ func _on_ready_pressed() -> void:
 	arena.blessings = RunState.blessings
 	arena.enemy_hp_multiplier = Ascension.enemy_hp_multiplier(RunState.ascension_level)
 	arena.ultimate_start_charge = RunState.ultimate_charge
-	arena.start(RunState.roster.fielded(), wave, RunState.team_forms(), leader, RunState.leader.has_ultimate() and _leader_can_cast(leader))
+	arena.start(RunState.roster.fighting(), wave, RunState.team_forms(), leader, RunState.leader.has_ultimate() and _leader_can_cast(leader))
 	hud.damage_meter.track(arena.meter)
 	if not arena.ultimate_enabled():
-		hud.gate_bar.set_ultimate(0.0, false, "Ultimate at Lv 10" if not RunState.leader.has_ultimate() else "Leader must be fielded", true)
+		hud.gate_bar.set_ultimate(0.0, false, _no_ultimate_reason(leader), true)
+
+
+func _no_ultimate_reason(leader: MonsterInstance) -> String:
+	if not RunState.leader.has_ultimate():
+		return "Ultimate at Lv 10"
+	return "Leader is down" if leader.is_dead() else "Leader must be fielded"
 
 
 ## A leader casts its ultimate from the field, or from the leader bench if it is a support form.
@@ -718,7 +772,7 @@ func _node_cleared() -> void:
 	var gold := RunState.node_gold(encounter)
 	RunState.add_gold(gold)
 	RunLog.add("Node cleared: +%d Gold, %d lives lost here" % [gold, _lives_lost_here])
-	var trial_message := RunState.trial_battle_cleared(encounter, _lives_lost_here, RunState.roster.fielded(), _leader_alive_end)
+	var trial_message := RunState.trial_battle_cleared(encounter, _lives_lost_here, RunState.roster.fighting(), _leader_alive_end)
 	if trial_message != "":
 		await hud.choice_dialog.ask("Mythic Trial", trial_message, PackedStringArray(["Continue"]))
 		_refresh_ui()
@@ -742,6 +796,13 @@ func _node_cleared() -> void:
 		else:
 			await GearIntake.receive(picked, hud.choice_dialog, "boss chest")
 		_refresh_ui()
+	# GDD: elite and boss nodes always give 1 Potion on top.
+	if encounter in [WaveFactory.Encounter.ELITE, WaveFactory.Encounter.AMBUSH_ELITE, WaveFactory.Encounter.ACT_BOSS]:
+		var potion := GameData.item_of_kind(ItemData.Kind.POTION)
+		var source := "boss" if encounter == WaveFactory.Encounter.ACT_BOSS else "elite"
+		if await ItemBagIntake.receive(potion, hud, source):
+			hud.flash_message("+1 Potion (%s)" % source)
+		_refresh_ui()
 
 
 ## Shows `choices` and adds the picked piece to the gear inventory.
@@ -761,6 +822,8 @@ func _offer_reward(title: String) -> void:
 		await GearIntake.receive(choice, hud.choice_dialog, "node reward")
 	elif choice is MonsterData:
 		RunState.add_reward_monster(choice)
+	elif choice is ItemData:
+		await ItemBagIntake.receive(choice, hud, "node reward")
 	_refresh_ui()
 
 
@@ -772,6 +835,9 @@ func _roll_reward_options() -> void:
 			_reward_options.append(GameData.random_component(RunState.rng))
 		else:
 			_reward_options.append(GameData.roll_gate_monster(RunState.rng, RunState.rarity_bonus(minf(RunState.depth() * 0.015, 0.25)), RunState.act))
+	# GDD: sometimes one of the choices is a healing item instead.
+	if RunState.rng.randf() < GameData.balance.reward_healing_chance:
+		_reward_options[RunState.rng.randi() % _reward_options.size()] = RunState.random_healing_item()
 
 
 func _open_reward(title: String) -> void:
@@ -788,6 +854,8 @@ func _on_reward_reroll() -> void:
 
 func _wave_lost() -> void:
 	_lives_lost_here += 1
+	# GDD: after a lost wave the team heals fully, the dead included.
+	RunState.roster.heal_all()
 	RunLog.add("Wave %d lost" % (wave_index + 1))
 	var trial_message := RunState.trial_life_lost()
 	if trial_message != "":
@@ -822,6 +890,7 @@ func _end_wave() -> void:
 	# GDD round 6: the ultimate charge carries over until it's used.
 	if arena.ultimate_enabled() and arena.leader_unit and is_instance_valid(arena.leader_unit):
 		RunState.ultimate_charge = arena.leader_unit.ultimate_progress
+	arena.store_player_health()
 	hud.damage_meter.freeze()
 	RunState.record_damage(arena.meter)
 	arena.clear()

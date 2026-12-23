@@ -24,6 +24,8 @@ var units: Array[MonsterInstance] = []
 var gear_indices: Array[int] = []
 ## Mutation items waiting to be sold, by index in RunState.items.
 var item_indices: Array[int] = []
+## Healing items waiting to be sold, by index in RunState.bag.
+var bag_indices: Array[int] = []
 ## Gold for one entry: price_of_unit(unit) / price_of_gear(index).
 var price_of_unit: Callable
 var price_of_gear: Callable
@@ -95,7 +97,7 @@ func _ready() -> void:
 
 
 func is_empty() -> bool:
-	return units.is_empty() and gear_indices.is_empty() and item_indices.is_empty()
+	return units.is_empty() and gear_indices.is_empty() and item_indices.is_empty() and bag_indices.is_empty()
 
 
 func has_unit(unit: MonsterInstance) -> bool:
@@ -110,12 +112,18 @@ func has_item(index: int) -> bool:
 	return item_indices.has(index)
 
 
+func has_bag_item(index: int) -> bool:
+	return bag_indices.has(index)
+
+
 func total_gold() -> int:
 	var total := 0
 	for unit in units:
 		total += price_of_unit.call(unit)
 	for index in gear_indices:
 		total += price_of_gear.call(index)
+	for index in bag_indices:
+		total += RunState.bag_sell_price(RunState.bag[index])
 	return total + item_indices.size() * GameData.balance.item_sell_price
 
 
@@ -124,6 +132,7 @@ func clear() -> void:
 	units.clear()
 	gear_indices.clear()
 	item_indices.clear()
+	bag_indices.clear()
 	_rebuild()
 
 
@@ -158,7 +167,17 @@ func _rebuild() -> void:
 		tile.pressed.connect(func() -> void:
 			item_indices.erase(index)
 			_rebuild())
-	var count := units.size() + gear_indices.size() + item_indices.size()
+	for index in bag_indices:
+		var item := RunState.bag[index]
+		var tile := _tile(item.display_name)
+		tile.text = item.display_name.get_slice(" ", item.display_name.get_slice_count(" ") - 1)
+		tile.clip_text = true
+		tile.add_theme_font_size_override(&"font_size", 10)
+		tile.add_theme_color_override(&"font_color", ItemBagFullDialog.COLOR)
+		tile.pressed.connect(func() -> void:
+			bag_indices.erase(index)
+			_rebuild())
+	var count := units.size() + gear_indices.size() + item_indices.size() + bag_indices.size()
 	_prompt.visible = count > 0
 	_tiles.visible = count > 0
 	GoldText.apply(_prompt_label, "Sell %d for +%d{g}?" % [count, total_gold()] if count > 0 else "")
@@ -224,6 +243,8 @@ func _accepts(data: Variant) -> bool:
 			return not gear_indices.has(data.index)
 		"backpack_item":
 			return not item_indices.has(data.index)
+		"bag_item":
+			return not bag_indices.has(data.index)
 	return false
 
 
@@ -234,6 +255,8 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 		units.append(data.unit)
 	elif data.type == "backpack_item":
 		item_indices.append(data.index)
+	elif data.type == "bag_item":
+		bag_indices.append(data.index)
 	else:
 		gear_indices.append(data.index)
 	_rebuild()

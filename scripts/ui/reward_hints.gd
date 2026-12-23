@@ -7,7 +7,10 @@ extends RefCounted
 static func for_options(options: Array) -> PackedStringArray:
 	var hints := PackedStringArray()
 	for option in options:
-		hints.append(gear_hint(option) if option is GearData else monster_hint(option))
+		if option is ItemData:
+			hints.append("Healing item · bag %d / %d" % [RunState.bag.size(), GameData.balance.item_bag_size])
+		else:
+			hints.append(gear_hint(option) if option is GearData else monster_hint(option))
 	return hints
 
 

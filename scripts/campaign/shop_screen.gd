@@ -22,6 +22,8 @@ var _gear: Array[GearData] = []
 ## The mutation item offered in gear slot `_item_slot` (-1: none this visit).
 var _item_offer: ItemData
 var _item_slot := -1
+## GDD: every shop has 1 healing slot (null once bought).
+var _heal_offer: ItemData
 ## Mutations made in this shop visit.
 var _mutations := 0
 var _sell_zone: SellZone
@@ -60,6 +62,7 @@ func _ready() -> void:
 		_item_slot = rng.randi() % GEAR_OFFERS
 		_item_offer = RunState.random_mutation_item()
 		_gear[_item_slot] = null
+	_heal_offer = RunState.random_healing_item()
 	_training.validate = _training_problem
 	_training.describe = _training_info
 	_training.confirmed.connect(_on_train)
@@ -130,8 +133,9 @@ func _refresh() -> void:
 		child.queue_free()
 	for i in _gear.size():
 		_gear_row.add_child(_item_button() if i == _item_slot else _gear_button(i))
+	_gear_row.add_child(_heal_button())
 	_team_board.show_roster(RunState.roster)
-	_backpack_label.text = "BACKPACK %d / %d" % [RunState.gear_inventory.size(), GameData.balance.backpack_size]
+	_backpack_label.text = "BACKPACK %d / %d · BAG %d / %d" % [RunState.gear_inventory.size(), GameData.balance.backpack_size, RunState.bag.size(), GameData.balance.item_bag_size]
 	_fill_backpack_row()
 	_training.refresh()
 	_evolve.refresh()
@@ -222,6 +226,32 @@ func _item_button() -> Button:
 			RunState.add_item(item, "shop")
 			_item_offer = null
 			_refresh())
+	return button
+
+
+## The healing slot: bought into the item bag. When the bag is full the
+## full-bag prompt asks first, and Gold is only spent if the item is taken.
+func _heal_button() -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(128, 70)
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.focus_mode = Control.FOCUS_NONE
+	if _heal_offer == null:
+		button.text = "Sold"
+		button.disabled = true
+		return button
+	var item := _heal_offer
+	var price := _price(item.price)
+	_card_content(button, null, item.display_name, price).modulate = ItemBagFullDialog.COLOR
+	RichTip.set_tip(button, "[b]%s[/b]\n%s" % [item.display_name, Readable.format(item.description)])
+	button.disabled = RunState.gold < price
+	button.pressed.connect(func() -> void:
+		if RunState.gold < price:
+			return
+		if await ItemBagIntake.receive(item, self, "shop"):
+			RunState.spend_gold(price)
+			_heal_offer = null
+		_refresh())
 	return button
 
 
@@ -548,6 +578,23 @@ func _fill_backpack_row() -> void:
 		slot.set_drag_forwarding(func(_at: Vector2) -> Variant:
 			return {"type": "backpack_item", "item": item, "index": item_index}, Callable(), Callable())
 		_backpack_row.add_child(slot)
+	# The item bag (healing items, green) after the backpack.
+	for bag_index in RunState.bag.size():
+		var item := RunState.bag[bag_index]
+		var slot := Button.new()
+		if _sell_zone.has_bag_item(bag_index):
+			slot.modulate = Color(1, 1, 1, 0.3)
+		slot.theme_type_variation = &"SlotButton"
+		slot.custom_minimum_size = GearPanel.BAG_SLOT_SIZE
+		slot.focus_mode = Control.FOCUS_NONE
+		slot.text = item.display_name.get_slice(" ", item.display_name.get_slice_count(" ") - 1)
+		slot.clip_text = true
+		slot.add_theme_font_size_override(&"font_size", 10)
+		slot.add_theme_color_override(&"font_color", ItemBagFullDialog.COLOR)
+		RichTip.set_tip(slot, "[b]%s[/b]\n%s\nSells for %d Gold." % [item.display_name, Readable.format(item.description), RunState.bag_sell_price(item)])
+		slot.set_drag_forwarding(func(_at: Vector2) -> Variant:
+			return {"type": "bag_item", "index": bag_index}, Callable(), Callable())
+		_backpack_row.add_child(slot)
 
 
 ## Sells everything in the basket: monsters at their full form price (their
@@ -555,7 +602,7 @@ func _fill_backpack_row() -> void:
 ## balance.item_sell_price.
 func _sell_all() -> void:
 	var gold := _sell_zone.total_gold()
-	var count := _sell_zone.units.size() + _sell_zone.gear_indices.size() + _sell_zone.item_indices.size()
+	var count := _sell_zone.units.size() + _sell_zone.gear_indices.size() + _sell_zone.item_indices.size() + _sell_zone.bag_indices.size()
 	# Gear first, highest index first, so the other indices stay valid.
 	var indices := _sell_zone.gear_indices.duplicate()
 	indices.sort()
@@ -567,6 +614,11 @@ func _sell_all() -> void:
 	item_indices.reverse()
 	for index in item_indices:
 		RunState.sell_item(index)
+	var bag_indices := _sell_zone.bag_indices.duplicate()
+	bag_indices.sort()
+	bag_indices.reverse()
+	for index in bag_indices:
+		RunState.sell_bag_item(index)
 	for unit in _sell_zone.units:
 		for station: ShopStation in [_training, _evolve, _mutate]:
 			if station.has_unit(unit):
