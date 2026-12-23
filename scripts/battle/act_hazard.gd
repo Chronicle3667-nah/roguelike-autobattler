@@ -8,7 +8,8 @@ extends Node2D
 ##   Water   Rising tide: a wave over one team's frontline slows attacks.
 ##   Wind    Gusts: a gust down one row shortens ranged units' reach.
 ##   Earth   Rockfall: a boulder on each half, % max HP and a short stun.
-##   Thunder Lightning: a strike on one unit, chaining to a neighbour.
+##   Thunder Lightning: a strike on a random monster (either team),
+##           chaining to a neighbour.
 ## Added to the Arena below the monsters; the Arena ticks it while running.
 
 const ROW_BAND := 44.0
@@ -108,8 +109,8 @@ func _announce() -> void:
 			var row_y := (BoardLayout.FRONT_Y if _rng.randi() % 2 == 0 else BoardLayout.BACK_Y) * _team_sign(team)
 			_marks.append({kind = element, row_y = row_y, warn = warn, show = 0.7})
 		GameEnums.Element.THUNDER:
-			var team := _next_team()
-			var targets := _hit_targets(arena.allies_of(team))
+			# Chronicle 2026-12-23: a strike on a random monster from either team.
+			var targets := _hit_targets(arena.units)
 			if targets.is_empty():
 				return
 			var target: BattleUnit = targets[_rng.randi() % targets.size()]
@@ -178,8 +179,6 @@ func _hurt(unit: BattleUnit, percent: float) -> float:
 func _draw() -> void:
 	var warning := GameData.balance.hazard_warning_seconds
 	var b := GameData.balance
-	if active and element == GameEnums.Element.THUNDER:
-		_draw_pylons()
 	for mark in _marks:
 		var landed: bool = mark.warn <= 0.0
 		var t: float = 1.0 - clampf(mark.warn / warning, 0.0, 1.0)  # 0 -> 1 while warning
@@ -261,19 +260,3 @@ func _draw_rock(at: Vector2, r: float, alpha: float) -> void:
 	draw_circle(at, r, Color(0.14, 0.11, 0.09, alpha))
 	draw_circle(at, r - 2.0, Color(0.5, 0.44, 0.36, alpha))
 	draw_circle(at + Vector2(-3, -3), r * 0.45, Color(0.66, 0.6, 0.5, alpha))
-
-
-## Two rune pylons at the field edges that glow while a strike charges.
-func _draw_pylons() -> void:
-	var charging := false
-	for mark in _marks:
-		if mark.kind == GameEnums.Element.THUNDER and mark.warn > 0.0:
-			charging = true
-	for x in [BoardLayout.FIELD_RECT.position.x + 14.0, BoardLayout.FIELD_RECT.end.x - 14.0]:
-		var base := Vector2(x, 0)
-		draw_rect(Rect2(base + Vector2(-7, -34), Vector2(14, 60)), Color(0.08, 0.08, 0.12))
-		draw_rect(Rect2(base + Vector2(-5, -32), Vector2(10, 56)), Color(0.3, 0.32, 0.44))
-		var glow := Color(THUNDER, 0.95) if charging and fmod(_time * 10.0, 1.0) < 0.6 else Color(0.5, 0.48, 0.3)
-		draw_rect(Rect2(base + Vector2(-2, -24), Vector2(4, 4)), glow)
-		draw_rect(Rect2(base + Vector2(-2, -12), Vector2(4, 4)), glow)
-		draw_rect(Rect2(base + Vector2(-2, 0), Vector2(4, 4)), glow)
