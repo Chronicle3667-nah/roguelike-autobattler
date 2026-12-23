@@ -385,9 +385,10 @@ static func compare_bbcode(before: MonsterData, after: MonsterData, after_bonus_
 	var old := _with_bonus(before, before_bonus_percent)
 	var new := _with_bonus(after, after_bonus_percent)
 	# Same layout on both sides: name, rarity/form/role, full stat lines
-	# (two per line; the AFTER side marks changes with ▲/▼), then abilities.
-	var now_text := "[b]%s[/b]\n[color=#9aa1b9]%s[/color]\n%s\n\n%s" % [before.display_name, subtitle(before), _stat_lines(old, old), _abilities(before, null)]
-	var after_text := "[b]%s[/b]\n[color=#9aa1b9]%s[/color]\n%s\n\n%s" % [after.display_name, subtitle(after), _stat_lines(old, new), _abilities(after, before)]
+	# (two per line; the AFTER side marks changes with ▲/▼), centred under
+	# the sprite (Chronicle 2026-12-23), then abilities.
+	var now_text := "[center][b]%s[/b]\n[color=#9aa1b9]%s[/color]\n%s[/center]\n\n%s" % [before.display_name, subtitle(before), _stat_lines(old, old), _abilities(before, null)]
+	var after_text := "[center][b]%s[/b]\n[color=#9aa1b9]%s[/color]\n%s[/center]\n\n%s" % [after.display_name, subtitle(after), _stat_lines(old, new), _abilities(after, before)]
 	return PackedStringArray([now_text, after_text])
 
 
