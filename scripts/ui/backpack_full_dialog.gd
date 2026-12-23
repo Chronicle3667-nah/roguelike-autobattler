@@ -84,7 +84,7 @@ func _build(piece: GearData, can_equip: bool) -> void:
 		button.button_group = group
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = PIECE_SIZE
-		button.theme_type_variation = &"SlotButton"
+		button.theme_type_variation = &"LeatherSlotButton"
 		RichTip.set_tip(button, MonsterInfo.describe_gear_bb(owned))
 		button.add_theme_font_size_override(&"font_size", 12)
 		button.add_theme_color_override(&"font_color", GearPanel.TIER_COLORS[owned.tier - 1])

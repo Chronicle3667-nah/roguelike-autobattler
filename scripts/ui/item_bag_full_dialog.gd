@@ -76,7 +76,7 @@ func _build(item: ItemData, can_use: bool) -> void:
 		button.button_group = group
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = ITEM_SIZE
-		button.theme_type_variation = &"SlotButton"
+		button.theme_type_variation = &"LeatherHealSlotButton"
 		RichTip.set_tip(button, "[b]%s[/b]\n%s" % [owned.display_name, Readable.format(owned.description)])
 		button.add_theme_font_size_override(&"font_size", 12)
 		button.add_theme_color_override(&"font_color", COLOR)

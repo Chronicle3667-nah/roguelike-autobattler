@@ -61,7 +61,7 @@ func show_gear(inventory: Array[GearData], items: Array = []) -> void:
 			_slots.add_child(_item_slot(items[i - inventory.size()]))
 		else:
 			var empty := PanelContainer.new()
-			empty.theme_type_variation = &"SlotPanel"
+			empty.theme_type_variation = &"LeatherSlot"
 			empty.custom_minimum_size = SLOT_SIZE
 			empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_slots.add_child(empty)
@@ -76,10 +76,11 @@ func show_bag(bag: Array) -> void:
 			var button := _item_slot(bag[i])
 			button.add_theme_color_override(&"font_color", ItemBagFullDialog.COLOR)
 			button.custom_minimum_size = BAG_SLOT_SIZE
+			button.theme_type_variation = &"LeatherHealSlotButton"
 			_bag_row.add_child(button)
 		else:
 			var empty := PanelContainer.new()
-			empty.theme_type_variation = &"SlotPanel"
+			empty.theme_type_variation = &"LeatherHealSlot"
 			empty.custom_minimum_size = BAG_SLOT_SIZE
 			empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			empty.tooltip_text = "Item bag (healing items)"
@@ -139,7 +140,7 @@ func _gear_slot(index: int, piece: GearData) -> Button:
 	GearIcon.apply(button, piece, 2)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.tooltip_text = piece.display_name
-	button.theme_type_variation = &"SlotButton"
+	button.theme_type_variation = &"LeatherSlotButton"
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD
 	button.clip_text = true
 	button.focus_mode = Control.FOCUS_NONE
@@ -158,7 +159,7 @@ func _item_slot(item: ItemData) -> Button:
 	button.custom_minimum_size = SLOT_SIZE
 	# Last word only ("Serum", "Stone"): the slot is small.
 	button.text = item.display_name.get_slice(" ", item.display_name.get_slice_count(" ") - 1)
-	button.theme_type_variation = &"SlotButton"
+	button.theme_type_variation = &"LeatherSlotButton"
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD
 	button.clip_text = true
 	button.focus_mode = Control.FOCUS_NONE

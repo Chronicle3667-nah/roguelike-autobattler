@@ -15,6 +15,11 @@ extends Control
 
 func _ready() -> void:
 	hide()
+	# Worn leather backpack (Chronicle 2026-12-23): the gear list sits on leather.
+	var leather := PanelContainer.new()
+	leather.theme_type_variation = &"LeatherPanel"
+	_backpack.add_sibling(leather)
+	_backpack.reparent(leather)
 	_close_button.pressed.connect(hide)
 	_dim.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed:
@@ -35,7 +40,8 @@ func open() -> void:
 		child.queue_free()
 	for piece in RunState.gear_inventory:
 		var chip := Button.new()
-		chip.flat = true
+		chip.theme_type_variation = &"LeatherChipButton"
+		chip.custom_minimum_size.y = GearPanel.SLOT_SIZE.y  # room for the stitching
 		chip.focus_mode = Control.FOCUS_NONE
 		chip.text = piece.display_name
 		GearIcon.apply(chip, piece, 2)

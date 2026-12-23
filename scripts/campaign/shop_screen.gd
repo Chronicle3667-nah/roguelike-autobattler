@@ -534,7 +534,11 @@ func _build_sell() -> void:
 	_backpack_row = HFlowContainer.new()
 	_backpack_row.add_theme_constant_override(&"h_separation", 4)
 	_backpack_row.add_theme_constant_override(&"v_separation", 4)
-	_backpack_label.add_sibling(_backpack_row)
+	# Worn leather backpack (Chronicle 2026-12-23).
+	var leather := PanelContainer.new()
+	leather.theme_type_variation = &"LeatherPanel"
+	leather.add_child(_backpack_row)
+	_backpack_label.add_sibling(leather)
 
 
 func _fill_backpack_row() -> void:
@@ -546,7 +550,7 @@ func _fill_backpack_row() -> void:
 		if _sell_zone.has_gear(i):
 			# In the Sell basket: shown dimmed, can't be dragged again.
 			slot.modulate = Color(1, 1, 1, 0.3)
-		slot.theme_type_variation = &"SlotButton"
+		slot.theme_type_variation = &"LeatherSlotButton"
 		slot.custom_minimum_size = GearPanel.SLOT_SIZE
 		slot.focus_mode = Control.FOCUS_NONE
 		GearIcon.apply(slot, piece, 2)
@@ -567,7 +571,7 @@ func _fill_backpack_row() -> void:
 		var slot := Button.new()
 		if _sell_zone.has_item(item_index):
 			slot.modulate = Color(1, 1, 1, 0.3)
-		slot.theme_type_variation = &"SlotButton"
+		slot.theme_type_variation = &"LeatherSlotButton"
 		slot.custom_minimum_size = GearPanel.SLOT_SIZE
 		slot.focus_mode = Control.FOCUS_NONE
 		slot.text = item.display_name.get_slice(" ", item.display_name.get_slice_count(" ") - 1)
@@ -584,7 +588,7 @@ func _fill_backpack_row() -> void:
 		var slot := Button.new()
 		if _sell_zone.has_bag_item(bag_index):
 			slot.modulate = Color(1, 1, 1, 0.3)
-		slot.theme_type_variation = &"SlotButton"
+		slot.theme_type_variation = &"LeatherHealSlotButton"
 		slot.custom_minimum_size = GearPanel.BAG_SLOT_SIZE
 		slot.focus_mode = Control.FOCUS_NONE
 		slot.text = item.display_name.get_slice(" ", item.display_name.get_slice_count(" ") - 1)
