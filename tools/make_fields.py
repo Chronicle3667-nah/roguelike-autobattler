@@ -3,7 +3,7 @@
 it covers board x -900..900, y -800..900 at half scale (900x850 px, shown
 at 2x). Slot marks are 26x26 (2x = the 52 px slot) and are drawn as insets
 in the ground (translucent), so the grid meshes with the field.
-  fire     volcano: basalt plates, a volcano at the enemy end, magma rivers
+  fire     magma canyon: canyon floor, cliff walls, magma oozing down them
   water    underwater: blue seabed, light ripples, coral and kelp
   wind     cloud top: cloud floor, sky gaps, wind streaks
   earth    crystal cave: dark rock, glowing crystal clusters
@@ -91,8 +91,8 @@ def river_mask(cx, width, seed, wobble=18.0):
 def fire():
     """Magma canyon (Chronicle 2026-12-23): the field is the canyon floor,
     cliff walls rise on both sides, magma oozes down the cliff faces and
-    pools at their feet; the canyon runs straight up to a volcano at the
-    enemy end."""
+    pools at their feet. (The canyon leads to a volcano, which stays off
+    screen: Chronicle only gave it as context.)"""
     edge, idx = voronoi(1, 220)
     rng = np.random.default_rng(2)
     tone = rng.choice([0, 1, 2], 220)
@@ -105,7 +105,7 @@ def fire():
     img[(edge < 0.8) & hot[idx]] = rgb("#d05424")
     # canyon walls: the floor narrows toward the volcano (enemy end)
     wobble = (value_noise(3, 10, 2) - 0.5) * 16
-    half = 296 - np.clip(-(BY + 270), 0, None) * 0.55 + wobble
+    half = 296 + wobble
     half = np.maximum(half, 70)
     out = np.abs(BX) - half          # >0: cliff
     face = (out > 0) & (out < 90)    # the cliff face we look down onto
@@ -143,22 +143,6 @@ def fire():
         img[pool] = rgb("#c8401c")
         core = ((xx - cx_foot + side * pr * 0.6) ** 2 / (pr * 0.6) ** 2 + (yy - cy - 6) ** 2 / (pr * 0.32) ** 2) < 1
         img[core] = rgb("#ffb050")
-    # the volcano at the enemy end, where the canyon leads
-    vx, vy = W / 2, (-470 - Y0) / 2
-    rough = value_noise(7, 10, 2) * 14
-    slope = (yy - vy) * 1.4 + 26 + rough
-    cone = (np.abs(xx - vx) < slope) & (yy > vy - 3) & (yy < (-275 - Y0) / 2 + rough * 0.4)
-    lit = xx < vx
-    img[cone & lit] = rgb("#6a4434")
-    img[cone & ~lit] = rgb("#4a2e26")
-    for k, off in enumerate((-0.8, -0.2, 0.4, 0.9)):
-        lane = cone & (np.abs(xx - vx - off * (yy - vy) - np.sin(yy / 4.0 + k) * 2) < 2) & (yy < vy + 50 + k * 10)
-        img[lane] = rgb("#ff7a2e")
-    img[((xx - vx) ** 2 / 30 ** 2 + (yy - vy) ** 2 / 8 ** 2) < 1] = rgb("#ff8a32")
-    img[((xx - vx) ** 2 / 18 ** 2 + (yy - vy) ** 2 / 4 ** 2) < 1] = rgb("#ffe08a")
-    smoke = ((xx - vx - np.sin(yy / 7.0) * 6) ** 2 / 34 ** 2 + (yy - vy + 34) ** 2 / 30 ** 2) < 1
-    sm = smoke & (yy < vy - 4)
-    img[sm] = img[sm] * 0.35 + rgb("#5a4a4a") * 0.65
     speckle(img, 3, 1200, rgb("#ffb050"))
     speckle(img, 4, 1200, rgb("#5a4440"))
     save("fire", img)
