@@ -1,207 +1,306 @@
-"""Hand-drawn battlefield grounds and slot tiles, one set per act element
-(Chronicle 2026-12-23). Ground covers board x -330..330, y -290..390 at
-half scale (330x340 px, shown at 2x). Slot tiles are 26x26 (2x = the 52 px
-slot): <element>_slot.png, plus a gold-rimmed <element>_leader.png.
+"""Hand-drawn battlefield grounds and slot marks, one per act element
+(Chronicle 2026-12-23). The ground fills the whole screen around the board:
+it covers board x -900..900, y -800..900 at half scale (900x850 px, shown
+at 2x). Slot marks are 26x26 (2x = the 52 px slot) and are drawn as insets
+in the ground (translucent), so the grid meshes with the field.
+  fire     volcano: basalt plates, a volcano at the enemy end, magma rivers
+  water    underwater: blue seabed, light ripples, coral and kelp
+  wind     cloud top: cloud floor, sky gaps, wind streaks
+  earth    crystal cave: dark rock, glowing crystal clusters
+  thunder  storm rock (placeholder until Chronicle picks a new idea)
 python tools/make_fields.py -> Sprites/UI/fields/"""
-import os, random, math
+import os, math
+import numpy as np
 from PIL import Image
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "Sprites", "UI", "fields")
-W, H = 330, 340
-INK = (14, 11, 20, 255)
+W, H = 900, 850
+X0, Y0 = -900, -800  # board coords of pixel (0, 0); 2 board units a pixel
+yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+BX, BY = xx * 2 + X0, yy * 2 + Y0  # board coords per pixel
 
 
-def c(t):
-    return t + (255,) if len(t) == 3 else t
+def rgb(h):
+    h = h.lstrip("#")
+    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], np.float32)
 
 
-def noise_ground(px, base, seed, spots):
-    rnd = random.Random(seed)
-    for y in range(H):
-        for x in range(W):
-            px[x, y] = c(base[0])
-    # soft solid patches of the other shades, ragged only at the rim
-    for _ in range(150):
-        cx, cy, r = rnd.randrange(W), rnd.randrange(H), rnd.randint(4, 12)
-        col = c(rnd.choice(base[1:]))
-        for y in range(max(0, cy - r), min(H, cy + r)):
-            for x in range(max(0, cx - r), min(W, cx + r)):
-                d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
-                if d < r - 2 or (d < r and rnd.random() < 0.4):
-                    px[x, y] = col
-    for _ in range(spots[0]):
-        px[rnd.randrange(W), rnd.randrange(H)] = c(spots[1])
+def value_noise(seed, cell, octaves=2):
+    rng = np.random.default_rng(seed)
+    out = np.zeros((H, W), np.float32)
+    amp, total = 1.0, 0.0
+    for o in range(octaves):
+        c = max(2, cell // (2 ** o))
+        g = rng.random((H // c + 2, W // c + 2)).astype(np.float32)
+        gy, gx = yy / c, xx / c
+        y0, x0 = gy.astype(int), gx.astype(int)
+        fy, fx = gy - y0, gx - x0
+        fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
+        a = g[y0, x0] * (1 - fx) + g[y0, x0 + 1] * fx
+        b = g[y0 + 1, x0] * (1 - fx) + g[y0 + 1, x0 + 1] * fx
+        out += (a * (1 - fy) + b * fy) * amp
+        total += amp
+        amp *= 0.5
+    return out / total
 
 
-def plates(px, rnd, n, crack, edge_hi, shades, glow=None):
-    """Voronoi plates: cells shaded a little apart, cracks where two cells
-    meet; glow lines some cracks (lava)."""
-    pts = [(rnd.uniform(-20, W + 20), rnd.uniform(-20, H + 20)) for _ in range(n)]
-    hot = set(rnd.sample(range(n), n // 3)) if glow else set()
-    shade = [rnd.choice(shades) for _ in range(n)]
-    for y in range(H):
-        for x in range(W):
-            ds = sorted(((x - p[0]) ** 2 + (y - p[1]) ** 2, i) for i, p in enumerate(pts[:]))[:2]
-            d0, d1 = ds[0][0] ** 0.5, ds[1][0] ** 0.5
-            i = ds[0][1]
-            if d1 - d0 < 1.3:
-                px[x, y] = c(glow if (glow and (i in hot or ds[1][1] in hot) and d1 - d0 < 0.9) else crack)
-            elif d1 - d0 < 2.6 and glow and (i in hot or ds[1][1] in hot):
-                px[x, y] = c((120, 40, 24))
-            elif d1 - d0 < 2.4:
-                px[x, y] = c(edge_hi)
-            else:
-                base = px[x, y]
-                s = shade[i]
-                px[x, y] = (max(0, min(255, base[0] + s)), max(0, min(255, base[1] + s)), max(0, min(255, base[2] + s)), 255)
+def voronoi(seed, n):
+    """Returns (edge distance d1-d0, cell index) per pixel."""
+    rng = np.random.default_rng(seed)
+    pts = np.stack([rng.uniform(-20, W + 20, n), rng.uniform(-20, H + 20, n)], 1).astype(np.float32)
+    d0 = np.full((H, W), 1e9, np.float32); d1 = np.full((H, W), 1e9, np.float32); idx = np.zeros((H, W), np.int32)
+    for i, (px, py) in enumerate(pts):
+        d = np.hypot(xx - px, yy - py)
+        closer = d < d0
+        d1 = np.where(closer, d0, np.minimum(d1, d))
+        idx = np.where(closer, i, idx)
+        d0 = np.where(closer, d, d0)
+    return d1 - d0, idx
 
 
-def walk(px, rnd, x, y, steps, col, glow=None, dx_bias=1):
-    for _ in range(steps):
-        if 0 <= x < W and 0 <= y < H:
-            px[x, y] = c(col)
-            if glow and rnd.random() < 0.25 and 0 <= y - 1 < H:
-                px[x, y - 1] = c(glow)
-        x += rnd.choice((dx_bias, dx_bias, 0, -dx_bias if rnd.random() < 0.1 else dx_bias))
-        y += rnd.choice((-1, 0, 0, 1))
+def shade(img, mask, color):
+    img[mask] = color
 
 
-def blob(px, rnd, cx, cy, rx, ry, fill, rim):
-    for y in range(cy - ry - 1, cy + ry + 2):
-        for x in range(cx - rx - 1, cx + rx + 2):
-            if not (0 <= x < W and 0 <= y < H):
-                continue
-            d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + rnd.uniform(-0.08, 0.08)
-            if d < 0.8:
-                px[x, y] = c(fill)
-            elif d < 1.0:
-                px[x, y] = c(rim)
+def bands(v, colors, edges):
+    """Quantize v (0..1) into flat colour bands: pixel-art shading."""
+    out = np.zeros((H, W, 3), np.float32)
+    out[:] = colors[0]
+    for c, e in zip(colors[1:], edges):
+        out[v > e] = c
+    return out
 
 
+def speckle(img, seed, count, color):
+    rng = np.random.default_rng(seed)
+    ys, xs = rng.integers(0, H, count), rng.integers(0, W, count)
+    img[ys, xs] = color
+
+
+def save(name, img):
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB").save(os.path.join(OUT, name + "_ground.png"))
+
+
+def river_mask(cx, width, seed, wobble=18.0):
+    n = value_noise(seed, 60, 2)
+    centre = cx + (np.sin(yy / 47.0 + seed) * 0.6 + (n - 0.5)) * wobble
+    return np.abs(xx - centre)  # distance from the river centre line
+
+
+# ---------------------------------------------------------------- fire
 def fire():
-    im = Image.new("RGBA", (W, H)); px = im.load(); rnd = random.Random(11)
-    noise_ground(px, [(38, 30, 34), (48, 38, 40), (30, 24, 28), (56, 42, 40)], 1, (500, (90, 50, 36)))
-    plates(px, rnd, 70, (18, 14, 18), (60, 48, 50), (-6, 0, 4, 8), glow=(232, 96, 32))
-    for _ in range(40):
-        x, y = rnd.randrange(W), rnd.randrange(H)
-        px[x, y] = c((255, 196, 90))
-    return im
+    edge, idx = voronoi(1, 260)
+    rng = np.random.default_rng(2)
+    tone = rng.choice([0, 1, 2], 260)
+    img = np.zeros((H, W, 3), np.float32)
+    base = [rgb("#2a2024"), rgb("#33272a"), rgb("#3c2e2e")]
+    for t in range(3):
+        img[tone[idx] == t] = base[t]
+    hot = rng.random(260) < 0.28
+    crack = edge < 1.2
+    img[crack] = rgb("#140d10")
+    glow = crack & (hot[idx]) & (edge < 0.8)
+    img[glow] = rgb("#e0602a")
+    img[(edge >= 1.2) & (edge < 2.4) & hot[idx]] = rgb("#6a2a1c")
+    # volcanoes in the two top corners beside the enemy rows, each feeding a
+    # magma river down its side of the field (board x about +-275)
+    for side, seed in ((-1, 5), (1, 9)):
+        vx, vy = (side * 345 - X0) / 2, (-250 - Y0) / 2   # crater, board (+-345, -250)
+        rough = value_noise(seed + 50, 12, 2) * 10
+        slope = (yy - vy) * 0.6 + 8 + rough * 0.6
+        cone = (np.abs(xx - vx) < slope) & (yy > vy - 4) & (yy < vy + 48 + rough * 0.6)
+        lit = (xx - vx) * side < 0
+        img[cone & lit] = rgb("#6a4a3c")
+        img[cone & ~lit] = rgb("#46302a")
+        band = cone & (np.sin((yy - vy) * 0.45 + rough * 0.3) > 0.7)
+        img[band] = img[band] * 0.8
+        for k, off in enumerate((-0.55, 0.0, 0.5)):
+            lane = cone & (np.abs(xx - vx - off * (yy - vy) - np.sin(yy / 5.0 + k) * 2) < 1.6) & (yy < vy + 30 + k * 8)
+            img[lane] = rgb("#ff7a2e")
+        rim = cone & (np.abs(np.abs(xx - vx) - slope) < 1.5)
+        img[rim] = rgb("#140d10")
+        img[((xx - vx) ** 2 / 12 ** 2 + (yy - vy) ** 2 / 4 ** 2) < 1] = rgb("#ff8a32")
+        img[((xx - vx) ** 2 / 7 ** 2 + (yy - vy) ** 2 / 2 ** 2) < 1] = rgb("#ffe08a")
+        smoke = ((xx - vx - np.sin(yy / 6.0) * 4) ** 2 / 14 ** 2 + (yy - vy + 22) ** 2 / 16 ** 2) < 1
+        sm = smoke & (yy < vy - 4)
+        img[sm] = img[sm] * 0.4 + rgb("#6a5a5a") * 0.6
+        d = river_mask((side * 345 - X0) / 2, 0, seed, 8.0)
+        width = 10 + 2 * np.sin(yy / 33.0 + seed)
+        below = yy > vy
+        img[below & (d < width + 3)] = rgb("#1a1012")
+        img[below & (d < width + 1.5)] = rgb("#7a2416")
+        img[below & (d < width)] = rgb("#c8401c")
+        flow = (np.sin(yy * 0.35 - xx * 0.15 + np.sin(xx * 0.4) * 1.5) > 0.55) & (d < width - 2) & below
+        img[flow] = rgb("#ff9a3a")
+        img[below & (d < width * 0.3) & (np.sin(yy * 0.5 + xx * 0.7) > 0.3)] = rgb("#ffd27a")
+    speckle(img, 3, 900, rgb("#ffb050"))
+    speckle(img, 4, 1500, rgb("#4a3a38"))
+    save("fire", img)
 
 
+# ---------------------------------------------------------------- water
 def water():
-    im = Image.new("RGBA", (W, H)); px = im.load(); rnd = random.Random(12)
-    noise_ground(px, [(176, 160, 120), (164, 148, 110), (188, 174, 134), (150, 136, 100)], 2, (400, (204, 192, 150)))
-    for _ in range(18):
-        blob(px, rnd, rnd.randrange(W), rnd.randrange(H), rnd.randint(6, 20), rnd.randint(4, 12), (56, 118, 160), (110, 170, 196))
-    for y in range(H):
-        for x in range(0, 14 + int(4 * math.sin(y / 9))):
-            px[x, y] = c((44, 96, 140))
-        for x in range(W - 14 - int(4 * math.sin(y / 7)), W):
-            px[x, y] = c((44, 96, 140))
-    for _ in range(80):
-        px[rnd.randrange(W), rnd.randrange(H)] = c((232, 244, 248))
-    return im
+    n = value_noise(11, 40, 3)
+    img = bands(n, [rgb("#123a5c"), rgb("#164466"), rgb("#1a4e72"), rgb("#1f5a80")], [0.42, 0.52, 0.62])
+    sand = value_noise(12, 70, 2)
+    seabed = sand > 0.5
+    img[seabed] = np.where((sand > 0.62)[seabed][:, None], rgb("#3a6a7e")[None], rgb("#2e5c74")[None])
+    # light ripples (caustics)
+    a = np.sin(xx * 0.11 + np.sin(yy * 0.07) * 2.2)
+    b = np.sin(yy * 0.13 + np.sin(xx * 0.05) * 2.6)
+    caustic = np.abs(a + b) < 0.12
+    img[caustic] = img[caustic] * 0.55 + rgb("#8ad8f0") * 0.45
+    # depth: darker far from the middle
+    dist = np.clip((np.abs(BX) - 300) / 500, 0, 1)
+    img *= (1 - 0.45 * dist)[..., None]
+    # kelp at both sides
+    rng = np.random.default_rng(13)
+    for _ in range(46):
+        side = rng.choice([-1, 1])
+        cx = (side * rng.uniform(320, 520) - X0) / 2
+        top, bot = rng.uniform(0, H - 200), rng.uniform(120, 260)
+        for y in range(int(top), int(min(H, top + bot))):
+            x = int(cx + math.sin(y / 9.0 + cx) * 4)
+            img[y, x:x + 3] = rgb("#2f7a4a") if y % 6 else rgb("#4ea062")
+    # coral clusters near the sides
+    for _ in range(40):
+        side = rng.choice([-1, 1])
+        cx, cy = (side * rng.uniform(300, 480) - X0) / 2, rng.uniform(0, H)
+        col = [rgb("#e0708a"), rgb("#f0a050"), rgb("#b070d0")][rng.integers(3)]
+        r = rng.uniform(6, 14)
+        for k in range(7):
+            ang = rng.uniform(-math.pi, 0)
+            for t in range(int(r)):
+                x, y = int(cx + math.cos(ang) * t), int(cy + math.sin(ang) * t)
+                if 0 <= x < W - 1 and 0 <= y < H - 1:
+                    img[y, x:x + 2] = col
+    speckle(img, 14, 700, rgb("#c8f0ff"))
+    save("water", img)
 
 
+# ---------------------------------------------------------------- wind
 def wind():
-    im = Image.new("RGBA", (W, H)); px = im.load(); rnd = random.Random(13)
-    noise_ground(px, [(78, 128, 70), (90, 142, 78), (68, 114, 62), (102, 152, 86)], 3, (300, (130, 176, 104)))
-    for _ in range(420):  # bent grass tufts
-        x, y = rnd.randrange(W - 3), rnd.randrange(2, H)
-        px[x, y] = c((60, 100, 54)); px[x + 1, y - 1] = c((120, 170, 98)); px[x + 2, y - 2] = c((150, 196, 120))
-    for y in range(H):  # cloud drop at the sides
-        for x in list(range(0, 10 + int(3 * math.sin(y / 6)))) + list(range(W - 10 - int(3 * math.cos(y / 5)), W)):
-            px[x, y] = c((214, 230, 236) if (x + y) % 5 else (236, 246, 250))
-    return im
+    sky = bands(yy / H, [rgb("#5a8ed0"), rgb("#6a9cd8"), rgb("#7aaade")], [0.33, 0.66])
+    n = value_noise(21, 46, 3)
+    # clouds thicken toward the middle so the field stands on cloud
+    centre = np.exp(-(BX / 520.0) ** 2)
+    cloud = n * 0.55 + centre * 0.55
+    img = sky.copy()
+    puff = value_noise(24, 18, 2)
+    img[cloud > 0.5] = rgb("#b8cbe2")
+    img[cloud > 0.56] = rgb("#cbd9ea")
+    inner = cloud > 0.6
+    img[inner & (puff > 0.45)] = rgb("#d6e2ef")
+    img[inner & (puff > 0.58)] = rgb("#e2ebf5")
+    ring = inner & (np.abs(puff - 0.45) < 0.012)
+    img[ring] = rgb("#aec2dc")
+    # shading: lower edge of each puff in blue-grey
+    lower = (cloud > 0.5) & (np.roll(cloud, -3, axis=0) <= 0.5)
+    img[lower] = rgb("#9fb6d4")
+    upper = (cloud > 0.56) & (np.roll(cloud, 3, axis=0) <= 0.56)
+    img[upper] = rgb("#eef3fa")
+    # wind streaks: long thin white dashes, slanted
+    rng = np.random.default_rng(22)
+    for _ in range(140):
+        x, y, L = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(14, 40)
+        for t in range(int(L)):
+            px, py = int(x + t), int(y + t * 0.12)
+            if 0 <= px < W and 0 <= py < H:
+                img[py, px] = img[py, px] * 0.4 + rgb("#ffffff") * 0.6
+    speckle(img, 23, 300, rgb("#ffffff"))
+    save("wind", img)
 
 
+# ---------------------------------------------------------------- earth
 def earth():
-    im = Image.new("RGBA", (W, H)); px = im.load(); rnd = random.Random(14)
-    noise_ground(px, [(120, 104, 82), (110, 94, 74), (130, 114, 90), (100, 86, 68)], 4, (300, (88, 74, 58)))
-    plates(px, rnd, 120, (78, 64, 50), (142, 126, 100), (-8, -3, 0, 5))
-    for _ in range(60):
-        blob(px, rnd, rnd.randrange(W), rnd.randrange(H), rnd.randint(2, 6), rnd.randint(2, 4), (92, 128, 56), (70, 104, 44))
-    return im
+    edge, idx = voronoi(31, 220)
+    rng = np.random.default_rng(32)
+    tone = rng.choice([0, 1, 2], 220)
+    img = np.zeros((H, W, 3), np.float32)
+    base = [rgb("#2c2436"), rgb("#342a40"), rgb("#3c3048")]
+    for t in range(3):
+        img[tone[idx] == t] = base[t]
+    img[edge < 1.2] = rgb("#1a1522")
+    img[(edge >= 1.2) & (edge < 2.2)] = rgb("#4a3e58")
+    glow_map = np.zeros((H, W), np.float32)
+    crystals = []
+    for _ in range(40):
+        side = rng.choice([-1, 1, 1, -1, 0], p=[0.3, 0.3, 0.15, 0.15, 0.1])
+        bx = side * rng.uniform(300, 600) if side else rng.uniform(-260, 260)
+        by = rng.uniform(-780, 880) if side else rng.choice([rng.uniform(-780, -300), rng.uniform(400, 880)])
+        crystals.append(((bx - X0) / 2, (by - Y0) / 2, rng.uniform(10, 26), rng.integers(2)))
+    for cx, cy, size, kind in crystals:
+        glow_map += np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / (size * 3.2) ** 2))
+    glow = np.clip(glow_map, 0, 1)
+    img = img * (1 - 0.5 * glow[..., None]) + np.where(glow[..., None] > 0, rgb("#7a5aa8"), 0) * 0.5 * glow[..., None]
+    for cx, cy, size, kind in crystals:
+        cols = [(rgb("#8a5ad0"), rgb("#c8a0ff"), rgb("#4a2a80")), (rgb("#3ab0b8"), rgb("#a0f0f0"), rgb("#1a5a6a"))][kind]
+        for k in range(rng.integers(2, 5)):
+            ang = math.radians(rng.uniform(-150, -30))
+            L, w = size * rng.uniform(0.8, 1.6), max(2, size * 0.28)
+            for t in np.arange(0, L, 0.5):
+                x, y = cx + math.cos(ang) * t, cy + math.sin(ang) * t
+                ww = w * (1 - t / L) + 0.6
+                for s in np.arange(-ww, ww, 0.5):
+                    px, py = int(x - math.sin(ang) * s), int(y + math.cos(ang) * s)
+                    if 0 <= px < W and 0 <= py < H:
+                        img[py, px] = cols[1] if s < -ww * 0.3 else (cols[2] if s > ww * 0.5 else cols[0])
+    speckle(img, 33, 600, rgb("#d8c0ff"))
+    save("earth", img)
 
 
+# ---------------------------------------------------------------- thunder (placeholder)
 def thunder():
-    im = Image.new("RGBA", (W, H)); px = im.load(); rnd = random.Random(15)
-    noise_ground(px, [(52, 52, 66), (44, 44, 58), (60, 60, 76), (38, 38, 50)], 5, (300, (80, 80, 100)))
-    for _ in range(26):
-        blob(px, rnd, rnd.randrange(W), rnd.randrange(H), rnd.randint(4, 12), rnd.randint(2, 6), (40, 44, 70), (70, 76, 112))
-    plates(px, rnd, 60, (28, 28, 38), (70, 70, 88), (-5, 0, 3, 7))
-    for _ in range(70):
-        x, y = rnd.randrange(W), rnd.randrange(H - 3)
-        px[x, y] = c((150, 160, 200)); px[x, y + 1] = c((110, 120, 160))
-    return im
+    edge, idx = voronoi(41, 200)
+    rng = np.random.default_rng(42)
+    tone = rng.choice([0, 1, 2], 200)
+    img = np.zeros((H, W, 3), np.float32)
+    base = [rgb("#2c2c3a"), rgb("#34344a"), rgb("#3c3c52")]
+    for t in range(3):
+        img[tone[idx] == t] = base[t]
+    img[edge < 1.2] = rgb("#1a1a24")
+    img[(edge >= 1.2) & (edge < 2.2)] = rgb("#48485e")
+    puddle = value_noise(43, 30, 2) > 0.7
+    img[puddle] = rgb("#262a46")
+    speckle(img, 44, 800, rgb("#9aa0c8"))
+    save("thunder", img)
 
 
-SLOT = {  # fill, light rim, dark rim, accent
-    "fire": ((34, 26, 32), (110, 70, 60), (14, 10, 14), (255, 140, 50)),
-    "water": ((120, 130, 136), (186, 196, 200), (70, 78, 86), (140, 210, 236)),
-    "wind": ((150, 150, 140), (204, 204, 190), (96, 98, 90), (168, 232, 190)),
-    "earth": ((148, 130, 104), (190, 172, 140), (92, 78, 60), (112, 152, 58)),
-    "thunder": ((84, 88, 106), (170, 176, 196), (40, 42, 56), (248, 208, 58)),
-}
+# ---------------------------------------------------------------- slot marks
+ACCENT = {"fire": "#ff8a3a", "water": "#9ae0ff", "wind": "#ffffff", "earth": "#c8a0ff", "thunder": "#ffe060"}
 
 
 def slot(name, leader):
-    fill, hi, lo, acc = SLOT[name]
     S = 26
-    im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); px = im.load(); rnd = random.Random(len(name))
-    round_ = name in ("water", "wind")
+    a = np.zeros((S, S, 4), np.uint8)
+    acc = rgb(ACCENT[name]).astype(np.uint8)
     for y in range(S):
         for x in range(S):
-            if round_:
-                d = math.hypot(x - 12.5, y - 12.5)
-                inside, edge = d < 12.4, d >= 11.2
-                upper = (x + y) < 25
-            else:
-                cut = 3 if name in ("fire", "thunder") else 1
-                inside = min(x, S - 1 - x) + min(y, S - 1 - y) >= cut
-                edge = min(x, y, S - 1 - x, S - 1 - y) == 0 or min(x, S - 1 - x) + min(y, S - 1 - y) == cut
-                upper = y < 2 or x < 2
-            if not inside:
+            cut = min(x, S - 1 - x) + min(y, S - 1 - y)
+            if cut < 2:
                 continue
-            if edge:
-                px[x, y] = INK
-            elif upper and (min(x, y) < 3 or round_ and math.hypot(x - 12.5, y - 12.5) > 9.8):
-                px[x, y] = c(hi)
-            elif (not upper) and (round_ and math.hypot(x - 12.5, y - 12.5) > 9.8 or not round_ and max(x, y) > S - 4):
-                px[x, y] = c(lo)
+            e = min(x, y, S - 1 - x, S - 1 - y)
+            if e == 0 or cut == 2:
+                a[y, x] = (10, 8, 14, 150)                     # dark groove
+            elif e == 1 and (y == 1 or x == 1):
+                a[y, x] = (0, 0, 0, 90)                        # shadowed upper lip
+            elif e == 1:
+                a[y, x] = (*acc, 120)                          # lit lower lip
             else:
-                px[x, y] = c(fill) if rnd.random() > 0.08 else c(lo)
-    # element mark in the middle-ish
-    if name == "fire":
-        for i, (x, y) in enumerate(((7, 16), (9, 15), (10, 13), (12, 12), (14, 12), (15, 10), (17, 9))):
-            px[x, y] = c(acc)
-    elif name == "thunder":
-        for x, y in ((6, 6), (19, 6), (6, 19), (19, 19)):
-            px[x, y] = c(acc)
-        for i in range(8, 18):
-            px[i, 12] = c((60, 64, 86))
-    elif name == "earth":
-        for x, y in ((5, 18), (6, 18), (6, 19), (19, 5), (20, 6)):
-            px[x, y] = c(acc)
-    else:
-        for a in range(0, 360, 30):
-            x = round(12.5 + 7 * math.cos(math.radians(a))); y = round(12.5 + 7 * math.sin(math.radians(a)))
-            if a % 60 == 0:
-                px[x, y] = c(acc)
+                a[y, x] = (0, 0, 0, 46)                        # sunken floor
+    for x, y in ((3, 3), (S - 4, 3), (3, S - 4), (S - 4, S - 4)):
+        a[y, x] = (*acc, 200)
     if leader:
-        gold, gold_hi = (196, 150, 48, 255), (255, 228, 130, 255)
         for y in range(S):
             for x in range(S):
-                if px[x, y] == INK:
-                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                        nx, ny = x + dx, y + dy
-                        if 0 <= nx < S and 0 <= ny < S and px[nx, ny][3] and px[nx, ny] != INK:
-                            px[nx, ny] = gold_hi if (nx + ny) < S else gold
-    return im
+                e = min(x, y, S - 1 - x, S - 1 - y)
+                if e == 1 and min(x, S - 1 - x) + min(y, S - 1 - y) > 2:
+                    a[y, x] = (255, 214, 96, 220)
+    return Image.fromarray(a, "RGBA")
 
 
 for name, fn in (("fire", fire), ("water", water), ("wind", wind), ("earth", earth), ("thunder", thunder)):
-    fn().save(os.path.join(OUT, name + "_ground.png"))
+    fn()
     slot(name, False).save(os.path.join(OUT, name + "_slot.png"))
     slot(name, True).save(os.path.join(OUT, name + "_leader.png"))
 print("ok")

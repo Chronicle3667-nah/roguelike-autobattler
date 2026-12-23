@@ -42,7 +42,7 @@ var _cap_badge := FieldCapBadge.new()
 ## Act battlefield (Chronicle 2026-12-23, trial): ground and slot tiles for
 ## the act's element (tools/make_fields.py). The ground covers the field,
 ## bench and leader spot.
-const GROUND_RECT := Rect2(-360, -330, 720, 760)
+const GROUND_RECT := Rect2(-900, -800, 1800, 1700)
 var ground_texture: Texture2D
 var slot_texture: Texture2D
 var leader_texture: Texture2D
@@ -361,7 +361,7 @@ func _draw() -> void:
 		var src := Rect2((drawn - GROUND_RECT.size) / 2.0 / scale, GROUND_RECT.size / scale)
 		draw_texture_rect_region(ground_texture, GROUND_RECT, src)
 	# The enemy half sits a little darker than yours.
-	draw_rect(Rect2(GROUND_RECT.position, Vector2(GROUND_RECT.size.x, -GROUND_RECT.position.y)), Color(0, 0, 0, 0.22))
+	draw_rect(Rect2(GROUND_RECT.position, Vector2(GROUND_RECT.size.x, -GROUND_RECT.position.y)), Color(0, 0, 0, 0.18))
 	draw_line(Vector2(field.position.x, 0), Vector2(field.end.x, 0), Color(1, 1, 1, 0.15), 2.0)
 	if not interactive:
 		return
@@ -424,7 +424,8 @@ func _draw_slot(center: Vector2, radius: float, color: Color) -> void:
 	var rect := Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0)
 	if slot_texture:
 		# Gold-rimmed tile for the leader spots; the row tint stays as a faint wash.
+		# Inset marks cut into the ground; the row colour stays as a faint wash.
 		draw_texture_rect(leader_texture if color.r > 0.95 and color.g > 0.8 else slot_texture, rect, false)
-		draw_rect(rect.grow(-4), Color(color, 0.12))
+		draw_rect(rect.grow(-4), Color(color, 0.08))
 		return
 	draw_rect(rect, color, false, 2.0)
