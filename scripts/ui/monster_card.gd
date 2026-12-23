@@ -51,7 +51,6 @@ func _ready() -> void:
 		_name_font.fixed_size = 0
 		_name_font.clear_cache()  # the copy carries glyphs cached at the fixed size
 	_traits_pill.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
-	NotePin.attach(self)
 	_stars_pill.add_theme_stylebox_override(&"panel", _pill_style())
 	_name_label.add_theme_font_override(&"font", _name_font)
 	_name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
