@@ -41,7 +41,17 @@ func _ready() -> void:
 	_text_size_option.item_selected.connect(func(index: int) -> void:
 		GameSettings.set_text_size(index)
 		_panel.offset_left = -_panel_width())
+	_add_cutscene_toggle()
 	_add_readability()
+
+
+func _add_cutscene_toggle() -> void:
+	var cutscenes := CheckBox.new()
+	cutscenes.text = "Ultimate cutscenes"
+	cutscenes.tooltip_text = "Skipped at 2× speed"
+	cutscenes.button_pressed = GameSettings.ultimate_cutscenes
+	cutscenes.toggled.connect(GameSettings.set_ultimate_cutscenes)
+	_speed_option.get_parent().add_child(cutscenes)
 
 
 ## GDD readability: "Show full text" in Gameplay, and an Icons tab with the

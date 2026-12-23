@@ -10,11 +10,15 @@ uniform float outline_texels = 1.0;
 uniform float glow_texels = 3.0;
 // Canvas units per texture pixel (1 for a Sprite2D, rect size / texture size in UI).
 uniform float vertex_per_texel = 1.0;
+// Off for animation strips: their frames have room for the glow already.
+uniform bool grow_quad = true;
 
 void vertex() {
-	vec2 grow = (UV * 2.0 - 1.0) * glow_texels;
-	VERTEX += grow * vertex_per_texel;
-	UV += grow * TEXTURE_PIXEL_SIZE;
+	if (grow_quad) {
+		vec2 grow = (UV * 2.0 - 1.0) * glow_texels;
+		VERTEX += grow * vertex_per_texel;
+		UV += grow * TEXTURE_PIXEL_SIZE;
+	}
 }
 
 bool inside(vec2 uv) {

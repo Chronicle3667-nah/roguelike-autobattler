@@ -10,6 +10,8 @@ var master_volume := 1.0
 var default_speed := 1.0
 ## GDD readability: "Show full text" brings back written stat names next to icons.
 var show_full_text := false
+## Pause the battle for the leader's ultimate cutscene (never at 2x speed).
+var ultimate_cutscenes := true
 ## Display › Text size: index into TextScale.STEPS. Default Large on
 ## touch screens (mobile), Normal on Windows.
 var text_size := -1
@@ -26,6 +28,7 @@ func _ready() -> void:
 		master_volume = config.get_value("audio", "master_volume", master_volume)
 		default_speed = config.get_value("gameplay", "default_speed", default_speed)
 		show_full_text = config.get_value("gameplay", "show_full_text", show_full_text)
+		ultimate_cutscenes = config.get_value("gameplay", "ultimate_cutscenes", ultimate_cutscenes)
 		seen_icons = config.get_value("gameplay", "seen_icons", seen_icons)
 		text_size = config.get_value("display", "text_size", text_size)
 	if text_size >= TextScale.STEPS.size():
@@ -61,6 +64,11 @@ func set_show_full_text(value: bool) -> void:
 	text_mode_changed.emit()
 
 
+func set_ultimate_cutscenes(value: bool) -> void:
+	ultimate_cutscenes = value
+	save()
+
+
 ## Marks an icon as seen; true the first time (its name should be shown).
 func mark_icon_seen(icon_name: String) -> bool:
 	if seen_icons.has(icon_name):
@@ -75,6 +83,7 @@ func save() -> void:
 	config.set_value("audio", "master_volume", master_volume)
 	config.set_value("gameplay", "default_speed", default_speed)
 	config.set_value("gameplay", "show_full_text", show_full_text)
+	config.set_value("gameplay", "ultimate_cutscenes", ultimate_cutscenes)
 	config.set_value("gameplay", "seen_icons", seen_icons)
 	config.set_value("display", "text_size", text_size)
 	config.save(PATH)

@@ -2,7 +2,9 @@ class_name MonsterVisual
 extends Node2D
 ## Draws a monster in the world: its sprite (animated when it has
 ## SpriteFrames), or a coloured placeholder shape whose size grows with the
-## evolution form. Sprites face right; flip_h faces left. `aura` adds the
+## evolution form. Monsters in the asset pack play its animation strips:
+## `loop` for idle and walking, `play_once` for attacks and skills.
+## Sprites face right; flip_h faces left. `aura` adds the
 ## purple mutation aura around a static sprite.
 
 enum Shape { CIRCLE, SQUARE, TRIANGLE, DIAMOND, HEXAGON }
@@ -20,14 +22,33 @@ var flip_h := false:
 			_sprite.scale.x = -1.0 if value else 1.0
 		if _animated:
 			_animated.flip_h = value
+		if _strip:
+			_strip.flip_h = value
+			_place_strip()
 
 var aura := false:
 	set(value):
 		aura = value
 		if _sprite:
 			_sprite.material = MutationMark.aura_material() if aura else null
+		if _strip:
+			_strip.material = MutationMark.strip_aura_material() if aura else null
+
+## Freezes the animation (stunned units).
+var hold := false
+
+## Slowest walk animation, frames per second.
+const MIN_MOVE_FPS := 6.0
 
 var _sprite: Sprite2D
+## Asset pack: the sprite showing the current strip, the strip's data and
+## name, its speed, and the seconds played.
+var _strip: Sprite2D
+var _anim: Dictionary = {}
+var _anim_key := ""
+var _anim_fps := 10.0
+var _anim_time := 0.0
+var _once := false
 
 ## Per texture: offset (in texture pixels) that moves the visible pixels'
 ## centre onto the canvas centre. Sprites are drawn small at the bottom of
@@ -44,7 +65,20 @@ func set_monster(monster: MonsterData) -> void:
 	if _animated:
 		_animated.queue_free()
 		_animated = null
-	if monster.sprite_frames:
+	if _strip:
+		_strip.queue_free()
+		_strip = null
+		_once = false
+	if not AssetPack.monster(monster.id).is_empty():
+		_strip = Sprite2D.new()
+		_strip.centered = false
+		_strip.flip_h = flip_h
+		_strip.material = MutationMark.strip_aura_material() if aura else null
+		add_child(_strip)
+		_place_strip()
+		_anim_key = ""
+		loop("idle")
+	elif monster.sprite_frames:
 		_animated = AnimatedSprite2D.new()
 		_animated.sprite_frames = monster.sprite_frames
 		_animated.flip_h = flip_h
@@ -62,6 +96,70 @@ func set_monster(monster: MonsterData) -> void:
 	queue_redraw()
 
 
+## True when the monster has asset pack animations.
+func has_strips() -> bool:
+	return _strip != null
+
+
+## Loops a strip (idle, move) unless a one-shot is still playing.
+func loop(key: String, fps := 0.0) -> void:
+	if _strip == null or _once:
+		return
+	if _anim_key != key:
+		_show_strip(key)
+	_anim_fps = fps if fps > 0.0 else float(_anim.fps)
+
+
+## Walk animation speed for a monster moving at `speed` world pixels per second.
+func walk(speed: float) -> void:
+	if _strip == null:
+		return
+	var anim := AssetPack.animation(data.id, "move")
+	loop("move", maxf(anim.fps * speed / (anim.move_speed * AssetPack.PIXEL_SCALE), MIN_MOVE_FPS))
+
+
+## Plays a strip once, then returns to idle.
+func play_once(key: String, speed := 1.0) -> void:
+	if _strip == null:
+		return
+	_show_strip(key)
+	_anim_fps = _anim.fps * speed
+	_once = true
+
+
+## Cuts a one-shot short (its hit has landed and the unit walks on).
+func stop_once() -> void:
+	if _once:
+		_once = false
+		loop("idle")
+
+
+func _show_strip(key: String) -> void:
+	_anim = AssetPack.animation(data.id, key)
+	_anim_key = key
+	_anim_time = 0.0
+	_strip.texture = AssetPack.texture(_anim.png)
+	_strip.hframes = int(_anim.frames)
+	_strip.frame = 0
+
+
+## The pack measures each monster's centre inside its frame.
+func _place_strip() -> void:
+	var center: Array = AssetPack.monster(data.id).center
+	_strip.offset = -Vector2(AssetPack.FRAME_SIZE - center[0] if flip_h else center[0], center[1])
+
+
+func _process(delta: float) -> void:
+	if _strip == null or hold:
+		return
+	_anim_time += delta
+	var frame := int(_anim_time * _anim_fps)
+	if _once and frame >= _strip.hframes:
+		stop_once()
+		return
+	_strip.frame = frame % _strip.hframes
+
+
 ## Plays an attack animation if this monster has one. Returns false when the
 ## caller should fall back to a tween.
 func play_animation(anim: StringName) -> bool:
@@ -77,7 +175,7 @@ func _on_animation_finished() -> void:
 
 
 func _draw() -> void:
-	if data == null or data.sprite or data.sprite_frames:
+	if data == null or data.sprite or data.sprite_frames or _strip:
 		return
 	draw_placeholder(self, data, Vector2.ZERO, 1.0)
 

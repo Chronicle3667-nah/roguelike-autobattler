@@ -11,6 +11,7 @@ const GATE_BAR_HEIGHT := 154.0
 const ENEMY_CAMERA := Vector2(0, -225)
 const PREP_ZOOM := 1.1
 ## Battle: both sides fit between the status pill and the Gate bar.
+const CUTSCENE_SCENE := preload("res://scenes/battle/ultimate_cutscene.tscn")
 const BATTLE_CAMERA := Vector2(0, 55)
 const BATTLE_ZOOM := 1.0
 const REWARD_CHOICES := 3
@@ -79,6 +80,8 @@ func _ready() -> void:
 	hud.gate_bar.offer_unhovered.connect(_on_offer_unhovered)
 	hud.gate_bar.leader_hovered.connect(_on_leader_hovered)
 	hud.gate_bar.ultimate_pressed.connect(_try_ultimate)
+	arena.cutscene = CUTSCENE_SCENE.instantiate()
+	add_child(arena.cutscene)
 	hud.gear_panel.gear_drag_started.connect(func(piece: GearData, index: int) -> void:
 		_drag_index = index
 		board.begin_gear_drag(piece))
@@ -108,7 +111,7 @@ func _process(delta: float) -> void:
 	if phase != Phase.BATTLE:
 		return
 	_update_ultimate_bar()
-	if time_left < 0.0:
+	if time_left < 0.0 or arena.is_frozen():
 		return
 	time_left -= delta
 	hud.set_timer(maxf(time_left, 0.0))

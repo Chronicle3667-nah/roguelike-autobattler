@@ -8,10 +8,18 @@ signal finished(player_won: bool)
 signal enemy_defeated(spawn: WaveData.EnemySpawn)
 
 const PROJECTILE_SPEED := 420.0
+## Shots drawn as beams or falling drops hit after this long instead of flying.
+const BEAM_SECONDS := 0.05
+const DROP_SECONDS := 0.3
+const EXTRA_SHOT_SCALE := 1.3
 
 var running := false
 var units: Array[BattleUnit] = []
 var leader_unit: BattleUnit
+## Asset pack effects, drawn below the monsters.
+var effects: EffectLayer
+## Shows the leader's ultimate; set by the battle screen (null = no cutscenes).
+var cutscene: UltimateCutscene
 ## Run progress counters gathered for the player team this battle.
 var stats := {
 	LeaderData.Condition.DEFEAT_ENEMIES: 0,
@@ -44,8 +52,14 @@ var leader_report := {}
 var _team_revive: Dictionary = {}
 var _pulses: Array[Dictionary] = []  # {caster, skill, left, time}
 var _spawn_of: Dictionary = {}  # BattleUnit -> WaveData.EnemySpawn
+var _later: Array[Dictionary] = []  # {time, call}
 var _projectiles: Array[Dictionary] = []
 var _effects: Array[Dictionary] = []  # short-lived lines / bursts to draw
+
+
+func _ready() -> void:
+	effects = EffectLayer.new()
+	add_child(effects)
 
 
 ## `player` are fielded MonsterInstances; `leader` the leader instance when it
@@ -142,6 +156,8 @@ func clear() -> void:
 	leader_unit = null
 	_spawn_of.clear()
 	_projectiles.clear()
+	_later.clear()
+	effects.clear()
 	_effects.clear()
 	_pulses.clear()
 	_team_revive.clear()
@@ -158,17 +174,34 @@ func ultimate_enabled() -> bool:
 	return _ultimate_enabled
 
 
-## Player clicked the leader: cast its ultimate if the bar is full.
+## Player clicked the leader: cast its ultimate if the bar is full. The leader
+## powers up first; the ultimate lands on that animation's trigger frame.
 func try_cast_ultimate(skill: SkillData) -> bool:
-	if not running or leader_unit == null or not leader_unit.alive or leader_unit.ultimate_progress < 1.0:
+	if not running or leader_unit == null or not leader_unit.alive or leader_unit.ultimate_progress < 1.0 or leader_unit.is_powering_up() or is_frozen():
 		return false
+	leader_unit.power_up(_release_ultimate.bind(skill))
+	return true
+
+
+func _release_ultimate(skill: SkillData) -> void:
+	if cutscene and cutscene.is_wanted():
+		# Freezes the battle (units, shots, effects, wave timer) meanwhile.
+		process_mode = Node.PROCESS_MODE_DISABLED
+		await cutscene.play(leader_unit.data, skill)
+		process_mode = Node.PROCESS_MODE_INHERIT
+		if not running:
+			return
 	leader_unit.ultimate_progress = 0.0
 	# Damage numbers of the ultimate are gold (GDD readability).
 	leader_unit.casting_ultimate = true
 	SkillCaster.cast(leader_unit, skill)
 	leader_unit.casting_ultimate = false
 	_add_leader_report("ultimates", 1)
-	return true
+
+
+## True while an ultimate cutscene holds the battle.
+func is_frozen() -> bool:
+	return process_mode == Node.PROCESS_MODE_DISABLED
 
 
 ## Sum of the unlocked leader team passive values of `effect` for `team`.
@@ -228,12 +261,14 @@ func _physics_process(delta: float) -> void:
 		battle_unit.tick(delta)
 	battle_time += delta
 	if leader_unit:
+		leader_unit.tick_power_up(delta)
 		_add_leader_report("bench_time" if leader_unit.has_meta(&"benched") else "field_time", delta)
 	# A benched support leader only charges its ultimate.
 	if leader_unit and leader_unit.has_meta(&"benched") and _ultimate_enabled:
 		leader_unit.ultimate_progress = minf(leader_unit.ultimate_progress + delta / GameData.balance.ultimate_fill_seconds, 1.0)
 	_update_auras()
 	_tick_pulses(delta)
+	_tick_later(delta)
 	_tick_projectiles(delta)
 	_tick_effects(delta)
 	queue_redraw()
@@ -536,9 +571,38 @@ func report_death(victim: BattleUnit, _killer: BattleUnit) -> void:
 
 # --- Effects ---
 
+## Calls `call` after `seconds` of battle time.
+func later(seconds: float, call: Callable) -> void:
+	_later.append({"time": seconds, "call": call})
+
+
+## Flies a skill's strip to `target` (or to where it fell), then calls `on_landed`.
+func fly(strip: String, from: Vector2, target: BattleUnit, on_landed: Callable, strip_scale := AssetPack.PIXEL_SCALE) -> void:
+	var node := effects.play_aimed(strip, from, target.position - from, strip_scale)
+	node.seconds = INF
+	_projectiles.append({"target": target, "pos": from, "on_landed": on_landed, "strip": strip, "node": node})
+
+
+## A basic attack's shot, drawn with the shooter's own strip.
 ## `extra` marks special projectiles (see BattleUnit.projectile_hit).
 func spawn_projectile(from: BattleUnit, target: BattleUnit, color: Color, damage: float, extra := {}) -> void:
-	_projectiles.append({"from": from, "target": target, "pos": from.position, "color": color, "damage": damage, "extra": extra})
+	var shot := {"from": from, "target": target, "pos": from.position, "color": color, "damage": damage, "extra": extra}
+	var strip := from.shot_strip(true)
+	if strip != "":
+		shot.strip = strip
+		var strip_scale := AssetPack.PIXEL_SCALE if extra.is_empty() else EXTRA_SHOT_SCALE
+		match from.shot_kind():
+			"beam":
+				if extra.is_empty():
+					effects.play_line(strip, from.position, target.position)
+				shot.delay = BEAM_SECONDS
+			"drop":
+				effects.play(strip, target.position, strip_scale)
+				shot.delay = DROP_SECONDS
+			_:
+				shot.node = effects.play_aimed(strip, from.position, target.position - from.position, strip_scale)
+				shot.node.seconds = INF
+	_projectiles.append(shot)
 
 
 func spawn_chain(from: Vector2, to: Vector2, color := Color(0.7, 0.8, 1.0)) -> void:
@@ -577,17 +641,52 @@ func _tick_projectiles(delta: float) -> void:
 	for i in range(_projectiles.size() - 1, -1, -1):
 		var p: Dictionary = _projectiles[i]
 		var target: BattleUnit = p.target
-		if not is_instance_valid(target) or not target.alive:
-			_projectiles.remove_at(i)
+		# Basic shots fizzle when the target dies; skill shots fly on to where it fell.
+		if not is_instance_valid(target) or (not target.alive and not p.has("on_landed")):
+			_remove_projectile(i)
 			continue
 		var to_target: Vector2 = target.position - p.pos
 		var step := PROJECTILE_SPEED * delta
-		if to_target.length() <= step:
-			var from: BattleUnit = p.from
-			from.projectile_hit(target, p.damage, p.extra)
-			_projectiles.remove_at(i)
-		else:
+		var has_landed := to_target.length() <= step
+		if p.has("delay"):
+			p.delay -= delta
+			has_landed = p.delay <= 0.0
+		if has_landed:
+			_remove_projectile(i)
+			_show_impact(p, target.position)
+			if p.has("on_landed"):
+				(p.on_landed as Callable).call()
+			else:
+				(p.from as BattleUnit).projectile_hit(target, p.damage, p.extra)
+		elif not p.has("delay"):
 			p.pos += to_target.normalized() * step
+			if p.has("node"):
+				p.node.position = p.pos
+				p.node.rotation = to_target.angle() + PI / 2.0
+
+
+func _remove_projectile(index: int) -> void:
+	var p: Dictionary = _projectiles[index]
+	if p.has("node") and is_instance_valid(p.node):
+		p.node.queue_free()
+	_projectiles.remove_at(index)
+
+
+func _show_impact(p: Dictionary, at: Vector2) -> void:
+	var impact: String = AssetPack.effect(p.get("strip", "")).get("impact", "")
+	if impact != "":
+		effects.play(impact, at)
+
+
+func _tick_later(delta: float) -> void:
+	var due: Array[Dictionary] = []
+	for i in range(_later.size() - 1, -1, -1):
+		_later[i].time -= delta
+		if _later[i].time <= 0.0:
+			due.push_front(_later[i])
+			_later.remove_at(i)
+	for entry in due:
+		(entry.call as Callable).call()
 
 
 func _tick_effects(delta: float) -> void:
@@ -599,7 +698,8 @@ func _tick_effects(delta: float) -> void:
 
 func _draw() -> void:
 	for p in _projectiles:
-		draw_circle(p.pos, 3.0, p.color)
+		if not p.has("strip"):
+			draw_circle(p.pos, 3.0, p.color)
 	for e in _effects:
 		if e.type == "line":
 			draw_line(e.a, e.b, e.color, 2.0)

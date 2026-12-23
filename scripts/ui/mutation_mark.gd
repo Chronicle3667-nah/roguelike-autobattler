@@ -20,5 +20,12 @@ static func aura_material(vertex_per_texel := 1.0) -> ShaderMaterial:
 	return material
 
 
+## The same aura for one frame of an animation strip.
+static func strip_aura_material() -> ShaderMaterial:
+	var material := aura_material()
+	material.set_shader_parameter(&"grow_quad", false)
+	return material
+
+
 static func draw_icon(canvas: CanvasItem, at: Vector2, icon_size := 12) -> void:
 	canvas.draw_string(ThemeDB.fallback_font, at, ICON, HORIZONTAL_ALIGNMENT_LEFT, -1, icon_size)
