@@ -68,6 +68,19 @@ def rune_circle(px, cx, cy, r):
         px[cx + dx, cy + dy] = RUNE
 
 
+def ring_centered(px, W, H, r, color, dotted=True):
+    """A ring centred on the image's true middle ((W-1)/2, (H-1)/2), built
+    mirror-symmetric so it can't lean to one side."""
+    import math
+    cx, cy = (W - 1) / 2.0, (H - 1) / 2.0
+    for y in range(H):
+        for x in range(W):
+            if abs(math.hypot(x - cx, y - cy) - r) < 0.55:
+                qx, qy = min(x, W - 1 - x), min(y, H - 1 - y)
+                if not dotted or (qx + qy) % 2 == 0:
+                    px[x, y] = color
+
+
 def panel():
     W, H = 48, 48
     im, px = base(W, H, 2)
@@ -313,7 +326,7 @@ def bench_slot(gold):
                 px[x, y] = INSET
     for x in range(2, W - 2):
         px[x, 2] = INK
-    rune_circle(px, 12, 12, 8)
+    ring_centered(px, W, H, 7.5, RUNE)
     for x, y in ((3, 3), (W - 4, 3), (3, H - 4), (W - 4, H - 4)):
         px[x, y] = rim
     return im
@@ -350,11 +363,9 @@ def leader_socket(name):
                 px[x, y] = lo
             else:
                 px[x, y] = inner
-    import math
-    for a in range(0, 360, 10):
-        px[round(12 + 7 * math.cos(math.radians(a))), round(12 + 7 * math.sin(math.radians(a)))] = ring
-    for dx, dy in ((0, -7), (7, 0), (0, 7), (-7, 0)):
-        px[12 + dx, 12 + dy] = hi
+    ring_centered(px, W, H, 6.5, ring, dotted=False)
+    for x, y in ((11, 4), (12, 4), (11, 19), (12, 19), (4, 11), (4, 12), (19, 11), (19, 12)):
+        px[x, y] = hi
     for x, y in ((3, 3), (W - 4, 3), (3, H - 4), (W - 4, H - 4)):
         px[x, y] = hi
         px[x + (1 if x < 12 else -1), y] = ring
