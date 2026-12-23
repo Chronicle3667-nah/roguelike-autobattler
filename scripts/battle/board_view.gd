@@ -79,7 +79,12 @@ var _full_tip_time := 0.0
 const FULL_TIP_SECONDS := 1.4
 
 
+## Animated effects and props over the ground (field_fx.gd).
+var field_fx := FieldFx.new()
+
+
 func _ready() -> void:
+	add_child(field_fx)
 	set_field_element(RunState.act_map.theme if RunState.act_map else GameEnums.Element.FIRE)
 	_cap_badge.position = Vector2(_badge_x(), (BoardLayout.FRONT_Y + BoardLayout.BACK_Y) / 2.0)
 	add_child(_cap_badge)
@@ -387,12 +392,13 @@ func set_field_element(element: GameEnums.Element, ground_override: Texture2D = 
 	ground_texture = ground_override if ground_override else load("res://Sprites/UI/fields/%s_ground.png" % name)
 	slot_texture = load("res://Sprites/UI/fields/%s_slot.png" % name)
 	leader_texture = load("res://Sprites/UI/fields/%s_leader.png" % name)
+	if field_fx.is_inside_tree():
+		field_fx.setup(element)
 	queue_redraw()
 
 
 func _draw() -> void:
 	var radius := BoardLayout.SLOT_RADIUS
-	var field := BoardLayout.FIELD_RECT
 	# Ground, kept to its aspect and cropped to cover the area.
 	if ground_texture:
 		var tex_size := ground_texture.get_size()
@@ -400,9 +406,6 @@ func _draw() -> void:
 		var drawn := tex_size * scale
 		var src := Rect2((drawn - GROUND_RECT.size) / 2.0 / scale, GROUND_RECT.size / scale)
 		draw_texture_rect_region(ground_texture, GROUND_RECT, src)
-	# The enemy half sits a little darker than yours.
-	draw_rect(Rect2(GROUND_RECT.position, Vector2(GROUND_RECT.size.x, -GROUND_RECT.position.y)), Color(0, 0, 0, 0.18))
-	draw_line(Vector2(field.position.x, 0), Vector2(field.end.x, 0), Color(1, 1, 1, 0.15), 2.0)
 	if not interactive:
 		return
 	var font := ThemeDB.fallback_font
@@ -422,7 +425,6 @@ func _draw() -> void:
 	var label_dy := -radius - 6
 	draw_string(font, Vector2(label_x, BoardLayout.FRONT_Y + label_dy), "FRONTLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.9, 0.6, 0.4))
 	draw_string(font, Vector2(label_x, BoardLayout.BACK_Y + label_dy), "BACKLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.5, 0.75, 1.0))
-	draw_string(font, Vector2(field.position.x, 12), "Enemy side above", HORIZONTAL_ALIGNMENT_CENTER, field.size.x, 10, Color(1, 1, 1, 0.35))
 
 
 ## GDD readability: while a monster is dragged, the row its passive wants

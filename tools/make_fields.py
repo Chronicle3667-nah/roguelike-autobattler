@@ -9,7 +9,7 @@ in the ground (translucent), so the grid meshes with the field.
   earth    crystal cave: dark rock, glowing crystal clusters
   thunder  storm rock (placeholder until Chronicle picks a new idea)
 python tools/make_fields.py -> Sprites/UI/fields/"""
-import os, math
+import os, math, json
 import numpy as np
 from PIL import Image
 
@@ -77,6 +77,13 @@ def speckle(img, seed, count, color):
     img[ys, xs] = color
 
 
+FX = {}  # per element: feature points for scripts/battle/field_fx.gd (board units)
+
+
+def bxy(px, py):
+    return [round(float(px) * 2 + X0, 1), round(float(py) * 2 + Y0, 1)]
+
+
 def save(name, img):
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB").save(os.path.join(OUT, name + "_ground.png"))
 
@@ -119,6 +126,7 @@ def fire():
     plateau = img * 0.62
     img[top] = plateau[top]
     # magma oozing down the faces: streams from the lip to the foot, then a pool
+    FX["fire"] = {"streams": []}
     for _ in range(26):
         side = rng.choice([-1, 1])
         by = rng.uniform(-700, 880)
@@ -139,6 +147,7 @@ def fire():
                 img[int(y), xs:xe] = rgb("#ffb050")
         # pool at the foot
         pr = rng.uniform(5, 11)
+        FX["fire"]["streams"].append({"lip": bxy(cx_lip, cy), "foot": bxy(cx_foot, cy + 6), "pool": bxy(cx_foot - side * pr * 0.6, cy + 6), "r": round(float(pr) * 2, 1), "w": round(float(wid) * 2, 1)})
         pool = ((xx - cx_foot + side * pr * 0.6) ** 2 / pr ** 2 + (yy - cy - 6) ** 2 / (pr * 0.6) ** 2) < 1
         img[pool] = rgb("#c8401c")
         core = ((xx - cx_foot + side * pr * 0.6) ** 2 / (pr * 0.6) ** 2 + (yy - cy - 6) ** 2 / (pr * 0.32) ** 2) < 1
@@ -169,9 +178,8 @@ def water():
         side = rng.choice([-1, 1])
         cx = (side * rng.uniform(320, 520) - X0) / 2
         top, bot = rng.uniform(0, H - 200), rng.uniform(120, 260)
-        for y in range(int(top), int(min(H, top + bot))):
-            x = int(cx + math.sin(y / 9.0 + cx) * 4)
-            img[y, x:x + 3] = rgb("#2f7a4a") if y % 6 else rgb("#4ea062")
+        # Kelp sways in game (field_fx.gd): only its root is drawn here.
+        FX.setdefault("water", {"kelp": []})["kelp"].append({"root": bxy(cx, min(H - 1, top + bot)), "len": round(float(min(bot, H - top)) * 2, 1)})
     # coral clusters near the sides
     for _ in range(40):
         side = rng.choice([-1, 1])
@@ -264,6 +272,7 @@ def earth():
         bx = side * rng.uniform(300, 600) if side else rng.uniform(-260, 260)
         by = rng.uniform(-780, 880) if side else rng.choice([rng.uniform(-780, -300), rng.uniform(400, 880)])
         crystals.append(((bx - X0) / 2, (by - Y0) / 2, rng.uniform(10, 26), rng.integers(2)))
+    FX["earth"] = {"crystals": [{"at": bxy(cx, cy), "size": round(float(s) * 2, 1), "kind": int(k)} for cx, cy, s, k in crystals]}
     for cx, cy, size, kind in crystals:
         glow_map += np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / (size * 3.2) ** 2))
     glow = np.clip(glow_map, 0, 1)
@@ -401,4 +410,6 @@ for name, fn in (("fire", fire), ("water", water), ("wind", wind), ("earth", ear
     fn()
     slot(name, False).save(os.path.join(OUT, name + "_slot.png"))
     slot(name, True).save(os.path.join(OUT, name + "_leader.png"))
+with open(os.path.join(OUT, "field_fx.json"), "w") as f:
+    json.dump(FX, f)
 print("ok")
