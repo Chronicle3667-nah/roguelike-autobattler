@@ -53,6 +53,7 @@ func _ready() -> void:
 		value.text = row[1]
 		_stats.add_child(name_label)
 		_stats.add_child(value)
+	_box_sides()
 	# The final team in the live showcase box, like Team & backpack.
 	var showcase := TeamShowcase.new()
 	# No act ground in the box on the result page (Chronicle 2026-12-23).
@@ -107,6 +108,36 @@ func _style_page(won: bool) -> void:
 	_essence.add_sibling(essence_row)
 	essence_row.add_child(icon)
 	_essence.reparent(essence_row, false)
+
+
+## The stats side and the final team side each in a paper box; a big
+## leader (its current, evolved form) heads the stats (Chronicle 2026-12-23).
+func _box_sides() -> void:
+	var row: HBoxContainer = $Center/Panel/VBox/Row
+	var team_column: VBoxContainer = $Center/Panel/VBox/Row/TeamColumn
+	var left := PanelContainer.new()
+	left.theme_type_variation = &"CardPanel"
+	row.add_child(left)
+	row.move_child(left, 0)
+	var left_box := VBoxContainer.new()
+	left_box.add_theme_constant_override(&"separation", 10)
+	left.add_child(left_box)
+	var leader := RunState.leader
+	if leader:
+		var form := leader.current_form().monster
+		var big := MonsterIcon.big(form, 4)
+		left_box.add_child(big)
+		var name := Label.new()
+		name.text = "%s · Lv %d" % [form.display_name, leader.level]
+		name.theme_type_variation = &"HeaderLabel"
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		left_box.add_child(name)
+	_stats.reparent(left_box, false)
+	var right := PanelContainer.new()
+	right.theme_type_variation = &"CardPanel"
+	row.add_child(right)
+	team_column.reparent(right, false)
+	team_column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
 func _save_log() -> void:

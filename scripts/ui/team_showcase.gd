@@ -83,6 +83,9 @@ func show_roster(roster: Roster) -> void:
 		token.queue_free()
 	_tokens.clear()
 	for unit in roster.units:
+		# The result page shows the benched leader big on its own.
+		if plain and unit.zone == GameEnums.Zone.LEADER_BENCH:
+			continue
 		var token := MonsterToken.new()
 		_world.add_child(token)
 		token.setup(unit)
@@ -151,7 +154,6 @@ func _draw_world() -> void:
 		# no tray (Chronicle 2026-12-23).
 		for i in _roster.bench_size:
 			_world.draw_texture_rect(_slot_tex, Rect2(Vector2(_bench_x(i) - half, BENCH_Y - half), Vector2(SOCKET, SOCKET)), false)
-		_world.draw_texture_rect(_leader_slot_tex, Rect2(Vector2(LEADER_X - half, BENCH_Y - half), Vector2(SOCKET, SOCKET)), false)
 		return
 	# Bench row in the arcane tray, with the leader's element socket.
 	var left := _bench_x(0) - half - 14.0
