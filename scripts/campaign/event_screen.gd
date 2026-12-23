@@ -51,6 +51,14 @@ func _ready() -> void:
 	RunLog.add("Event: %s" % EventType.keys()[_event].capitalize())
 	# Placeholder art: the map icon of the node type.
 	_art.setup(node_type if node_type == MapNode.Type.TREASURE or node_type == MapNode.Type.MYTHIC_TRIAL else MapNode.Type.EVENT, MapNodeView.State.LEGEND, "")
+	# The event's own picture (Chronicle 2026-12-23, tools/make_events.py).
+	var picture := TextureRect.new()
+	picture.texture = load("res://Sprites/UI/map/events/%s.png" % EventType.keys()[_event].to_lower())
+	picture.custom_minimum_size = Vector2(256, 256)
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_art.add_sibling(picture)
+	_art.hide()
 	match _event:
 		EventType.TREASURE:
 			_treasure()
