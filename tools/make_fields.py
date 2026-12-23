@@ -249,20 +249,83 @@ def earth():
     save("earth", img)
 
 
-# ---------------------------------------------------------------- thunder (placeholder)
+# ---------------------------------------------------------------- thunder
 def thunder():
-    edge, idx = voronoi(41, 200)
+    """Floating storm ruins (Chronicle pick 1): a broken temple floor drifting
+    in storm clouds, rune circles cut in the stone, lightning below."""
+    n = value_noise(41, 34, 3)
+    img = bands(n, [rgb("#1a1a30"), rgb("#22223c"), rgb("#2c2a4a"), rgb("#363258")], [0.4, 0.52, 0.64])
+    rim = (n > 0.64) & (np.roll(n, 2, axis=0) <= 0.64)
+    img[rim] = rgb("#4a4672")
     rng = np.random.default_rng(42)
-    tone = rng.choice([0, 1, 2], 200)
-    img = np.zeros((H, W, 3), np.float32)
-    base = [rgb("#2c2c3a"), rgb("#34344a"), rgb("#3c3c52")]
-    for t in range(3):
-        img[tone[idx] == t] = base[t]
-    img[edge < 1.2] = rgb("#1a1a24")
-    img[(edge >= 1.2) & (edge < 2.2)] = rgb("#48485e")
-    puddle = value_noise(43, 30, 2) > 0.7
-    img[puddle] = rgb("#262a46")
-    speckle(img, 44, 800, rgb("#9aa0c8"))
+    # lightning in the clouds below
+    for _ in range(26):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        for step in range(rng.integers(8, 18)):
+            nx, ny = x + rng.uniform(-6, 6), y + rng.uniform(3, 8)
+            for t in np.linspace(0, 1, 10):
+                px, py = int(x + (nx - x) * t), int(y + (ny - y) * t)
+                if 0 <= px < W - 1 and 0 <= py < H:
+                    img[py, px] = rgb("#fff4b0")
+                    img[py, px + 1] = rgb("#c8b44a")
+            x, y = nx, ny
+    # the temple floor: field plus bench, with a ragged broken edge
+    edge_noise = value_noise(43, 7, 3) * 60
+    fx = np.abs(BX) - (290 + edge_noise * 0.6)
+    fy = np.maximum(BY - (400 + edge_noise * 2), -(BY + 330 + edge_noise * 2))
+    floor = (fx < 0) & (fy < 0)
+    underside = ~floor & (np.roll(floor, 7, axis=0)) & (fx < 0)
+    img[underside] = rgb("#14121e")
+    img[underside & (np.roll(floor, 2, axis=0))] = rgb("#3a3648")
+    tiles = ((xx.astype(int) // 16 + yy.astype(int) // 16) % 2)
+    stone = np.where(tiles[..., None] == 0, rgb("#6a6678"), rgb("#646072"))
+    wear = value_noise(44, 20, 2)
+    stone = np.where((wear > 0.6)[..., None], stone * 0.9, stone)
+    img[floor] = stone[floor]
+    joint = floor & ((xx.astype(int) % 16 == 0) | (yy.astype(int) % 16 == 0))
+    img[joint] = rgb("#4a4658")
+    lit = floor & ((xx.astype(int) % 16 == 1) | (yy.astype(int) % 16 == 1))
+    img[lit] = rgb("#7a7688")
+    # missing tiles near the broken edge show the storm through
+    hole_cells = rng.random((H // 16 + 1, W // 16 + 1)) < 0.10
+    near_edge = (fx > -24) | (fy > -40)
+    holes = floor & hole_cells[yy.astype(int) // 16, xx.astype(int) // 16] & near_edge
+    img[holes] = rgb("#14121e")
+    # cracks
+    for _ in range(40):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        for step in range(rng.integers(10, 30)):
+            ix, iy = int(x), int(y)
+            if 0 <= ix < W and 0 <= iy < H and floor[iy, ix]:
+                img[iy, ix] = rgb("#2e2c3c")
+            x += rng.choice((-1, 0, 1)); y += rng.choice((-1, 0, 1, 1))
+    # rune circles cut in the stone, glowing gold runes: one at the centre
+    # line, one in each half between the rows
+    for bx, by, r in ((0, 0, 20), (-150, 0, 14), (150, 0, 14)):
+        cx, cy = (bx - X0) / 2, (by - Y0) / 2
+        d = np.hypot(xx - cx, yy - cy)
+        ring = floor & ((np.abs(d - r) < 1.0) | (np.abs(d - (r - 5)) < 0.7))
+        img[ring] = rgb("#8a86a8")
+        ang = np.arctan2(yy - cy, xx - cx)
+        runes = floor & (np.abs(d - (r - 2.5)) < 1.3) & (np.sin(ang * 10) > 0.6)
+        img[floor & (d < 3)] = rgb("#ffe060")
+        img[runes] = rgb("#ffe060")
+    # broken pillar stumps at the corners of the floor
+    for bx, by in ((-262, -290), (262, -290), (-262, 380), (262, 380)):
+        cx, cy = (bx - X0) / 2, (by - Y0) / 2
+        img[(np.abs(xx - cx) < 9) & (np.abs(yy - cy) < 9)] = rgb("#2a2838")
+        img[(np.abs(xx - cx) < 7) & (np.abs(yy - cy) < 7)] = rgb("#7a7890")
+        img[(np.abs(xx - cx) < 7) & (np.abs(yy - cy - 3) < 3)] = rgb("#5a586e")
+    # floating debris in the storm
+    for _ in range(30):
+        cx, cy = rng.uniform(0, W), rng.uniform(0, H)
+        if floor[int(cy), int(cx)]:
+            continue
+        s = rng.uniform(3, 8)
+        blk = (np.abs(xx - cx) < s) & (np.abs(yy - cy) < s * 0.7)
+        img[blk] = rgb("#56546a")
+        img[blk & (yy > cy + s * 0.3)] = rgb("#2e2c3c")
+    speckle(img, 45, 400, rgb("#9aa0d8"))
     save("thunder", img)
 
 
