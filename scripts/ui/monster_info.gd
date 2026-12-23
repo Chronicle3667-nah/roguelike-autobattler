@@ -391,7 +391,7 @@ static func compare_bbcode(before: MonsterData, after: MonsterData, after_bonus_
 	return PackedStringArray([now_text, after_text])
 
 
-## Six stat lines, two per line: `new`'s values, with change arrows against `old`.
+## Six stats in a three-column table: `new`'s values, with change arrows against `old`.
 static func _stat_lines(old: MonsterData, new: MonsterData) -> String:
 	var S := GameEnums.Stat
 	var cells := [
@@ -401,7 +401,12 @@ static func _stat_lines(old: MonsterData, new: MonsterData) -> String:
 		Readable.change_bb(S.ATTACK_SPEED, old.attack_speed, new.attack_speed, "\u2060/\u2060s", 2, true),
 		Readable.change_bb(S.RANGE, old.attack_range, new.attack_range, "", 0, true),
 		Readable.change_bb(S.SPEED, old.speed, new.speed, "", 0, true)]
-	return "%s    %s\n%s    %s\n%s    %s" % cells
+	# Three columns, two stats in each (Chronicle 2026-12-23).
+	var order := [0, 1, 2, 3, 4, 5]
+	var table := "[table=3]"
+	for i in order:
+		table += "[cell padding=0,0,12,2]%s[/cell]" % cells[i]
+	return table + "[/table]"
 
 
 ## Skill and passive bbcode. With `before`, abilities that differ from it get
