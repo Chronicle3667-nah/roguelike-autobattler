@@ -13,7 +13,6 @@ static var viewed_form: LeaderFormData
 ## Leader rail scroll, kept across refreshes.
 static var rail_scroll := 0
 
-const INFO_WIDTH := 400.0
 ## Portraits shown at once on the rail, and the width of one.
 const RAIL_SLOTS := 5
 const RAIL_STEP := 122.0
@@ -32,15 +31,20 @@ static func build(panel: AreaPanel) -> void:
 	panel.set_corner_text("✦ Summoner Essence: %d" % MetaProgress.essence)
 	# Tree on the left, the selected form's info to its right (UIDraft layout).
 	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override(&"separation", 16)
-	panel.add_control(row)
+	# Keep the boxes clear of the window's scroll bar.
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override(&"margin_right", 14)
+	margin.add_theme_constant_override(&"margin_left", 4)
+	margin.add_child(row)
+	panel.add_control(margin)
 	# The evolution tree sits in its own arcane box (Chronicle 2026-12-23).
 	var tree_box := PanelContainer.new()
 	tree_box.theme_type_variation = &"ArcaneTreeBox"
-	tree_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(tree_box)
 	var tree := LeaderTree.new()
+	tree.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	tree.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tree_box.add_child(tree)
 	tree.build(viewed, viewed_form)
 	tree.form_selected.connect(func(form: LeaderFormData) -> void:
@@ -49,8 +53,8 @@ static func build(panel: AreaPanel) -> void:
 	var info_panel := PanelContainer.new()
 	info_panel.theme_type_variation = &"ArcaneBox"
 	# A narrower box, sized to its text, with the info centered.
-	info_panel.custom_minimum_size.x = INFO_WIDTH
-	info_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	# The info box takes the rest of the row and the tree's height.
+	info_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(info_panel)
 	var info_box := VBoxContainer.new()
 	info_box.add_theme_constant_override(&"separation", 8)
@@ -64,6 +68,10 @@ static func build(panel: AreaPanel) -> void:
 	info.text = "[center]%s[/center]" % _form_text(viewed, shown_form)
 	info_box.add_child(MonsterIcon.big(shown_form.monster, 3))
 	info_box.add_child(info)
+	# Back and Select sit at the bottom of the box.
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	info_box.add_child(spacer)
 	_actions(panel, info_box, first)
 
 

@@ -6,7 +6,8 @@ extends Control
 
 signal form_selected(form: LeaderFormData)
 
-const COLUMN_X: Array[float] = [0.1, 0.48, 0.86]
+## Room kept between a form name and the box edge.
+const EDGE_GAP := 8.0
 const NODE_SIZE := 52.0
 ## Wide enough that form names stay on one line and clear the node below.
 const LABEL_WIDTH := 136.0
@@ -18,7 +19,11 @@ var _links: Array[Vector2i] = []
 func build(leader: LeaderData, selected: LeaderFormData) -> void:
 	for child in get_children():
 		child.queue_free()
-	custom_minimum_size = Vector2(450, 360)
+	custom_minimum_size = Vector2(470, 364)
+	# Outer columns sit so their names clear the box edge.
+	var left_x := LABEL_WIDTH / 2.0 + EDGE_GAP
+	var right_x := custom_minimum_size.x - LABEL_WIDTH / 2.0 - EDGE_GAP
+	var column_x: Array[float] = [left_x, (left_x + right_x) / 2.0, right_x]
 	# Column, vertical slot (0..1) and parent index of each form.
 	var forms := [leader.base_form, leader.melee_form, leader.ranged_form,
 		leader.melee_fighter_form, leader.melee_support_form, leader.ranged_fighter_form, leader.ranged_support_form]
@@ -27,7 +32,7 @@ func build(leader: LeaderData, selected: LeaderFormData) -> void:
 	_links.clear()
 	for i in forms.size():
 		var form: LeaderFormData = forms[i]
-		var center := Vector2(COLUMN_X[layout[i][0]] * custom_minimum_size.x, 10.0 + NODE_SIZE / 2.0 + layout[i][1] * (custom_minimum_size.y - NODE_SIZE - 50.0))
+		var center := Vector2(column_x[layout[i][0]], 10.0 + NODE_SIZE / 2.0 + layout[i][1] * (custom_minimum_size.y - NODE_SIZE - 50.0))
 		_centers.append(center)
 		if layout[i][2] >= 0:
 			_links.append(Vector2i(layout[i][2], i))
