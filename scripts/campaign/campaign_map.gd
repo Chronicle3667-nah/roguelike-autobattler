@@ -26,6 +26,8 @@ const PANEL_WIDTH := 300.0
 const SLIDE_SECONDS := 0.2
 
 var _selected: MapNode
+## Labels added to the top bar in code (Threat), coloured for the banner.
+var _extra_labels: Array[Label] = []
 var _panel_tween: Tween
 
 @onready var _background: ColorRect = %Background
@@ -57,6 +59,7 @@ func _ready() -> void:
 	_leader_label.text = "%s · Lv %d" % [RunState.leader.current_form().monster.display_name, RunState.leader.level]
 	_show_threat()
 	_show_trial()
+	_style_top_bar(map.theme)
 	_canvas.build(map)
 	_build_legend()
 	_canvas.node_selected.connect(_open_node_panel)
@@ -71,6 +74,45 @@ func _ready() -> void:
 	_scroll.scroll_vertical = int(_canvas.current_row_y() - _scroll.size.y * 0.6)
 
 
+## The top bar as the act's banner (like the battle bar), with Team &
+## backpack and Pause on the arcane kit beside it (Chronicle 2026-12-23).
+func _style_top_bar(element: GameEnums.Element) -> void:
+	_background.color = Color("#1d1510")
+	var bar: PanelContainer = $TopBar
+	var banner := ActBanner.new()
+	bar.add_child(banner)
+	bar.move_child(banner, 0)
+	banner.setup(bar, _act_label, element)
+	for label in [_lives_label, _leader_label] + _extra_labels:
+		label.add_theme_color_override(&"font_color", ActBanner.TEXT[element])
+		label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.6))
+		label.add_theme_constant_override(&"outline_size", 4)
+	_gold_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.6))
+	_gold_label.add_theme_constant_override(&"outline_size", 4)
+	_act_label.remove_theme_font_size_override(&"font_size")
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override(&"separation", 8)
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	add_child(buttons)
+	buttons.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	buttons.offset_left = -260.0
+	buttons.offset_right = -8.0
+	buttons.offset_top = 8.0
+	buttons.offset_bottom = 48.0
+	for button: Button in [%TeamButton, %PauseButton]:
+		button.reparent(buttons, false)
+	%TeamButton.theme_type_variation = &"ArcaneButton"
+	%PauseButton.theme_type_variation = &"ArcaneIconButton"
+	bar.offset_top = 8.0
+	bar.offset_bottom = 50.0
+	bar.offset_right = -270.0
+	# Keep the bar and buttons above the map and its side panel.
+	move_child(bar, -1)
+	move_child(buttons, -1)
+	move_child(_team_view, -1)
+	move_child(_pause_panel, -1)
+
+
 ## GDD round 6 Threat score, after the act in the top bar.
 func _show_threat() -> void:
 	var label := Label.new()
@@ -78,6 +120,7 @@ func _show_threat() -> void:
 	label.tooltip_text = "Threat: the party's power (evolved forms, gear, mutations, Training, Mythicals).\nEnemy Attack and HP rise with it, up to +%d%%." % roundi((GameData.balance.threat_max_multiplier - 1.0) * 100.0)
 	label.mouse_filter = Control.MOUSE_FILTER_STOP
 	_act_label.add_sibling(label)
+	_extra_labels.append(label)
 
 
 ## The active Mythic Trial quest, after the act in the top bar.
