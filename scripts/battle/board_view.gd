@@ -54,7 +54,7 @@ var leader_texture: Texture2D
 var tray_room: Callable = func() -> Rect2: return Rect2()
 const TRAY_SLOT := 48.0
 const TRAY_GAP := 6.0
-const TRAY_LABEL := 58.0
+const TRAY_LABEL := 0.0
 const TRAY_SIDE := 14.0
 const TRAY_TOP := 16.0
 const TRAY_BOTTOM := 8.0
@@ -67,6 +67,11 @@ var _tray_slot := TRAY_SLOT
 var _tray_style := StyleBoxTexture.new()
 var _tray_slot_tex: Texture2D = load("res://Sprites/UI/arcane/x2/bench_slot.png")
 var _tray_leader_tex: Texture2D = load("res://Sprites/UI/arcane/x2/bench_leader.png")
+## Leader spot in the leader's element (Chronicle 2026-12-23), glowing and
+## with the act bar's element effect over it.
+var _leader_element := -1
+var _leader_fx := ActBanner.new()
+var _glow_time := 0.0
 var _tray_xf := Transform2D()
 ## "Field full" tooltip while a refused drag hovers the field, and after the drop.
 var _full_tip := PanelContainer.new()
@@ -97,6 +102,8 @@ func _ready() -> void:
 	_tray.z_index = TRAY_Z
 	_tray.draw.connect(_draw_tray)
 	add_child(_tray)
+	_leader_fx.z_index = TRAY_TOKEN_Z + 1
+	add_child(_leader_fx)
 
 
 func _process(delta: float) -> void:
@@ -464,8 +471,16 @@ func _update_tray() -> void:
 	var room: Rect2 = tray_room.call()
 	var shown := interactive and roster != null and room.size.x > 0.0
 	_tray.visible = shown
+	var leader := roster.leader() if roster else null
+	_leader_fx.visible = shown and leader != null
 	if not shown:
 		return
+	_glow_time += get_process_delta_time()
+	_tray.queue_redraw()
+	if leader and int(leader.data.element) != _leader_element:
+		_leader_element = int(leader.data.element)
+		_tray_leader_tex = load("res://Sprites/UI/arcane/x2/leader_%s.png" % ActBanner.NAMES[leader.data.element])
+		_leader_fx.element = leader.data.element
 	var count := roster.bench_size
 	var slot := TRAY_SLOT
 	var fixed := TRAY_SIDE * 2.0 + TRAY_LABEL + TRAY_GAP * 2.0
@@ -488,6 +503,12 @@ func _update_tray() -> void:
 		bench.append(inv * Vector2(x0 + i * (slot + TRAY_GAP), y))
 	BoardLayout.bench_world = bench
 	BoardLayout.leader_bench_world = inv * Vector2(rect.end.x - TRAY_SIDE - slot / 2.0, y)
+	# The element effect over the Leader spot, screen-sized like the tray.
+	var fx_rect := Rect2(Vector2(rect.end.x - TRAY_SIDE - slot - 4.0, y - slot / 2.0 - 4.0), Vector2(slot + 8.0, slot + 8.0))
+	_leader_fx.position = inv * fx_rect.position
+	_leader_fx.scale = Vector2.ONE / maxf(xf.get_scale().x, 0.01)
+	_leader_fx.size = fx_rect.size
+	_leader_fx.band_override = Rect2(Vector2.ZERO, fx_rect.size)
 	for unit: MonsterInstance in _tokens:
 		if not (_dragging and unit == _pressed_unit):
 			_tokens[unit].position = BoardLayout.slot_position(unit.zone, unit.slot_index)
@@ -516,15 +537,17 @@ func _draw_tray() -> void:
 	for i in roster.bench_size:
 		_tray.draw_texture_rect(_tray_slot_tex, Rect2(Vector2(x + i * (_tray_slot + TRAY_GAP), y), size), false)
 	var leader_x := _tray_screen.end.x - TRAY_SIDE - _tray_slot
-	_tray.draw_texture_rect(_tray_leader_tex, Rect2(Vector2(leader_x, y), size), false)
+	var leader_rect := Rect2(Vector2(leader_x, y), size)
+	if _leader_element >= 0:
+		# A soft pulsing glow in the element's colour behind the spot.
+		var glow: Color = ActBanner.FX[_leader_element][0]
+		var pulse := 0.55 + 0.45 * sin(_glow_time * 3.0)
+		for i in 4:
+			_tray.draw_rect(leader_rect.grow(2.0 + i * 2.0), Color(glow, (0.16 - i * 0.035) * pulse))
+	_tray.draw_texture_rect(_tray_leader_tex, leader_rect, false)
 	# A thin silver divider between the bench and the leader spot.
 	var div_x := leader_x - TRAY_GAP
 	_tray.draw_line(Vector2(div_x, y + 4), Vector2(div_x, y + _tray_slot - 4), Color("#5a698a"), 2.0)
-	var font := ThemeDB.fallback_font
-	var benched := roster.units.filter(func(u: MonsterInstance) -> bool: return u.zone == GameEnums.Zone.BENCH).size()
-	var label_x := _tray_screen.position.x + TRAY_SIDE
-	_tray.draw_string(font, Vector2(label_x, y + _tray_slot / 2.0 - 4), "Bench", HORIZONTAL_ALIGNMENT_CENTER, TRAY_LABEL - 4, 13, Color("#d6b8ff"))
-	_tray.draw_string(font, Vector2(label_x, y + _tray_slot / 2.0 + 14), "%d/%d" % [benched, roster.bench_size], HORIZONTAL_ALIGNMENT_CENTER, TRAY_LABEL - 4, 13, Color("#e2e8f4"))
 
 
 ## Height of the tray on screen (the prep camera keeps the field above it).

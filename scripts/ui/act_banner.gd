@@ -31,6 +31,9 @@ const FX := {
 }
 
 var element: GameEnums.Element = GameEnums.Element.FIRE
+## When set, effects fill this local rect instead of the ribbon band (the
+## Leader spot in the bench tray uses it).
+var band_override := Rect2()
 var _parts: Array[Dictionary] = []
 var _spawn := 0.0
 var _time := 0.0
@@ -68,6 +71,8 @@ func _ready() -> void:
 ## content rect, which already sits between the medallions; the ribbon's
 ## dark middle is local y 6..22.
 func _band() -> Rect2:
+	if band_override.size.x > 0.0:
+		return band_override
 	return Rect2(0.0, 6.0, size.x, 16.0)
 
 

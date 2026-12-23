@@ -319,8 +319,53 @@ def bench_slot(gold):
     return im
 
 
+ELEMENTS = {
+    # rim, rim_hi, rim_lo, inner, ring (from the act banner palettes)
+    "fire": ((196, 98, 40), (250, 184, 92), (86, 22, 18), (40, 16, 16), (255, 150, 50)),
+    "water": ((70, 130, 190), (190, 236, 255), (14, 38, 88), (12, 24, 50), (110, 205, 240)),
+    "wind": ((92, 170, 140), (214, 250, 228), (22, 66, 58), (14, 36, 34), (166, 236, 198)),
+    "earth": ((136, 104, 60), (214, 182, 120), (66, 46, 26), (34, 26, 18), (190, 222, 118)),
+    "thunder": ((196, 160, 48), (255, 236, 130), (32, 28, 68), (22, 20, 44), (248, 208, 58)),
+}
+
+
+def leader_socket(name):
+    """The Leader spot (Chronicle 2026-12-23): the leader's element colours,
+    a double metal rim, an element rune ring and bright corner studs."""
+    rim, hi, lo, inner, ring = (c + (255,) for c in ELEMENTS[name])
+    W, H = 24, 24
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(H):
+        for x in range(W):
+            c = min(x, W - 1 - x) + min(y, H - 1 - y)
+            if c < 2:
+                continue
+            e = min(x, y, W - 1 - x, H - 1 - y)
+            if e == 0 or c == 2:
+                px[x, y] = INK
+            elif e == 1:
+                px[x, y] = hi if (y == 1 or x == 1) else rim
+            elif e == 2:
+                px[x, y] = lo
+            else:
+                px[x, y] = inner
+    import math
+    for a in range(0, 360, 10):
+        px[round(12 + 7 * math.cos(math.radians(a))), round(12 + 7 * math.sin(math.radians(a)))] = ring
+    for dx, dy in ((0, -7), (7, 0), (0, 7), (-7, 0)):
+        px[12 + dx, 12 + dy] = hi
+    for x, y in ((3, 3), (W - 4, 3), (3, H - 4), (W - 4, H - 4)):
+        px[x, y] = hi
+        px[x + (1 if x < 12 else -1), y] = ring
+        px[x, y + (1 if y < 12 else -1)] = ring
+    return im
+
+
 pieces = {"bench_tray": bench_tray(), "bench_slot": bench_slot(False), "bench_leader": bench_slot(True), "tree_frame": tree_frame(), "strip": strip(), "arrow_l": arrow(-1), "arrow_r": arrow(1), "panel": panel(), "box": box(), "row_lit": row(True), "row_dim": row(False), "button": button(),
           "tab_on": tab(True), "tab_off": tab(False), "node": node(False), "node_on": node(True)}
+for el in ELEMENTS:
+    pieces["leader_" + el] = leader_socket(el)
 for name, im in pieces.items():
     im.save(os.path.join(OUT, name + ".png"))
     im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(OUT, "x2", name + ".png"))
