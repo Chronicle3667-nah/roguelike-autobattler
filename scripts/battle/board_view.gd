@@ -39,6 +39,13 @@ var _press_time := 0.0
 var _long_pressed := false
 ## Field cap counter left of the player's rows (Preparation only).
 var _cap_badge := FieldCapBadge.new()
+## Act battlefield (Chronicle 2026-12-23, trial): ground and slot tiles for
+## the act's element (tools/make_fields.py). The ground covers the field,
+## bench and leader spot.
+const GROUND_RECT := Rect2(-360, -330, 720, 760)
+var ground_texture: Texture2D
+var slot_texture: Texture2D
+var leader_texture: Texture2D
 ## "Field full" tooltip while a refused drag hovers the field, and after the drop.
 var _full_tip := PanelContainer.new()
 var _full_tip_time := 0.0
@@ -46,6 +53,7 @@ const FULL_TIP_SECONDS := 1.4
 
 
 func _ready() -> void:
+	set_field_element(RunState.act_map.theme if RunState.act_map else GameEnums.Element.FIRE)
 	_cap_badge.position = Vector2(_badge_x(), (BoardLayout.FRONT_Y + BoardLayout.BACK_Y) / 2.0)
 	add_child(_cap_badge)
 	_full_tip.theme_type_variation = &"PillPanel"
@@ -334,13 +342,27 @@ func _cancel_drag() -> void:
 	queue_redraw()
 
 
+func set_field_element(element: GameEnums.Element, ground_override: Texture2D = null) -> void:
+	var name: String = ActBanner.NAMES[element]
+	ground_texture = ground_override if ground_override else load("res://Sprites/UI/fields/%s_ground.png" % name)
+	slot_texture = load("res://Sprites/UI/fields/%s_slot.png" % name)
+	leader_texture = load("res://Sprites/UI/fields/%s_leader.png" % name)
+	queue_redraw()
+
+
 func _draw() -> void:
 	var radius := BoardLayout.SLOT_RADIUS
-	# Field halves.
 	var field := BoardLayout.FIELD_RECT
-	draw_rect(Rect2(field.position, Vector2(field.size.x, field.size.y / 2.0)), Color(0.35, 0.15, 0.15, 0.25))
-	draw_rect(Rect2(field.position + Vector2(0, field.size.y / 2.0), Vector2(field.size.x, field.size.y / 2.0)), Color(0.15, 0.25, 0.35, 0.25))
-	draw_line(Vector2(field.position.x, 0), Vector2(field.end.x, 0), Color(1, 1, 1, 0.2), 2.0)
+	# Ground, kept to its aspect and cropped to cover the area.
+	if ground_texture:
+		var tex_size := ground_texture.get_size()
+		var scale := maxf(GROUND_RECT.size.x / tex_size.x, GROUND_RECT.size.y / tex_size.y)
+		var drawn := tex_size * scale
+		var src := Rect2((drawn - GROUND_RECT.size) / 2.0 / scale, GROUND_RECT.size / scale)
+		draw_texture_rect_region(ground_texture, GROUND_RECT, src)
+	# The enemy half sits a little darker than yours.
+	draw_rect(Rect2(GROUND_RECT.position, Vector2(GROUND_RECT.size.x, -GROUND_RECT.position.y)), Color(0, 0, 0, 0.22))
+	draw_line(Vector2(field.position.x, 0), Vector2(field.end.x, 0), Color(1, 1, 1, 0.15), 2.0)
 	if not interactive:
 		return
 	var font := ThemeDB.fallback_font
@@ -399,4 +421,10 @@ func _draw_full_tint(radius: float) -> void:
 
 
 func _draw_slot(center: Vector2, radius: float, color: Color) -> void:
-	draw_rect(Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0), color, false, 2.0)
+	var rect := Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0)
+	if slot_texture:
+		# Gold-rimmed tile for the leader spots; the row tint stays as a faint wash.
+		draw_texture_rect(leader_texture if color.r > 0.95 and color.g > 0.8 else slot_texture, rect, false)
+		draw_rect(rect.grow(-4), Color(color, 0.12))
+		return
+	draw_rect(rect, color, false, 2.0)
