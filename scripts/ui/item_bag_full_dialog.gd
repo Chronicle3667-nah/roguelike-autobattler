@@ -72,6 +72,9 @@ func _build(item: ItemData, can_use: bool) -> void:
 		var owned := RunState.bag[i]
 		var button := Button.new()
 		button.text = owned.display_name
+		button.icon = PillMaker.item_data_badge(owned)
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.toggle_mode = true
 		button.button_group = group
 		button.focus_mode = Control.FOCUS_NONE

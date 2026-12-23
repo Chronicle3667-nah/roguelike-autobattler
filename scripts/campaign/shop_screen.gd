@@ -553,7 +553,7 @@ func _fill_backpack_row() -> void:
 		slot.theme_type_variation = &"LeatherSlotButton"
 		slot.custom_minimum_size = GearPanel.SLOT_SIZE
 		slot.focus_mode = Control.FOCUS_NONE
-		GearIcon.apply(slot, piece, 2)
+		slot.icon = PillMaker.item_badge(&"gear", piece.icon, 2)
 		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		RichTip.set_tip(slot, MonsterInfo.describe_gear_bb(piece))
 		slot.set_drag_forwarding(func(_at: Vector2) -> Variant:
@@ -574,7 +574,8 @@ func _fill_backpack_row() -> void:
 		slot.theme_type_variation = &"LeatherSlotButton"
 		slot.custom_minimum_size = GearPanel.SLOT_SIZE
 		slot.focus_mode = Control.FOCUS_NONE
-		slot.text = item.display_name.get_slice(" ", item.display_name.get_slice_count(" ") - 1)
+		slot.icon = PillMaker.item_data_badge(item)
+		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		slot.clip_text = true
 		slot.add_theme_font_size_override(&"font_size", 10)
 		slot.add_theme_color_override(&"font_color", MutationMark.COLOR)
@@ -591,7 +592,8 @@ func _fill_backpack_row() -> void:
 		slot.theme_type_variation = &"LeatherHealSlotButton"
 		slot.custom_minimum_size = GearPanel.BAG_SLOT_SIZE
 		slot.focus_mode = Control.FOCUS_NONE
-		slot.text = item.display_name.get_slice(" ", item.display_name.get_slice_count(" ") - 1)
+		slot.icon = PillMaker.item_data_badge(item)
+		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		slot.clip_text = true
 		slot.add_theme_font_size_override(&"font_size", 10)
 		slot.add_theme_color_override(&"font_color", ItemBagFullDialog.COLOR)

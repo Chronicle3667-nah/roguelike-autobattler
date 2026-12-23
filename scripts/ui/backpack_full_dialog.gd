@@ -80,6 +80,7 @@ func _build(piece: GearData, can_equip: bool) -> void:
 		var button := Button.new()
 		button.text = owned.display_name
 		GearIcon.apply(button, owned, 2, true)
+		button.icon = PillMaker.item_badge(&"gear", owned.icon, 2)
 		button.toggle_mode = true
 		button.button_group = group
 		button.focus_mode = Control.FOCUS_NONE

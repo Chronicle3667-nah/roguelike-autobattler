@@ -136,8 +136,8 @@ func flash_slot(index: int) -> void:
 func _gear_slot(index: int, piece: GearData) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = SLOT_SIZE
-	# The gear sprite fills the slot; the name is on hover.
-	GearIcon.apply(button, piece, 2)
+	# The gear sprite on a grey metal medallion; the name is on hover.
+	button.icon = PillMaker.item_badge(&"gear", piece.icon, 2)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.tooltip_text = piece.display_name
 	button.theme_type_variation = &"LeatherSlotButton"
@@ -157,8 +157,9 @@ func _gear_slot(index: int, piece: GearData) -> Button:
 func _item_slot(item: ItemData) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = SLOT_SIZE
-	# Last word only ("Serum", "Stone"): the slot is small.
-	button.text = item.display_name.get_slice(" ", item.display_name.get_slice_count(" ") - 1)
+	# Item icon on its medallion (purple mutation, green healing); name on hover.
+	button.icon = PillMaker.item_data_badge(item)
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.theme_type_variation = &"LeatherSlotButton"
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD
 	button.clip_text = true

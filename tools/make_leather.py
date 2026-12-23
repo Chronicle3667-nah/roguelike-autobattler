@@ -1,4 +1,5 @@
 """Worn leather backpack kit (Chronicle 2026-12-23), drawn by hand in code.
+No stitch lines (Chronicle: "you can removed the stitched line").
 Pieces (1x, plus 2x copies in x2/ for the 2x UI):
 - panel: leather hide with a cream stitch line, brass corner studs, scuffs.
 - slot: gear pocket, sunk into the leather, cream stitching, brass rivets.
@@ -73,7 +74,6 @@ def panel():
                 px[x, y] = INK
             elif min(x, y, W - 1 - x, H - 1 - y) == 1:
                 px[x, y] = LIGHT if (y == 1 or x == 1) else DARK
-    stitches(px, 4, 4, W - 5, H - 5, STITCH)
     for sx, sy in ((2, 2), (W - 4, 2), (2, H - 4), (W - 4, H - 4)):
         stud(px, sx, sy)
     # worn scuffs near the edges (kept out of the stretched middle)
@@ -99,7 +99,6 @@ def slot(thread, ring=False):
     for y in range(1, H - 1):
         px[1, y] = POCKET_SHADOW
         px[W - 2, y] = MID
-    stitches(px, 3, 3, W - 4, H - 4, thread)
     for sx, sy in ((1, 1), (W - 3, 1), (1, H - 3), (W - 3, H - 3)):
         stud(px, sx, sy)
     if ring:
@@ -121,7 +120,6 @@ def button():
     for y in range(3, H - 2):
         px[1, y] = LIGHT
         px[W - 2, y] = DARK
-    stitches(px, 3, 4, W - 4, H - 4, STITCH)
     for x, y in ((1, 1), (W - 2, 1), (1, H - 2), (W - 2, H - 2)):
         px[x, y] = INK
     return im

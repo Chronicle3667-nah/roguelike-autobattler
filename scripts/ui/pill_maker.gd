@@ -154,6 +154,54 @@ static func badge(color: Color, icon_path: String, active := true) -> Texture2D:
 	return texture
 
 
+## Item medallions behind backpack icons (Chronicle 2026-12-23): grey
+## metal for gear, purple for mutation items, green for healing items.
+const ITEM_STYLES := {
+	&"gear": [Color("#8b9bb4"), Color("#c0cbdc"), 0.45],
+	&"magic": [Color("#7d3fc4"), Color("#d6b8f0"), 0.5],
+	&"heal": [Color("#3e8948"), Color("#cfeab0"), 0.5],
+}
+const ITEM_CIRCLE := 20
+
+
+## A `style` medallion with `icon` (16x16) on it, scaled up `pixel_scale`x.
+static func item_badge(style: StringName, icon: Texture2D, pixel_scale := 2) -> Texture2D:
+	var key := "item|%s|%s|%d" % [style, icon.resource_path if icon else "", pixel_scale]
+	if _cache.has(key):
+		return _cache[key]
+	var spec: Array = ITEM_STYLES.get(style, ITEM_STYLES[&"gear"])
+	var fill: Color = spec[0]
+	var face: Color = fill.lerp(spec[1], spec[2] + 0.4)
+	var img := Image.create_empty(ITEM_CIRCLE, ITEM_CIRCLE, false, Image.FORMAT_RGBA8)
+	var icon_img := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	if icon:
+		icon_img = icon.get_image()
+		if icon_img.is_compressed():
+			icon_img.decompress()
+		icon_img.convert(Image.FORMAT_RGBA8)
+		if icon_img.get_width() != 16:
+			icon_img.resize(16, 16, Image.INTERPOLATE_NEAREST)
+	_draw_medallion(img, icon_img, fill, fill.darkened(0.6), spec[1], fill.darkened(0.25), face, ITEM_CIRCLE, 2.0)
+	if style == &"gear":
+		# rivets on the metal rim
+		for p in [Vector2i(3, 9), Vector2i(16, 9), Vector2i(9, 16)]:
+			img.set_pixelv(p, Color("#e8eef7"))
+	elif style == &"magic":
+		for p in [Vector2i(2, 6), Vector2i(17, 13), Vector2i(13, 1)]:
+			img.set_pixelv(p, Color("#f3d9ff"))
+	if pixel_scale != 1:
+		img.resize(ITEM_CIRCLE * pixel_scale, ITEM_CIRCLE * pixel_scale, Image.INTERPOLATE_NEAREST)
+	var texture := ImageTexture.create_from_image(img)
+	_cache[key] = texture
+	return texture
+
+
+## Medallion for an ItemData (healing -> heal, others -> magic).
+static func item_data_badge(item: ItemData, pixel_scale := 2) -> Texture2D:
+	var icon := load("res://Sprites/UI/icons16/%s.png" % String(item.id)) as Texture2D
+	return item_badge(&"heal" if item.is_healing() else &"magic", icon, pixel_scale)
+
+
 static func _icon_image(icon_path: String) -> Image:
 	if icon_path == "":
 		return null
