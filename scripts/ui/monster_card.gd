@@ -51,6 +51,7 @@ func _ready() -> void:
 		_name_font.fixed_size = 0
 		_name_font.clear_cache()  # the copy carries glyphs cached at the fixed size
 	_traits_pill.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	NotePin.attach(self)
 	_stars_pill.add_theme_stylebox_override(&"panel", _pill_style())
 	_name_label.add_theme_font_override(&"font", _name_font)
 	_name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -281,18 +282,14 @@ func _show_traits(data: MonsterData) -> void:
 	var traits := [[Readable.element_icon_path(data.element), GameEnums.element_name(data.element), GameEnums.element_color(data.element)],
 		[Readable.class_icon_path(data.monster_class), GameEnums.class_name_of(data.monster_class), CLASS_COLORS[data.monster_class]]]
 	for entry in traits:
+		# Hand-drawn synergy badge: medallion in the trait color, icon baked in.
 		var icon := TextureRect.new()
-		icon.texture = load(entry[0])
-		icon.custom_minimum_size = Vector2(16, 16)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture = PillMaker.badge(entry[2], entry[0])
+		icon.custom_minimum_size = Vector2(PillMaker.CIRCLE, PillMaker.CIRCLE)
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		icon.tooltip_text = entry[1]
 		icon.mouse_filter = Control.MOUSE_FILTER_PASS
-		var pill := PanelContainer.new()
-		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pill.add_theme_stylebox_override(&"panel", _trait_pill_style(entry[2]))
-		pill.add_child(icon)
-		_traits.add_child(pill)
+		_traits.add_child(icon)
 	if not MonsterInfo.is_leader_form(data):
 		_stars.text = MonsterInfo.form_stars_bb(data)
 

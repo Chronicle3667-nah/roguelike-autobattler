@@ -7,7 +7,9 @@
 [ext_resource type="FontFile" path="res://Fonts/alagard_pixel.tres" id="5_p43hg"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/buttons/plaque_green.png" id="6_1llt4"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/window.png" id="6_176s2"]
+[ext_resource type="Texture2D" path="res://Sprites/UI/kit_v2/journal_page_x2.png" id="7_176s2"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/x2/banner.png" id="7_na2ro"]
+[ext_resource type="Texture2D" path="res://Sprites/UI/kit_v2/note_a_x2.png" id="8_na2ro"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/x2/bar_plain.png" id="8_urnb2"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/slot.png" id="9_327ka"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/x2/page.png" id="10_2lbgj"]
@@ -355,6 +357,78 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_urnb2"]
+content_margin_left = 20.0
+content_margin_top = 12.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+texture = ExtResource("7_176s2")
+texture_margin_left = 28.0
+texture_margin_top = 24.0
+texture_margin_right = 28.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_mqa1v"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+texture = ExtResource("8_na2ro")
+texture_margin_left = 20.0
+texture_margin_top = 24.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+modulate_color = Color(0.6, 0.6, 0.6, 1)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_miry1"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_pqqcq"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+texture = ExtResource("8_na2ro")
+texture_margin_left = 20.0
+texture_margin_top = 24.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+modulate_color = Color(1.12, 1.12, 1.12, 1)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_ptoh3"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+texture = ExtResource("8_na2ro")
+texture_margin_left = 20.0
+texture_margin_top = 24.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+modulate_color = Color(0.9, 0.9, 0.9, 1)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_mj10i"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+texture = ExtResource("8_na2ro")
+texture_margin_left = 20.0
+texture_margin_top = 24.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_vl38w"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+texture = ExtResource("8_na2ro")
+texture_margin_left = 20.0
+texture_margin_top = 24.0
+texture_margin_right = 20.0
+texture_margin_bottom = 24.0
+modulate_color = Color(0.82, 0.82, 0.82, 1)
+
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bnuy0"]
 content_margin_left = 18.0
 content_margin_top = 16.0
@@ -663,10 +737,24 @@ HSlider/styles/slider = SubResource("StyleBoxFlat_4we06")
 HeaderLabel/base_type = &"Label"
 HeaderLabel/colors/font_color = Color(0.83137256, 0.65882355, 0.27058825, 1)
 HeaderLabel/font_sizes/font_size = 16
+JournalPanel/base_type = &"PanelContainer"
+JournalPanel/styles/panel = SubResource("StyleBoxTexture_urnb2")
 Label/colors/font_color = Color(0.9372549, 0.9019608, 0.8117647, 1)
 MutedLabel/base_type = &"Label"
 MutedLabel/colors/font_color = Color(0.6039216, 0.6313726, 0.7254902, 1)
 MutedLabel/font_sizes/font_size = 16
+NoteButton/base_type = &"Button"
+NoteButton/colors/font_color = Color(0.13725491, 0.105882354, 0.09019608, 1)
+NoteButton/colors/font_focus_color = Color(0.13725491, 0.105882354, 0.09019608, 1)
+NoteButton/colors/font_hover_color = Color(0.13725491, 0.105882354, 0.09019608, 1)
+NoteButton/colors/font_hover_pressed_color = Color(0.13725491, 0.105882354, 0.09019608, 1)
+NoteButton/colors/font_pressed_color = Color(0.13725491, 0.105882354, 0.09019608, 1)
+NoteButton/styles/disabled = SubResource("StyleBoxTexture_mqa1v")
+NoteButton/styles/focus = SubResource("StyleBoxEmpty_miry1")
+NoteButton/styles/hover = SubResource("StyleBoxTexture_pqqcq")
+NoteButton/styles/hover_pressed = SubResource("StyleBoxTexture_ptoh3")
+NoteButton/styles/normal = SubResource("StyleBoxTexture_mj10i")
+NoteButton/styles/pressed = SubResource("StyleBoxTexture_vl38w")
 Panel/styles/panel = SubResource("StyleBoxTexture_bnuy0")
 PanelContainer/styles/panel = SubResource("StyleBoxTexture_bnuy0")
 PillPanel/base_type = &"PanelContainer"

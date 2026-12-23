@@ -62,6 +62,8 @@ static func _portraits(panel: AreaPanel) -> HBoxContainer:
 	for leader in GameData.leaders:
 		var item := FormButton.new()
 		item.setup(leader.base_form.monster, leader == viewed, 64.0)
+		item.button.theme_type_variation = &"NoteButton"
+		NotePin.attach(item.button)
 		var status := Label.new()
 		status.add_theme_font_size_override(&"font_size", 11)
 		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
