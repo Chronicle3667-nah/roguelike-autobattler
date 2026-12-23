@@ -145,8 +145,15 @@ func _draw_world() -> void:
 	if _roster.special_slot_unlocked:
 		for zone in [GameEnums.Zone.LEADER_SLOT_A, GameEnums.Zone.LEADER_SLOT_B]:
 			_world.draw_texture_rect(_leader_slot_tex, Rect2(BoardLayout.slot_position(zone, 0) - Vector2(r, r), size), false)
-	# Bench row in the arcane tray, with the leader's element socket.
 	var half := SOCKET / 2.0
+	if plain:
+		# On the paper page: the bench in the same slot marks as the rows,
+		# no tray (Chronicle 2026-12-23).
+		for i in _roster.bench_size:
+			_world.draw_texture_rect(_slot_tex, Rect2(Vector2(_bench_x(i) - half, BENCH_Y - half), Vector2(SOCKET, SOCKET)), false)
+		_world.draw_texture_rect(_leader_slot_tex, Rect2(Vector2(LEADER_X - half, BENCH_Y - half), Vector2(SOCKET, SOCKET)), false)
+		return
+	# Bench row in the arcane tray, with the leader's element socket.
 	var left := _bench_x(0) - half - 14.0
 	var tray := Rect2(left, BENCH_Y - half - 16.0, LEADER_X + half + 14.0 - left, SOCKET + 24.0)
 	_world.draw_style_box(_tray_style, tray)
