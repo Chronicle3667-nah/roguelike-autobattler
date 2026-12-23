@@ -49,7 +49,8 @@ func play(leader: MonsterData, ultimate: SkillData) -> void:
 	_dim.color.a = 0.0
 	show()
 
-	# The banner slides in from the left while the battle dims.
+	# The banner slides in from the left and stops in the middle of the
+	# screen while the battle dims (Chronicle); the strip plays behind it.
 	var width := _stage.size.x
 	_banner.position.x = -width
 	var intro := create_tween().set_parallel()
