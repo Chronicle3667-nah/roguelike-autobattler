@@ -22,6 +22,17 @@ func _init() -> void:
 	_buttons(game, &"ArcaneButton", plate, plate)
 	game.set_type_variation(&"ArcaneNodeButton", &"Button")
 	_buttons(game, &"ArcaneNodeButton", _box("node", 10.0, 6.0), _box("node_on", 10.0, 6.0))
+	_panel(game, &"ArcaneTreeBox", _box("tree_frame", 16.0, 8.0))
+	var rail := _box("strip", 10.0, 6.0)
+	rail.content_margin_bottom = 10.0
+	rail.content_margin_left = 6.0
+	rail.content_margin_right = 6.0
+	_panel(game, &"ArcaneRail", rail)
+	for side in ["l", "r"]:
+		var type := StringName("ArcaneArrow" + side.to_upper())
+		game.set_type_variation(type, &"Button")
+		var arrow := _box("arrow_" + side, 6.0, 0.0)
+		_buttons(game, type, arrow, arrow)
 	game.set_type_variation(&"ArcaneTabBar", &"TabBar")
 	var on := _box("tab_on", 8.0, 6.0)
 	on.content_margin_left = 12.0

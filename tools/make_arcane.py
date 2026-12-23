@@ -194,7 +194,70 @@ def node(on):
     return im
 
 
-pieces = {"panel": panel(), "box": box(), "row_lit": row(True), "row_dim": row(False), "button": button(),
+def tree_frame():
+    """Evolution tree box: dark inset vellum with a faint dot grid, a
+    double silver rule and rune-circle corners."""
+    W, H = 32, 32
+    im, px = base(W, H, 1)
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            px[x, y] = INSET
+    for x in range(1, W - 1):
+        px[x, 1] = INK
+    for i in range(2, W - 2):
+        for e in (2, 4):
+            px[i, e] = SILVER_DARK if e == 2 else RULE
+            px[i, H - 1 - e] = SILVER_DARK if e == 2 else RULE
+            px[e, i] = SILVER_DARK if e == 2 else RULE
+            px[W - 1 - e, i] = SILVER_DARK if e == 2 else RULE
+    for cx, cy in ((6, 6), (W - 7, 6), (6, H - 7), (W - 7, H - 7)):
+        px[cx, cy] = GLOW
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            px[cx + dx, cy + dy] = RUNE
+    for x, y in ((2, 2), (W - 3, 2), (2, H - 3), (W - 3, H - 3)):
+        px[x, y] = SILVER_LIGHT
+    return im
+
+
+def strip():
+    """Leader selection rail: a recessed shelf with silver rails top and
+    bottom, studded every few pixels."""
+    W, H = 24, 24
+    im, px = base(W, H, 1)
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            px[x, y] = INSET
+    for x in range(1, W - 1):
+        for y, c in ((1, SILVER_LIGHT), (2, SILVER), (3, SILVER_DARK), (H - 4, SILVER_LIGHT), (H - 3, SILVER), (H - 2, SILVER_DARK)):
+            px[x, y] = c
+    for y in range(4, H - 4):
+        px[1, y] = SILVER_DARK
+        px[W - 2, y] = SILVER_DARK
+    for x in (5, 12, 18):
+        px[x, 2] = SILVER_LIGHT
+        px[x, H - 3] = SILVER_LIGHT
+    return im
+
+
+def arrow(direction):
+    """Small arcane button with a silver chevron (for the leader rail)."""
+    W, H = 14, 20
+    im, px = base(W, H, 1)
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            px[x, y] = VELLUM_MID
+    for x in range(1, W - 1):
+        px[x, 1] = VELLUM_LIGHT
+        px[x, H - 2] = VELLUM_DARK
+    for i in range(4):
+        for t in range(2):
+            x = 5 + i + t if direction > 0 else 8 - i - t
+            px[x, 6 + i] = SILVER_LIGHT if t == 0 else SILVER
+            px[x, 13 - i] = SILVER_LIGHT if t == 0 else SILVER
+    return im
+
+
+pieces = {"tree_frame": tree_frame(), "strip": strip(), "arrow_l": arrow(-1), "arrow_r": arrow(1), "panel": panel(), "box": box(), "row_lit": row(True), "row_dim": row(False), "button": button(),
           "tab_on": tab(True), "tab_off": tab(False), "node": node(False), "node_on": node(True)}
 for name, im in pieces.items():
     im.save(os.path.join(OUT, name + ".png"))
