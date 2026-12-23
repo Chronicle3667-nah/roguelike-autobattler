@@ -22,8 +22,18 @@ const CARD_SIZE := Vector2(150, 150)
 @onready var _show_button: Button = %ShowButton
 
 
+const GAME_THEME := preload("res://resources/ui/game_theme.tres")
+
+
 func _ready() -> void:
 	hide()
+	# The title, cards and buttons on a paper sheet (Chronicle 2026-12-23).
+	var vbox: VBoxContainer = $Overlay/Center/VBox
+	var sheet := PanelContainer.new()
+	$Overlay/Center.add_child(sheet)
+	vbox.reparent(sheet, false)
+	JournalTheme.paper(sheet)
+	JournalTheme.paper(_show_button)
 	_reroll_button.pressed.connect(reroll_requested.emit)
 	_skip_button.pressed.connect(_on_pick.bind(null))
 	_hide_button.pressed.connect(_set_hidden.bind(true))
@@ -63,6 +73,10 @@ func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full
 			card.set_monster(option)
 			card.disabled = bench_full
 			card.pressed.connect(_on_pick.bind(option))
+		# Cards keep their own kit on the paper sheet.
+		for child in column.get_children():
+			if child is MonsterCard:
+				child.theme = GAME_THEME
 		var hint := Label.new()
 		hint.text = hints[i] if i < hints.size() else ""
 		hint.theme_type_variation = &"MutedLabel"

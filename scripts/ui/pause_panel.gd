@@ -24,6 +24,7 @@ const ACTIONS := {
 
 func _ready() -> void:
 	hide()
+	JournalTheme.paper(_panel)
 	_resume_button.pressed.connect(close)
 	_quit_button.pressed.connect(func() -> void: get_tree().quit())
 	_dim.gui_input.connect(func(event: InputEvent) -> void:

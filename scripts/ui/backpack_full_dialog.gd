@@ -18,6 +18,7 @@ static func ask(host: Node, piece: GearData, can_equip: bool) -> Array:
 	var dialog := BackpackFullDialog.new()
 	host.add_child(dialog)
 	dialog._build(piece, can_equip)
+	JournalTheme.ink_colors(dialog)
 	var answer: Array = await dialog._answered
 	dialog.queue_free()
 	return answer
@@ -36,6 +37,7 @@ func _build(piece: GearData, can_equip: bool) -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = 560.0
 	center.add_child(panel)
+	JournalTheme.paper(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 10)
 	panel.add_child(box)

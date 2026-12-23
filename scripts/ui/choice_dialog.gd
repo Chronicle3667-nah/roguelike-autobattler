@@ -25,6 +25,7 @@ const SPRITE_SCALE := 3
 
 func _ready() -> void:
 	hide()
+	JournalTheme.paper($Center/Panel)
 
 
 ## Shows the dialog and returns the chosen option index once picked.
@@ -50,12 +51,12 @@ func ask(title: String, body: String, options: PackedStringArray, columns: Packe
 	_extra_columns.clear()
 	_columns.visible = columns.size() >= 2
 	if columns.size() >= 2:
-		_left.text = columns[0]
-		_right.text = columns[1]
+		_left.text = Readable.on_parchment(columns[0])
+		_right.text = Readable.on_parchment(columns[1])
 		for i in range(2, columns.size()):
 			# Copy the right card (panel + label) for each extra column.
 			var card: Control = _right.get_parent().duplicate()
-			(card.get_child(0) as RichTextLabel).text = columns[i]
+			(card.get_child(0) as RichTextLabel).text = Readable.on_parchment(columns[i])
 			_columns.add_child(card)
 			_extra_columns.append(card)
 		if column_monsters.size() >= 2:

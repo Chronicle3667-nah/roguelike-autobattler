@@ -44,7 +44,9 @@ func _ready() -> void:
 	var banner := ActBanner.new()
 	top.add_child(banner)
 	top.move_child(banner, 0)
-	banner.setup(top, _status_label, RunState.act_map.theme if RunState.act_map else GameEnums.Element.FIRE)
+	var element: GameEnums.Element = RunState.act_map.theme if RunState.act_map else GameEnums.Element.FIRE
+	banner.setup(top, _status_label, element)
+	BannerButton.apply(_ready_button, element)
 	# Side columns end just above the gate bar, which grows with bigger text.
 	gate_bar.resized.connect(func() -> void:
 		for column: Control in [$LeftColumn, $RightColumn]:

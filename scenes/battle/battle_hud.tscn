@@ -179,7 +179,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_type_variation = &"GreenButton"
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 18
 text = "Battle"
 
 [node name="GateBar" parent="." instance=ExtResource("3_gate")]
