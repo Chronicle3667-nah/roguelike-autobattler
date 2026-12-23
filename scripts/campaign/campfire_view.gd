@@ -6,6 +6,11 @@ extends Control
 ## ring around the fire, playing their idle animation.
 
 const FLAME := [Color("#c8321e"), Color("#f07828"), Color("#ffc850"), Color("#fff0b4")]
+## Hand-drawn campfire (Chronicle 2026-12-23, tools/make_campfire.py).
+const BASE := preload("res://Sprites/UI/camp/fire_base.png")
+const FLAMES := preload("res://Sprites/UI/camp/flames.png")
+const FRAMES := 8
+const FPS := 10.0
 const NIGHT := Color(0.04, 0.05, 0.14, 0.62)
 const STONE := Color("#5a5560")
 const STONE_HI := Color("#8a8494")
@@ -22,6 +27,8 @@ var _ground: Texture2D
 var _sparks: Array[Dictionary] = []
 var _flies: Array[Dictionary] = []
 var _spark_timer := 0.0
+var _smoke: Array[Dictionary] = []
+var _smoke_timer := 0.0
 var _rng := RandomNumberGenerator.new()
 var _tokens: Array[MonsterToken] = []
 
@@ -73,7 +80,20 @@ func _process(delta: float) -> void:
 	var center := _fire_center()
 	while _spark_timer <= 0.0:
 		_spark_timer += 0.09
-		_sparks.append({pos = center + Vector2(_rng.randf_range(-10, 10), -18), vel = Vector2(_rng.randf_range(-10, 10), -_rng.randf_range(40, 80)), life = _rng.randf_range(0.8, 1.6)})
+		_sparks.append({pos = center + Vector2(_rng.randf_range(-14, 14), -30), vel = Vector2(_rng.randf_range(-10, 10), -_rng.randf_range(40, 80)), life = _rng.randf_range(0.8, 1.6)})
+	_smoke_timer -= delta
+	if _smoke_timer <= 0.0:
+		_smoke_timer = 0.35
+		_smoke.append({pos = center + Vector2(_rng.randf_range(-6, 6), -70), vel = Vector2(_rng.randf_range(4, 12), -_rng.randf_range(18, 28)), life = 2.6, max = 2.6})
+	for puff in _smoke:
+		puff.life -= delta
+		puff.pos += puff.vel * delta
+	_smoke = _smoke.filter(func(s: Dictionary) -> bool: return s.life > 0.0)
+	# Firelight flickers on the team.
+	var glow := 0.94 + sin(_time * 9.0) * 0.03 + sin(_time * 13.7) * 0.03
+	for token in _tokens:
+		token.modulate = Color(1.0, 0.88, 0.76) * glow
+		token.modulate.a = 1.0
 	for spark in _sparks:
 		spark.life -= delta
 		spark.pos += spark.vel * delta
@@ -103,29 +123,22 @@ func _draw() -> void:
 			continue
 		var a := clampf(sin(_time * 2.0 + fly.seed * 3.0), 0.0, 1.0)
 		draw_rect(Rect2(p.floor(), Vector2(2, 2)), Color(0.85, 1.0, 0.5, a))
-	# Stone ring and logs.
-	for i in 9:
-		var ang := TAU * i / 9.0
-		var p := center + Vector2(cos(ang) * 34.0, sin(ang) * 16.0 + 6.0)
-		draw_rect(Rect2((p - Vector2(6, 4)).floor(), Vector2(12, 8)), STONE)
-		draw_rect(Rect2((p - Vector2(6, 4)).floor(), Vector2(12, 2)), STONE_HI)
-	draw_line(center + Vector2(-26, 10), center + Vector2(24, 0), LOG, 8.0)
-	draw_line(center + Vector2(-26, -2), center + Vector2(24, 10), LOG_HI, 8.0)
-	# Flames: stacked pixel tongues that flicker.
-	for layer in FLAME.size():
-		var h := 64.0 - layer * 14.0
-		var w := 26.0 - layer * 6.0
-		var pts := PackedVector2Array()
-		var steps := 6
-		for s in steps + 1:
-			var t := float(s) / steps
-			var x := -w + 2.0 * w * t
-			var tongue := (1.0 - absf(t - 0.5) * 2.0)
-			var y := -h * tongue * (0.75 + 0.25 * sin(_time * (8.0 + layer) + s * 1.7))
-			pts.append(center + Vector2(x, y + 4.0).floor())
-		pts.append(center + Vector2(w, 6.0))
-		pts.append(center + Vector2(-w, 6.0))
-		draw_colored_polygon(pts, FLAME[layer])
+	# The campfire: stone ring and logs, the flame loop on top, smoke.
+	draw_texture(BASE, (center - BASE.get_size() / 2.0 + Vector2(0, 6)).floor())
+	var frame := int(_time * FPS) % FRAMES
+	var fw := FLAMES.get_width() / float(FRAMES)
+	var fh := float(FLAMES.get_height())
+	var scale_y := 1.0 + flicker * 0.04
+	var flame_rect := Rect2(center + Vector2(-fw / 2.0, -fh * scale_y + 10.0), Vector2(fw, fh * scale_y))
+	draw_texture_rect_region(FLAMES, Rect2(flame_rect.position.round(), flame_rect.size.round()), Rect2(frame * fw, 0, fw, fh))
+	# A bright core glow over the flames' base.
+	draw_set_transform(center + Vector2(0, 4), 0.0, Vector2(1.0, 0.45))
+	draw_circle(Vector2.ZERO, 26.0 + flicker * 3.0, Color(1.0, 0.85, 0.45, 0.18))
+	draw_set_transform(Vector2.ZERO)
+	for puff in _smoke:
+		var life: float = puff.life / puff.max
+		var r: float = lerpf(12.0, 4.0, life)
+		draw_circle((puff.pos as Vector2).floor(), r, Color(0.55, 0.52, 0.58, 0.22 * life))
 	# Sparks.
 	for spark in _sparks:
 		var c: Color = FLAME[2] if spark.life > 0.6 else FLAME[1]

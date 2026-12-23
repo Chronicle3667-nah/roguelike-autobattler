@@ -66,10 +66,11 @@ func _ready() -> void:
 	%SaveLogButton.pressed.connect(_save_log)
 
 
-## A journal page on the darkened act map with a ribbon banner: gold for
+## A journal page with a ribbon banner: gold for
 ## Victory, torn dark red for Defeat (Chronicle 2026-12-23).
 func _style_page(won: bool) -> void:
-	MapBackdrop.add_to(self)
+	# No act map behind the result page (Chronicle 2026-12-23).
+	$Background.color = Color("#1d1510")
 	var panel: PanelContainer = $Center/Panel
 	panel.theme = JournalTheme.get_theme()
 	var page := StyleBoxTexture.new()

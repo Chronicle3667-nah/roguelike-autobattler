@@ -14,6 +14,8 @@ const RECRUIT_CHOICES := 3
 const BLESSING_CHOICES := 3
 ## Chance an Ambush is an elite fight.
 const AMBUSH_ELITE_CHANCE := 0.3
+## Width of each journal page.
+const PAGE_WIDTH := 480.0
 
 var _event: EventType
 ## Unstable Lab: its free Twist Serum was handed out (the lab page reopens on Back).
@@ -491,7 +493,8 @@ func _style_journal() -> void:
 	row.add_theme_constant_override(&"separation", 0)
 	art_panel.theme_type_variation = &""
 	art_panel.add_theme_stylebox_override(&"panel", JournalTheme.page_box("left"))
-	art_panel.custom_minimum_size = Vector2(360, 460)
+	# Both pages the same width (Chronicle 2026-12-23).
+	art_panel.custom_minimum_size = Vector2(PAGE_WIDTH, 460)
 	var frame := PanelContainer.new()
 	var frame_box := StyleBoxTexture.new()
 	frame_box.texture = preload("res://Sprites/UI/map/art_frame.png")
@@ -505,11 +508,11 @@ func _style_journal() -> void:
 	_art.custom_minimum_size = Vector2(256, 256)
 	var right := PanelContainer.new()
 	right.add_theme_stylebox_override(&"panel", JournalTheme.page_box("right"))
-	right.custom_minimum_size = Vector2(0, 460)
+	right.custom_minimum_size = Vector2(PAGE_WIDTH, 460)
 	row.add_child(right)
 	layout.reparent(right, false)
-	layout.custom_minimum_size.x = 500.0
-	_description.custom_minimum_size.x = 480.0
+	layout.custom_minimum_size.x = PAGE_WIDTH - 60.0
+	_description.custom_minimum_size.x = PAGE_WIDTH - 60.0
 	%TeamButton.theme_type_variation = &"ArcaneButton"
 	%TeamButton.theme = load("res://resources/ui/game_theme.tres")
 
@@ -517,7 +520,7 @@ func _style_journal() -> void:
 func _add_option(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(420, 44)
+	button.custom_minimum_size = Vector2(PAGE_WIDTH - 60.0, 44)
 	button.pressed.connect(action)
 	_options.add_child(button)
 	return button
