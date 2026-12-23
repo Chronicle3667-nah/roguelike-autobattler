@@ -107,14 +107,15 @@ func discard_at(screen_pos: Vector2) -> bool:
 ## The old drag-instruction line becomes the discard drop zone: dashed red
 ## box like the shop's Sell basket.
 func _style_discard_zone() -> void:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(DISCARD_COLOR, 0.08)
-	box.border_color = DISCARD_COLOR
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(4)
-	box.set_content_margin_all(4)
+	# Worn leather kit (Chronicle 2026-12-23): a sunken oxblood leather pocket.
+	var box := StyleBoxTexture.new()
+	box.texture = preload("res://Sprites/UI/leather/x2/discard.png")
+	box.set_texture_margin_all(12.0)
+	box.set_content_margin_all(6.0)
+	box.content_margin_left = 4.0
+	box.content_margin_right = 4.0
 	_hint.add_theme_stylebox_override(&"normal", box)
-	_hint.add_theme_color_override(&"font_color", DISCARD_COLOR)
+	_hint.add_theme_color_override(&"font_color", Color("#f2b8a0"))
 	_hint.custom_minimum_size.y = 36
 	_hint.tooltip_text = "Drop a gear piece here to discard it (no Gold). Sell gear in a shop instead to get Gold."
 	_hint.mouse_filter = Control.MOUSE_FILTER_PASS

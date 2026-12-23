@@ -125,7 +125,31 @@ def button():
     return im
 
 
-for name, im in (("panel", panel()), ("slot", slot(STITCH)), ("slot_heal", slot(STITCH_GREEN, True)), ("button", button())):
+def discard():
+    """Discard drop zone: a sunken pocket of oxblood leather, darker at the
+    top like a hole, with iron-red edges and brass corner studs."""
+    W, H = 24, 18
+    OX = (96, 36, 32, 255)
+    OX_DARK = (62, 22, 22, 255)
+    OX_EDGE = (140, 58, 46, 255)
+    im, px = frame(W, H, 1)
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            px[x, y] = OX
+    for x in range(1, W - 1):
+        px[x, 1] = OX_DARK
+        px[x, 2] = OX_DARK
+        px[x, 3] = OX_DARK if x % 2 else OX
+        px[x, H - 2] = OX_EDGE
+    for y in range(1, H - 1):
+        px[1, y] = OX_DARK
+        px[W - 2, y] = OX_EDGE
+    for sx, sy in ((1, 1), (W - 3, 1), (1, H - 3), (W - 3, H - 3)):
+        stud(px, sx, sy)
+    return im
+
+
+for name, im in (("discard", discard()), ("panel", panel()), ("slot", slot(STITCH)), ("slot_heal", slot(STITCH_GREEN, True)), ("button", button())):
     im.save(os.path.join(OUT, name + ".png"))
     im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(OUT, "x2", name + ".png"))
 print("ok")
