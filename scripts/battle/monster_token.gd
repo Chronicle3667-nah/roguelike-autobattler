@@ -34,10 +34,14 @@ func refresh() -> void:
 	queue_redraw()
 
 
+const CROWN := preload("res://Sprites/UI/icons16/crown.png")
+
+
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	if unit.is_leader:
-		draw_string(font, Vector2(-20, -24), "Leader", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(1, 0.85, 0.3))
+		# A crown over the leader's head (Chronicle 2026-12-23).
+		draw_texture(CROWN, Vector2(-8, -36))
 	for i in unit.gear.size():
 		draw_circle(Vector2(-10 + i * 10, 26), 3.5, Color(0.9, 0.75, 0.3))
 	if can_evolve:
