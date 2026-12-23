@@ -118,6 +118,30 @@ func set_gear(piece: GearData, price_text := "") -> void:
 	_fit_height()
 
 
+## Items (healing, mutation) on the same card kit (Chronicle 2026-12-23): the
+## item on its medallion (green healing, purple mutation), its name and
+## what it does under it.
+func set_item(item: ItemData) -> void:
+	monster = null
+	gear = null
+	disabled = false
+	if not is_node_ready():
+		await ready
+	_show_gear_parts(true)
+	_icon.monster = null
+	_gear_sprite.texture = PillMaker.item_data_badge(item, 2)
+	_name_label.text = item.display_name
+	_name_label.modulate = Color.WHITE
+	_rarity_label.text = ""
+	_rarity_label.visible = false
+	_gear_stats.text = "[center]%s[/center]" % Readable.on_parchment(Readable.format(item.description))
+	_show_traits(null)
+	_stars_pill.visible = false
+	_price_label.visible = false
+	RichTip.set_tip(self, "[b]%s[/b]\n%s" % [item.display_name, Readable.format(item.description)])
+	_fit_height()
+
+
 func _show_gear_parts(on: bool) -> void:
 	if on and _gear_sprite == null:
 		_gear_sprite = TextureRect.new()

@@ -43,16 +43,12 @@ func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full
 		column.add_theme_constant_override(&"separation", 6)
 		_cards.add_child(column)
 		if option is ItemData:
-			# A mutation item (boss chest, purple) or a healing item (green):
-			# its name on a plain card.
-			var item_card := Button.new()
+			# A mutation item (boss chest, purple) or a healing item (green),
+			# on the same card kit as monsters and gear.
+			var item_card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
 			item_card.custom_minimum_size = CARD_SIZE
-			item_card.focus_mode = Control.FOCUS_NONE
-			item_card.text = option.display_name
-			item_card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			item_card.add_theme_color_override(&"font_color", ItemBagFullDialog.COLOR if option.is_healing() else MutationMark.COLOR)
-			RichTip.set_tip(item_card, "[b]%s[/b]\n%s" % [option.display_name, Readable.format(option.description)])
 			column.add_child(item_card)
+			item_card.set_item(option)
 			item_card.pressed.connect(_on_pick.bind(option))
 		elif option is GearData:
 			var gear_card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
