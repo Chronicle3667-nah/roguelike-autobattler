@@ -6,6 +6,8 @@ extends Control
 ## evolution progress, active synergies).
 
 @onready var _board: TeamBoard = %Board
+## Live picture of the team on the act's ground (Chronicle 2026-12-23).
+var _showcase := TeamShowcase.new()
 @onready var _status: RichTextLabel = %Status
 @onready var _backpack_title: Label = %BackpackTitle
 @onready var _backpack: HFlowContainer = %Backpack
@@ -20,6 +22,10 @@ func _ready() -> void:
 	leather.theme_type_variation = &"LeatherPanel"
 	_backpack.add_sibling(leather)
 	_backpack.reparent(leather)
+	_board.add_sibling(_showcase)
+	_showcase.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_showcase.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_board.hide()
 	_close_button.pressed.connect(hide)
 	_dim.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed:
@@ -33,7 +39,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func open() -> void:
-	_board.show_roster(RunState.roster)
+	_showcase.show_roster(RunState.roster)
 	_status.text = _status_text()
 	_backpack_title.text = "GEAR BACKPACK %d/%d" % [RunState.gear_inventory.size(), GameData.balance.backpack_size]
 	for child in _backpack.get_children():

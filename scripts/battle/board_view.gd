@@ -318,7 +318,9 @@ func _release_unit(screen_pos: Vector2) -> void:
 	_full_tip.hide()
 	queue_redraw()
 	if _tokens.has(unit):
-		_tokens[unit].z_index = 0
+		# Back to its own layer: tray monsters draw over the tray (z 0 hid
+		# them behind it, the "leader disappears on click" bug).
+		_fit_tray_token(unit, _tokens[unit])
 	if not was_dragging:
 		if not _long_pressed:
 			unit_clicked.emit(unit)
@@ -381,7 +383,7 @@ func _cancel_drag() -> void:
 		_drag_ghost = null
 	_drag_gear = null
 	if _pressed_unit and _tokens.has(_pressed_unit):
-		_tokens[_pressed_unit].z_index = 0
+		_fit_tray_token(_pressed_unit, _tokens[_pressed_unit])
 	_pressed_unit = null
 	_dragging = false
 	queue_redraw()

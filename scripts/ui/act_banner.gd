@@ -115,6 +115,14 @@ func _new_part(band: Rect2) -> Dictionary:
 func _make_bolt(band: Rect2) -> void:
 	_bolt = 0.18
 	_bolt_points.clear()
+	if band_override.size.x > 0.0:
+		# Small spot (the Leader spot): a short spark along one edge, not a
+		# bolt across the whole monster.
+		var edge_y := band.position.y + (2.0 if _rng.randf() < 0.5 else band.size.y - 4.0)
+		var sx := _rng.randf_range(band.position.x + 4.0, band.end.x - 22.0)
+		for i in 4:
+			_bolt_points.append(Vector2(sx + i * 5.0, edge_y + (2.0 if i % 2 else -2.0)))
+		return
 	var x := _rng.randf_range(band.position.x + 20.0, band.end.x - 60.0)
 	var y := band.position.y + 2.0
 	_bolt_points.append(Vector2(x, y))

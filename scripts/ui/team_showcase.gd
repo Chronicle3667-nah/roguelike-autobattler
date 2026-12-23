@@ -1,0 +1,143 @@
+class_name TeamShowcase
+extends PanelContainer
+## Team & backpack view's team (Chronicle 2026-12-23): a framed live picture
+## of the board on the current act's ground, with its animated effects and
+## props, the frontline and backline, and the bench with the leader spot
+## below. The monsters play their idle animation like on the preparation
+## screen; hovering one shows its info. View only.
+
+## The bench sits in its own row here (there is no gate bar to put it on).
+const BENCH_Y := 330.0
+const BENCH_STEP := 60.0
+const LEADER_X := 300.0
+const SOCKET := 48.0
+## World area the picture must show (field rows, special slots, bench).
+const VIEW := Rect2(-300, 40, 650, 340)
+
+var _container := SubViewportContainer.new()
+var _viewport := SubViewport.new()
+var _world := Node2D.new()
+var _camera := Camera2D.new()
+var _fx := FieldFx.new()
+var _hits := Control.new()
+var _roster: Roster
+var _element: GameEnums.Element = GameEnums.Element.FIRE
+var _ground: Texture2D
+var _slot_tex: Texture2D
+var _leader_slot_tex: Texture2D
+var _tray_style := StyleBoxTexture.new()
+var _bench_tex: Texture2D = load("res://Sprites/UI/arcane/x2/bench_slot.png")
+var _socket_tex: Texture2D
+var _tokens: Array[MonsterToken] = []
+
+
+func _ready() -> void:
+	theme_type_variation = &"ArcaneTreeBox"
+	custom_minimum_size = Vector2(0, 340)
+	_container.stretch = true
+	_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_container)
+	_viewport.transparent_bg = false
+	_viewport.handle_input_locally = false
+	_viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	_container.add_child(_viewport)
+	_viewport.add_child(_world)
+	_world.draw.connect(_draw_world)
+	_world.add_child(_fx)
+	_world.add_child(_camera)
+	_camera.position = VIEW.get_center()
+	_tray_style.texture = load("res://Sprites/UI/arcane/x2/bench_tray.png")
+	_tray_style.set_texture_margin_all(24)
+	_tray_style.texture_margin_top = 30
+	_tray_style.texture_margin_bottom = 4
+	# Hover areas over the monsters, for their info tips (fills the same
+	# rect as the picture).
+	_hits.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_hits)
+	_container.resized.connect(_fit)
+
+
+func show_roster(roster: Roster) -> void:
+	_roster = roster
+	_element = RunState.act_map.theme if RunState.act_map else GameEnums.Element.FIRE
+	var name: String = ActBanner.NAMES[_element]
+	_ground = load("res://Sprites/UI/fields/%s_ground.png" % name)
+	_slot_tex = load("res://Sprites/UI/fields/%s_slot.png" % name)
+	_leader_slot_tex = load("res://Sprites/UI/fields/%s_leader.png" % name)
+	var leader := roster.leader()
+	_socket_tex = load("res://Sprites/UI/arcane/x2/leader_%s.png" % ActBanner.NAMES[leader.data.element if leader else _element])
+	_fx.setup(_element)
+	for token in _tokens:
+		token.queue_free()
+	_tokens.clear()
+	for unit in roster.units:
+		var token := MonsterToken.new()
+		_world.add_child(token)
+		token.setup(unit)
+		token.position = _position(unit)
+		token.can_evolve = roster.can_evolve(unit)
+		token.refresh()
+		token.z_index = 1
+		if not unit.is_on_field():
+			# Bench and leader spot: sized to their sockets.
+			token.scale = Vector2.ONE * 0.85
+		_tokens.append(token)
+	_world.queue_redraw()
+	_fit()
+
+
+## Board position of a monster here: field slots as on the board, the bench
+## and the leader spot in a row below.
+func _position(unit: MonsterInstance) -> Vector2:
+	match unit.zone:
+		GameEnums.Zone.BENCH:
+			return Vector2(_bench_x(unit.slot_index), BENCH_Y)
+		GameEnums.Zone.LEADER_BENCH:
+			return Vector2(LEADER_X, BENCH_Y)
+	return BoardLayout.slot_position(unit.zone, unit.slot_index)
+
+
+func _bench_x(index: int) -> float:
+	return (index - 3.5) * BENCH_STEP - 20.0
+
+
+func _fit() -> void:
+	var size := _container.size
+	if size.x <= 0.0 or size.y <= 0.0:
+		return
+	var zoom := minf(size.x / VIEW.size.x, size.y / VIEW.size.y)
+	_camera.zoom = Vector2.ONE * zoom
+	for child in _hits.get_children():
+		child.queue_free()
+	var xf := Transform2D(0.0, Vector2.ONE * zoom, 0.0, size / 2.0 - VIEW.get_center() * zoom)
+	for token in _tokens:
+		var hit := Control.new()
+		var side := BoardLayout.SLOT_RADIUS * 2.0 * zoom
+		hit.position = xf * token.position - Vector2.ONE * side / 2.0
+		hit.size = Vector2.ONE * side
+		hit.mouse_filter = Control.MOUSE_FILTER_PASS
+		RichTip.set_tip(hit, MonsterInfo.describe_bb(token.unit.data, token.unit))
+		_hits.add_child(hit)
+
+
+func _draw_world() -> void:
+	if _ground == null or _roster == null:
+		return
+	var rect := BoardView.GROUND_RECT
+	_world.draw_texture_rect(_ground, rect, false)
+	var r := BoardLayout.SLOT_RADIUS
+	var size := Vector2(r, r) * 2.0
+	for i in Roster.FIELD_ROW_SIZE:
+		for zone in [GameEnums.Zone.FRONT, GameEnums.Zone.BACK]:
+			_world.draw_texture_rect(_slot_tex, Rect2(BoardLayout.slot_position(zone, i) - Vector2(r, r), size), false)
+	if _roster.special_slot_unlocked:
+		for zone in [GameEnums.Zone.LEADER_SLOT_A, GameEnums.Zone.LEADER_SLOT_B]:
+			_world.draw_texture_rect(_leader_slot_tex, Rect2(BoardLayout.slot_position(zone, 0) - Vector2(r, r), size), false)
+	# Bench row in the arcane tray, with the leader's element socket.
+	var half := SOCKET / 2.0
+	var left := _bench_x(0) - half - 14.0
+	var tray := Rect2(left, BENCH_Y - half - 16.0, LEADER_X + half + 14.0 - left, SOCKET + 24.0)
+	_world.draw_style_box(_tray_style, tray)
+	for i in _roster.bench_size:
+		_world.draw_texture_rect(_bench_tex, Rect2(Vector2(_bench_x(i) - half, BENCH_Y - half), Vector2(SOCKET, SOCKET)), false)
+	_world.draw_texture_rect(_socket_tex, Rect2(Vector2(LEADER_X - half, BENCH_Y - half), Vector2(SOCKET, SOCKET)), false)
