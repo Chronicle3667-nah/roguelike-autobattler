@@ -22,9 +22,6 @@ const CARD_SIZE := Vector2(150, 150)
 @onready var _show_button: Button = %ShowButton
 
 
-const GAME_THEME := preload("res://resources/ui/game_theme.tres")
-
-
 func _ready() -> void:
 	hide()
 	# The title, cards and buttons on a paper sheet (Chronicle 2026-12-23).
@@ -73,12 +70,13 @@ func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full
 			card.set_monster(option)
 			card.disabled = bench_full
 			card.pressed.connect(_on_pick.bind(option))
-		# Cards keep their own kit on the paper sheet.
-		for child in column.get_children():
-			if child is MonsterCard:
-				child.theme = GAME_THEME
 		var hint := Label.new()
 		hint.text = hints[i] if i < hints.size() else ""
+		# Gear and items also say what they do (Chronicle 2026-12-23).
+		if option is GearData or option is ItemData:
+			var what := Readable.plain(option.description)
+			if what != "" and what != hint.text:
+				hint.text = what if hint.text == "" else "%s\n%s" % [hint.text, what]
 		hint.theme_type_variation = &"MutedLabel"
 		hint.custom_minimum_size.x = CARD_SIZE.x
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

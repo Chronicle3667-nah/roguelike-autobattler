@@ -273,7 +273,7 @@ func _on_gear_dropped(gear: Resource, unit: MonsterInstance) -> void:
 func _discard_gear(unit: MonsterInstance, piece: GearData) -> void:
 	if phase != Phase.PREPARATION or piece == null:
 		return
-	var answer := await hud.choice_dialog.ask("Discard %s?" % piece.display_name, "It's gone for good and gives no Gold. Sell gear in a shop to get Gold.", PackedStringArray(["Discard", "Cancel"]))
+	var answer := await hud.choice_dialog.ask_cards("Discard %s?" % piece.display_name, "It's gone for good and gives no Gold. Sell gear in a shop to get Gold.", [piece], PackedStringArray(["Discard", "Cancel"]))
 	if answer != 0:
 		return
 	if unit:
@@ -504,7 +504,7 @@ func _use_item(item: ItemData, unit: MonsterInstance) -> void:
 		var columns := PackedStringArray([
 			"[b]Before[/b]\n" + _mutation_line(unit.mutation),
 			"[b]After[/b]\n" + _mutation_line(unit.mutation_other)])
-		var answer := await hud.choice_dialog.ask("Twist Serum on %s" % unit.data.display_name, "Switch the inherited passive to the other sacrificed monster's.", PackedStringArray(["Confirm", "Cancel"]), columns, 0)
+		var answer := await hud.choice_dialog.ask("Twist Serum on %s" % unit.data.display_name, "Switch the inherited passive to the other sacrificed monster's.", PackedStringArray(["Confirm", "Cancel"]), columns, 0, [unit.mutation, unit.mutation_other])
 		if answer == 0:
 			RunState.twist_mutation(unit)
 		return
@@ -512,25 +512,26 @@ func _use_item(item: ItemData, unit: MonsterInstance) -> void:
 		hud.flash_message("%s already has a mutation" % unit.data.display_name)
 		return
 	var sources: Array[MonsterInstance] = []
-	var names := PackedStringArray()
+	var cards: Array = []
+	var hints := PackedStringArray()
 	for other in RunState.roster.units:
 		if other != unit and other.is_mutated():
 			sources.append(other)
-			names.append("%s (%s's passive)" % [other.data.display_name, other.mutation.display_name])
+			cards.append(other.data)
+			hints.append("%s's passive: %s" % [other.mutation.display_name, other.mutation.passive.display_name])
 	if sources.is_empty():
 		hud.flash_message("No mutated monster to take a mutation from")
 		return
 	var source := sources[0]
 	if sources.size() > 1:
-		names.append("Cancel")
-		var pick := await hud.choice_dialog.ask("Graft Stone", "Move which mutation to %s?" % unit.data.display_name, names)
+		var pick := await hud.choice_dialog.ask_cards("Graft Stone", "Move which mutation to %s?" % unit.data.display_name, cards, PackedStringArray(["Cancel"]), true, -1, hints)
 		if pick < 0 or pick >= sources.size():
 			return
 		source = sources[pick]
 	var columns := PackedStringArray([
 		"[b]Before[/b]\n%s: no mutation\n\n%s: %s" % [unit.data.display_name, source.data.display_name, _mutation_line(source.mutation)],
 		"[b]After[/b]\n%s: %s\n\n%s: no mutation" % [unit.data.display_name, _mutation_line(source.mutation), source.data.display_name]])
-	var answer := await hud.choice_dialog.ask("Graft Stone on %s" % unit.data.display_name, "Move the mutation from %s." % source.data.display_name, PackedStringArray(["Confirm", "Cancel"]), columns, 0)
+	var answer := await hud.choice_dialog.ask("Graft Stone on %s" % unit.data.display_name, "Move the mutation from %s." % source.data.display_name, PackedStringArray(["Confirm", "Cancel"]), columns, 0, [source.data, unit.data])
 	if answer == 0:
 		RunState.graft_mutation(source, unit)
 
@@ -583,11 +584,7 @@ static func _mutation_line(source: MonsterData) -> String:
 
 ## Lets the player take a piece of gear off; it returns to the inventory.
 func _ask_unequip(unit: MonsterInstance) -> void:
-	var options := PackedStringArray()
-	for piece in unit.gear:
-		options.append(piece.display_name)
-	options.append("Cancel")
-	var answer := await hud.choice_dialog.ask("Unequip gear", "Take a piece off %s? It goes back to your gear." % unit.data.display_name, options)
+	var answer := await hud.choice_dialog.ask_cards("Unequip gear", "Pick a piece to take off %s. It goes back to your gear." % unit.data.display_name, unit.gear, PackedStringArray(["Cancel"]), true)
 	if answer >= 0 and answer < unit.gear.size():
 		if not GearIntake.has_room():
 			hud.flash_message("The backpack is full")

@@ -381,11 +381,7 @@ func _ask_unequip(unit: MonsterInstance) -> void:
 			return
 	if unit.gear.is_empty():
 		return
-	var options := PackedStringArray()
-	for piece in unit.gear:
-		options.append(piece.display_name)
-	options.append("Cancel")
-	var answer := await _choice_dialog.ask("Unequip gear", "Take a piece off %s? It goes back to your backpack." % unit.data.display_name, options)
+	var answer := await _choice_dialog.ask_cards("Unequip gear", "Pick a piece to take off %s. It goes back to your backpack." % unit.data.display_name, unit.gear, PackedStringArray(["Cancel"]), true)
 	if answer < 0 or answer >= unit.gear.size():
 		return
 	if not GearIntake.has_room():

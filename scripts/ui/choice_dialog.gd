@@ -21,6 +21,66 @@ var _extra_columns: Array[Control] = []
 var _column_icons: Array[Control] = []
 
 const SPRITE_SCALE := 3
+const MONSTER_CARD_SCENE := preload("res://scenes/ui/monster_card.tscn")
+const CARD_SIZE := Vector2(150, 150)
+
+## Cards row (ask_cards), and how many leading answer indexes the cards take.
+var _card_row: HBoxContainer
+var _option_offset := 0
+
+
+## Like ask, with the monsters / gear / items shown as cards with their
+## picture and description (Chronicle 2026-12-23). `pickable`: the cards are
+## the choices (answer = card index) and `options` follow them (answer =
+## cards.size() + i). `hints`: a line under each card.
+func ask_cards(title: String, body: String, cards: Array, options: PackedStringArray, pickable := false, highlight := -1, hints: PackedStringArray = PackedStringArray()) -> int:
+	_build_cards(cards, pickable, hints)
+	_option_offset = cards.size() if pickable else 0
+	return await ask(title, body, options, PackedStringArray(), highlight, [], [], true, true)
+
+
+func _build_cards(cards: Array, pickable: bool, hints: PackedStringArray) -> void:
+	if _card_row == null:
+		_card_row = HBoxContainer.new()
+		_card_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		_card_row.add_theme_constant_override(&"separation", 12)
+		_buttons.add_sibling(_card_row)
+		_buttons.get_parent().move_child(_card_row, _buttons.get_index())
+	for child in _card_row.get_children():
+		child.queue_free()
+	_card_row.visible = not cards.is_empty()
+	for i in cards.size():
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override(&"separation", 6)
+		_card_row.add_child(column)
+		var card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
+		card.custom_minimum_size = CARD_SIZE
+		card.focus_mode = Control.FOCUS_NONE
+		column.add_child(card)
+		var thing: Resource = cards[i]
+		var line := ""
+		if thing is MonsterData:
+			card.set_monster(thing)
+		elif thing is GearData:
+			card.set_gear(thing)
+			line = Readable.plain(thing.description)
+		elif thing is ItemData:
+			card.set_item(thing)
+			line = Readable.plain(thing.description)
+		if i < hints.size() and hints[i] != "":
+			line = hints[i]
+		if pickable:
+			card.pressed.connect(_on_pressed.bind(i))
+		else:
+			card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if line != "":
+			var hint := Label.new()
+			hint.text = line
+			hint.theme_type_variation = &"MutedLabel"
+			hint.custom_minimum_size.x = CARD_SIZE.x
+			hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			column.add_child(hint)
 
 
 func _ready() -> void:
@@ -33,7 +93,11 @@ func _ready() -> void:
 ## `column_monsters` (optional): one monster per column, drawn big above
 ## it, with a ➜ between the first two (Evolve / Training compares).
 ## `option_icons` (optional): a texture per button (e.g. the branch symbols).
-func ask(title: String, body: String, options: PackedStringArray, columns: PackedStringArray = PackedStringArray(), highlight := -1, column_monsters: Array = [], option_icons: Array = [], compare := true) -> int:
+func ask(title: String, body: String, options: PackedStringArray, columns: PackedStringArray = PackedStringArray(), highlight := -1, column_monsters: Array = [], option_icons: Array = [], compare := true, _keep_cards := false) -> int:
+	if not _keep_cards:
+		_option_offset = 0
+		if _card_row:
+			_card_row.hide()
 	for node in _column_icons:
 		# Put a wrapped label back into its card before dropping the wrapper.
 		if node is VBoxContainer:
@@ -73,7 +137,7 @@ func ask(title: String, body: String, options: PackedStringArray, columns: Packe
 			button.add_theme_constant_override(&"icon_max_width", 24)
 		if i == highlight:
 			button.theme_type_variation = &"GreenButton"
-		button.pressed.connect(_on_pressed.bind(i))
+		button.pressed.connect(_on_pressed.bind(i + _option_offset))
 		_buttons.add_child(button)
 	show()
 	return await chosen
