@@ -128,7 +128,88 @@ def page():
     return im
 
 
+def tab():
+    """Small pill for the card's form stars (1x pixels, like the synergy
+    badges): ink outline with cut corners, a 1 px gold rim lit top-left,
+    worn parchment inside."""
+    W, H = 16, 20
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(H):
+        for x in range(W):
+            e = min(x, y, W - 1 - x, H - 1 - y)
+            corner = min(x, W - 1 - x) + min(y, H - 1 - y)
+            if corner < 2:
+                continue
+            if e == 0 or corner == 2:
+                c = INK
+            elif e == 1 or corner == 3:
+                c = GOLD_LIGHT if (x <= 1 or y <= 1) and x < W - 2 and y < H - 2 else GOLD_DARK
+            elif e == 2:
+                c = WORN
+            else:
+                c = PAPER
+            px[x, y] = c
+    return im
+
+
+def button():
+    """Plain button plate: ink outline with cut corners, gold bevel (lit top,
+    dark bottom), thin sepia line, parchment face. No ornaments."""
+    W, H = 24, 18
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(H):
+        for x in range(W):
+            e = min(x, y, W - 1 - x, H - 1 - y)
+            corner = min(x, W - 1 - x) + min(y, H - 1 - y)
+            if corner < 1:
+                continue
+            if e == 0 or corner == 1:
+                c = INK
+            elif e == 1:
+                c = GOLD_DARK if (y >= H - 2 or x >= W - 2) else GOLD_LIGHT
+            elif e == 2:
+                c = GOLD_DARK if y >= H - 3 else GOLD
+            elif e == 3:
+                c = SEPIA
+            elif y == 4:
+                c = PAPER_LIGHT
+            elif y >= H - 6:
+                c = STAIN
+            else:
+                c = PAPER
+            px[x, y] = c
+    return im
+
+
+def trough():
+    """Bar groove: ink outline, dark sepia inside with a shadow row on top,
+    so light numbers on the bar stay readable."""
+    W, H = 12, 8
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(H):
+        for x in range(W):
+            corner = min(x, W - 1 - x) + min(y, H - 1 - y)
+            if corner < 1:
+                continue
+            e = min(x, y, W - 1 - x, H - 1 - y)
+            if e == 0 or corner == 1:
+                c = INK
+            elif y == 1:
+                c = (62, 44, 30, 255)
+            else:
+                c = (92, 68, 46, 255)
+            px[x, y] = c
+    return im
+
+
 os.makedirs(os.path.join(OUT, "x2"), exist_ok=True)
+for name, im in (("button", button()), ("trough", trough())):
+    im.save(os.path.join(OUT, name + ".png"))
+    im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(OUT, "x2", name + ".png"))
+tab().save(os.path.join(OUT, "tab.png"))
 for name, im in (("card", card()), ("page", page())):
     im.save(os.path.join(OUT, name + ".png"))
     im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(OUT, "x2", name + ".png"))

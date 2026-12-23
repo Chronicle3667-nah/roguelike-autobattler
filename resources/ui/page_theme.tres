@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_mix/x2/card.png" id="1_jfsib"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_mix/x2/page.png" id="2_mqmcr"]
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_kk7uh"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_jfsib"]
 content_margin_left = 18.0
 content_margin_top = 8.0
 content_margin_right = 18.0
@@ -15,9 +15,9 @@ texture_margin_right = 18.0
 texture_margin_bottom = 18.0
 modulate_color = Color(0.6, 0.6, 0.6, 1)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qu6v6"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_mqmcr"]
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_7d0b6"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_kk7uh"]
 content_margin_left = 18.0
 content_margin_top = 8.0
 content_margin_right = 18.0
@@ -29,7 +29,7 @@ texture_margin_right = 18.0
 texture_margin_bottom = 18.0
 modulate_color = Color(1.12, 1.12, 1.12, 1)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bsodh"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_qu6v6"]
 content_margin_left = 18.0
 content_margin_top = 8.0
 content_margin_right = 18.0
@@ -41,7 +41,7 @@ texture_margin_right = 18.0
 texture_margin_bottom = 18.0
 modulate_color = Color(0.9, 0.9, 0.9, 1)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_1jjfj"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_7d0b6"]
 content_margin_left = 18.0
 content_margin_top = 8.0
 content_margin_right = 18.0
@@ -52,7 +52,7 @@ texture_margin_top = 18.0
 texture_margin_right = 18.0
 texture_margin_bottom = 18.0
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_u0hen"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bsodh"]
 content_margin_left = 18.0
 content_margin_top = 8.0
 content_margin_right = 18.0
@@ -64,7 +64,7 @@ texture_margin_right = 18.0
 texture_margin_bottom = 18.0
 modulate_color = Color(0.82, 0.82, 0.82, 1)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_ijjjy"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_1jjfj"]
 content_margin_left = 28.0
 content_margin_top = 12.0
 content_margin_right = 28.0
@@ -82,17 +82,17 @@ Button/colors/font_focus_color = Color(0.13725491, 0.105882354, 0.09019608, 1)
 Button/colors/font_hover_color = Color(0.13725491, 0.105882354, 0.09019608, 1)
 Button/colors/font_hover_pressed_color = Color(0.13725491, 0.105882354, 0.09019608, 1)
 Button/colors/font_pressed_color = Color(0.13725491, 0.105882354, 0.09019608, 1)
-Button/styles/disabled = SubResource("StyleBoxTexture_kk7uh")
-Button/styles/focus = SubResource("StyleBoxEmpty_qu6v6")
-Button/styles/hover = SubResource("StyleBoxTexture_7d0b6")
-Button/styles/hover_pressed = SubResource("StyleBoxTexture_bsodh")
-Button/styles/normal = SubResource("StyleBoxTexture_1jjfj")
-Button/styles/pressed = SubResource("StyleBoxTexture_u0hen")
+Button/styles/disabled = SubResource("StyleBoxTexture_jfsib")
+Button/styles/focus = SubResource("StyleBoxEmpty_mqmcr")
+Button/styles/hover = SubResource("StyleBoxTexture_kk7uh")
+Button/styles/hover_pressed = SubResource("StyleBoxTexture_qu6v6")
+Button/styles/normal = SubResource("StyleBoxTexture_7d0b6")
+Button/styles/pressed = SubResource("StyleBoxTexture_bsodh")
 HeaderLabel/base_type = &"Label"
 HeaderLabel/colors/font_color = Color(0.5411765, 0.39215687, 0.14117648, 1)
 Label/colors/font_color = Color(0.13725491, 0.105882354, 0.09019608, 1)
 MutedLabel/base_type = &"Label"
 MutedLabel/colors/font_color = Color(0.41960785, 0.32941177, 0.2509804, 1)
-Panel/styles/panel = SubResource("StyleBoxTexture_ijjjy")
-PanelContainer/styles/panel = SubResource("StyleBoxTexture_ijjjy")
+Panel/styles/panel = SubResource("StyleBoxTexture_1jjfj")
+PanelContainer/styles/panel = SubResource("StyleBoxTexture_1jjfj")
 RichTextLabel/colors/default_color = Color(0.13725491, 0.105882354, 0.09019608, 1)

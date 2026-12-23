@@ -51,7 +51,7 @@ func _ready() -> void:
 		_name_font.fixed_size = 0
 		_name_font.clear_cache()  # the copy carries glyphs cached at the fixed size
 	_traits_pill.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
-	_stars_pill.add_theme_stylebox_override(&"panel", _pill_style())
+	_stars_pill.add_theme_stylebox_override(&"panel", _star_tab_style())
 	_name_label.add_theme_font_override(&"font", _name_font)
 	_name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_name_label.clip_text = true
@@ -111,7 +111,7 @@ func set_gear(piece: GearData, price_text := "") -> void:
 	_gear_stats.text = "[center]%s[/center]" % Readable.on_parchment(MonsterInfo.stats_bbcode(piece).trim_suffix("."))
 	_show_traits(null)
 	_stars_pill.visible = true
-	_stars.text = "[center][color=#f3e7c9]T%d[/color][/center]" % piece.tier
+	_stars.text = "[center][color=#231b17]T%d[/color][/center]" % piece.tier
 	GoldText.apply(_price_label, price_text)
 	_price_label.visible = price_text != ""
 	RichTip.set_tip(self, MonsterInfo.describe_gear_bb(piece))
@@ -256,6 +256,17 @@ static func _trait_pill_style(color: Color) -> StyleBoxFlat:
 	var box := _pill_style()
 	box.bg_color = color.lerp(Color("#f3e7c9"), 0.45)
 	box.border_color = color.darkened(0.45)
+	return box
+
+
+## Hand-drawn star pill (kit mix, tools/make_kit_mix.py): gold-rimmed parchment tab.
+static func _star_tab_style() -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = preload("res://Sprites/UI/kit_mix/tab.png")
+	box.set_texture_margin_all(4.0)
+	box.set_content_margin_all(3.0)
+	box.content_margin_left = 4.0
+	box.content_margin_right = 4.0
 	return box
 
 
