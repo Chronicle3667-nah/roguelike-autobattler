@@ -518,10 +518,26 @@ def note():
     im.resize((128, 10), Image.NEAREST).save(os.path.join(OUT, "rule.png"))
 
 
+def simple_pin():
+    """The player's marker (Chronicle 2026-12-23: simpler, one colour for
+    every leader): a plain red map pin with a light dot."""
+    base, hi, lo = (200, 52, 40, 255), (240, 120, 96, 255), (120, 24, 20, 255)
+    im, d = canvas(18, 26)
+    d.polygon([(3, 12), (9, 25), (15, 12)], fill=lo)
+    d.polygon([(4, 12), (9, 23), (11, 15)], fill=base)
+    d.ellipse([1, 1, 17, 17], fill=base)
+    d.arc([2, 2, 16, 16], 160, 280, fill=hi, width=1)
+    d.arc([1, 1, 17, 17], 340, 100, fill=lo, width=2)
+    d.ellipse([6, 6, 11, 11], fill=(250, 236, 214, 255))
+    outline(im)
+    im.resize((36, 52), Image.NEAREST).save(os.path.join(OUT, "pin.png"))
+
+
 if __name__ == "__main__":
+    simple_pin()
     note()
     for i, n in enumerate(["fire", "water", "wind", "earth", "thunder"]):
         make_sheet(n, 100 + i * 17)
-        pin(n)
+
     lm_battle(); lm_elite(); lm_boss(); lm_event(); lm_shop(); lm_treasure(); lm_rest(); lm_mythic(); lm_start(); ink_tick()
     print("done")

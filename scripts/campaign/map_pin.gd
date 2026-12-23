@@ -1,13 +1,14 @@
 class_name MapPin
 extends Control
-## The player's marker on the campaign map (Chronicle 2026-12-23): a map pin
-## in the leader's element colour with the leader's face in its window
-## (tools/make_map.py draws the pins). Its tip sits on the position; it
-## bobs gently above a small shadow.
+## The player's marker on the campaign map: a simple red map pin
+## (tools/make_map.py), the same for every leader. Its tip sits on the
+## position; it bobs gently above a small shadow.
 
 const WINDOW_CENTER := Vector2(26, 26)
 const FACE_PIXELS := 16
-const TIP := Vector2(26, 70)
+const TIP := Vector2(18, 50)
+## Chronicle 2026-12-23: one simple red pin for every leader, no face.
+const SIMPLE := preload("res://Sprites/UI/map/pin.png")
 
 var _pin: Texture2D
 var _face: Texture2D
@@ -16,8 +17,8 @@ var _time := 0.0
 
 func setup(monster: MonsterData, element: GameEnums.Element) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pin = load("res://Sprites/UI/map/pin_%s.png" % ActBanner.NAMES[element])
-	_face = face_texture(monster.sprite) if monster and monster.sprite else null
+	_pin = SIMPLE
+	_face = null
 	queue_redraw()
 
 
