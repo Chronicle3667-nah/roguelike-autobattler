@@ -2,7 +2,8 @@
 look, deep indigo vellum, silver corner fittings, faint violet rune circles,
 glowing violet accents. Drawn by hand in code.
 Pieces (1x, 2x copies in x2/): panel, box, row_lit, row_dim, button,
-tab_on, tab_off, node, node_on.
+tab_on, tab_off, node, node_on, tree_frame, strip, arrow_l/r,
+bench_tray, bench_slot, bench_leader.
 python tools/make_arcane.py -> Sprites/UI/arcane/"""
 import os, random
 from PIL import Image
@@ -257,7 +258,68 @@ def arrow(direction):
     return im
 
 
-pieces = {"tree_frame": tree_frame(), "strip": strip(), "arrow_l": arrow(-1), "arrow_r": arrow(1), "panel": panel(), "box": box(), "row_lit": row(True), "row_dim": row(False), "button": button(),
+GOLD_DARK = (138, 98, 34, 255)
+GOLD = (214, 166, 64, 255)
+GOLD_LIGHT = (255, 226, 140, 255)
+
+
+def bench_tray():
+    """Bench tray (Chronicle 2026-12-23): a summoner's tab that sits on top
+    of the gate bar. Cut top corners, open flat bottom, silver brackets and
+    rune circles in the top corners, a violet glow line under the lip."""
+    W, H = 48, 32
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    px = im.load()
+    cloth(px, 0, 0, W, H, 9)
+    for y in range(H):
+        for x in range(W):
+            c = min(x, W - 1 - x) + y
+            if c < 3:
+                px[x, y] = (0, 0, 0, 0)
+            elif y == 0 or x in (0, W - 1) or c == 3:
+                px[x, y] = INK
+            elif y == 1 or x in (1, W - 2):
+                px[x, y] = VELLUM_LIGHT if (y == 1 or x == 1) else VELLUM_DARK
+    for x in range(3, W - 3):
+        px[x, 3] = GLOW_DARK
+    for x in range(1, W - 1):
+        px[x, H - 1] = INK
+        px[x, H - 2] = VELLUM_DARK
+    for cx in (9, W - 10):
+        rune_circle(px, cx, 12, 5)
+    bracket(px, 3, 3, 1, 1)
+    bracket(px, W - 4, 3, -1, 1)
+    return im
+
+
+def bench_slot(gold):
+    """A socket in the tray: dark inset with a faint rune ring; the leader
+    spot has a gold rim."""
+    W, H = 24, 24
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    px = im.load()
+    rim, rim_hi, rim_lo = (GOLD, GOLD_LIGHT, GOLD_DARK) if gold else (SILVER_DARK, SILVER, INK)
+    for y in range(H):
+        for x in range(W):
+            c = min(x, W - 1 - x) + min(y, H - 1 - y)
+            if c < 2:
+                continue
+            e = min(x, y, W - 1 - x, H - 1 - y)
+            if e == 0 or c == 2:
+                px[x, y] = INK
+            elif e == 1:
+                px[x, y] = rim_lo if (y == 1 or x == 1) else rim_hi
+            else:
+                px[x, y] = INSET
+    for x in range(2, W - 2):
+        px[x, 2] = INK
+    rune_circle(px, 12, 12, 8)
+    for x, y in ((3, 3), (W - 4, 3), (3, H - 4), (W - 4, H - 4)):
+        px[x, y] = rim
+    return im
+
+
+pieces = {"bench_tray": bench_tray(), "bench_slot": bench_slot(False), "bench_leader": bench_slot(True), "tree_frame": tree_frame(), "strip": strip(), "arrow_l": arrow(-1), "arrow_r": arrow(1), "panel": panel(), "box": box(), "row_lit": row(True), "row_dim": row(False), "button": button(),
           "tab_on": tab(True), "tab_off": tab(False), "node": node(False), "node_on": node(True)}
 for name, im in pieces.items():
     im.save(os.path.join(OUT, name + ".png"))

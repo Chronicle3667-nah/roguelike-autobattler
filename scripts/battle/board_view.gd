@@ -46,6 +46,28 @@ const GROUND_RECT := Rect2(-900, -800, 1800, 1700)
 var ground_texture: Texture2D
 var slot_texture: Texture2D
 var leader_texture: Texture2D
+## Bench tray (Chronicle 2026-12-23, trial): the bench and the leader spot
+## live in an arcane tray on top of the gate bar, a fixed size on screen
+## whatever the camera does. Drawn here so the tokens sit in it; hidden in
+## battle (the battle view shows the whole field down to the gate bar).
+## Returns the screen rect the tray may use; its bottom is the gate bar top.
+var tray_room: Callable = func() -> Rect2: return Rect2()
+const TRAY_SLOT := 48.0
+const TRAY_GAP := 6.0
+const TRAY_LABEL := 58.0
+const TRAY_SIDE := 14.0
+const TRAY_TOP := 16.0
+const TRAY_BOTTOM := 8.0
+const TRAY_HEIGHT := TRAY_SLOT + TRAY_TOP + TRAY_BOTTOM
+const TRAY_Z := 4
+const TRAY_TOKEN_Z := 5
+var _tray := Node2D.new()
+var _tray_screen := Rect2()
+var _tray_slot := TRAY_SLOT
+var _tray_style := StyleBoxTexture.new()
+var _tray_slot_tex: Texture2D = load("res://Sprites/UI/arcane/x2/bench_slot.png")
+var _tray_leader_tex: Texture2D = load("res://Sprites/UI/arcane/x2/bench_leader.png")
+var _tray_xf := Transform2D()
 ## "Field full" tooltip while a refused drag hovers the field, and after the drop.
 var _full_tip := PanelContainer.new()
 var _full_tip_time := 0.0
@@ -68,9 +90,17 @@ func _ready() -> void:
 	_full_tip.add_child(tip_label)
 	_full_tip.hide()
 	add_child(_full_tip)
+	_tray_style.texture = load("res://Sprites/UI/arcane/x2/bench_tray.png")
+	_tray_style.set_texture_margin_all(24)
+	_tray_style.texture_margin_top = 30
+	_tray_style.texture_margin_bottom = 4
+	_tray.z_index = TRAY_Z
+	_tray.draw.connect(_draw_tray)
+	add_child(_tray)
 
 
 func _process(delta: float) -> void:
+	_update_tray()
 	if _full_tip_time > 0.0:
 		_full_tip_time -= delta
 		if _full_tip_time <= 0.0 and not _over_full_field():
@@ -113,6 +143,7 @@ func refresh() -> void:
 		var token: MonsterToken = _tokens[unit]
 		if not (_dragging and unit == _pressed_unit):
 			token.position = BoardLayout.slot_position(unit.zone, unit.slot_index)
+			_fit_tray_token(unit, token)
 		token.can_evolve = roster.can_evolve(unit)
 		token.refresh()
 	_cap_badge.set_counts(roster.field_count(), roster.field_cap)
@@ -140,7 +171,8 @@ func show_enemies(wave: WaveData) -> void:
 func set_battle_mode(in_battle: bool) -> void:
 	interactive = not in_battle
 	for unit: MonsterInstance in _tokens:
-		_tokens[unit].visible = not (in_battle and unit.is_on_field())
+		# The tray hides in battle, and its monsters with it.
+		_tokens[unit].visible = not in_battle
 	for token in _enemy_tokens:
 		token.visible = not in_battle
 	_cap_badge.visible = not in_battle
@@ -230,7 +262,8 @@ func _input(event: InputEvent) -> void:
 				queue_redraw()
 			if _dragging:
 				_tokens[_pressed_unit].position = get_global_mouse_position()
-				_tokens[_pressed_unit].z_index = 5
+				_tokens[_pressed_unit].z_index = TRAY_TOKEN_Z + 2
+				_tokens[_pressed_unit].scale = Vector2.ONE
 				_update_full_tip()
 
 
@@ -372,9 +405,6 @@ func _draw() -> void:
 			_draw_slot(BoardLayout.slot_position(GameEnums.Zone.BACK, i, team), radius, Color(0.4, 0.7, 1.0, 0.5))
 	_draw_wanted_row(radius)
 	_draw_full_tint(radius)
-	for i in roster.bench_size:
-		_draw_slot(BoardLayout.slot_position(GameEnums.Zone.BENCH, i), radius, Color(0.7, 0.7, 0.7, 0.4))
-	_draw_slot(BoardLayout.slot_position(GameEnums.Zone.LEADER_BENCH, 0), radius, Color(1, 0.85, 0.3, 0.6))
 	if roster.special_slot_unlocked:
 		_draw_slot(BoardLayout.slot_position(GameEnums.Zone.LEADER_SLOT_A, 0), radius, Color(1, 0.85, 0.3, 0.8))
 		_draw_slot(BoardLayout.slot_position(GameEnums.Zone.LEADER_SLOT_B, 0), radius, Color(1, 0.85, 0.3, 0.8))
@@ -385,9 +415,6 @@ func _draw() -> void:
 	var label_dy := -radius - 6
 	draw_string(font, Vector2(label_x, BoardLayout.FRONT_Y + label_dy), "FRONTLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.9, 0.6, 0.4))
 	draw_string(font, Vector2(label_x, BoardLayout.BACK_Y + label_dy), "BACKLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.5, 0.75, 1.0))
-	var bench_x := BoardLayout.slot_position(GameEnums.Zone.BENCH, 0).x - radius
-	var benched := roster.units.filter(func(u: MonsterInstance) -> bool: return u.zone == GameEnums.Zone.BENCH).size()
-	draw_string(font, Vector2(bench_x, BoardLayout.BENCH_Y + label_dy), "BENCH %d/%d" % [benched, roster.bench_size], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.8, 0.8, 0.8))
 	draw_string(font, Vector2(field.position.x, 12), "Enemy side above", HORIZONTAL_ALIGNMENT_CENTER, field.size.x, 10, Color(1, 1, 1, 0.35))
 
 
@@ -429,3 +456,77 @@ func _draw_slot(center: Vector2, radius: float, color: Color) -> void:
 		draw_rect(rect.grow(-4), Color(color, 0.08))
 		return
 	draw_rect(rect, color, false, 2.0)
+
+
+## Bench tray layout: places it on the gate bar, works out where its sockets
+## are in the world for this camera, and keeps tray monsters screen-sized.
+func _update_tray() -> void:
+	var room: Rect2 = tray_room.call()
+	var shown := interactive and roster != null and room.size.x > 0.0
+	_tray.visible = shown
+	if not shown:
+		return
+	var count := roster.bench_size
+	var slot := TRAY_SLOT
+	var fixed := TRAY_SIDE * 2.0 + TRAY_LABEL + TRAY_GAP * 2.0
+	var width := fixed + (count + 1) * (slot + TRAY_GAP)
+	if width > room.size.x:
+		slot = (room.size.x - fixed) / (count + 1) - TRAY_GAP
+		width = room.size.x
+	var rect := Rect2(room.position.x + (room.size.x - width) / 2.0, room.end.y - TRAY_HEIGHT, width, TRAY_HEIGHT)
+	var xf := get_global_transform_with_canvas()
+	if rect == _tray_screen and xf == _tray_xf and BoardLayout.bench_world.size() == count:
+		return
+	_tray_screen = rect
+	_tray_slot = slot
+	_tray_xf = xf
+	var inv := xf.affine_inverse()
+	var y := rect.position.y + TRAY_TOP + slot / 2.0
+	var x0 := rect.position.x + TRAY_SIDE + TRAY_LABEL + slot / 2.0
+	var bench: Array[Vector2] = []
+	for i in count:
+		bench.append(inv * Vector2(x0 + i * (slot + TRAY_GAP), y))
+	BoardLayout.bench_world = bench
+	BoardLayout.leader_bench_world = inv * Vector2(rect.end.x - TRAY_SIDE - slot / 2.0, y)
+	for unit: MonsterInstance in _tokens:
+		if not (_dragging and unit == _pressed_unit):
+			_tokens[unit].position = BoardLayout.slot_position(unit.zone, unit.slot_index)
+			_fit_tray_token(unit, _tokens[unit])
+	_tray.queue_redraw()
+	queue_redraw()
+
+
+func _fit_tray_token(unit: MonsterInstance, token: MonsterToken) -> void:
+	if unit.is_on_field():
+		token.scale = Vector2.ONE
+		token.z_index = 0
+		return
+	var zoom := get_global_transform_with_canvas().get_scale().x
+	token.scale = Vector2.ONE * (_tray_slot / (BoardLayout.SLOT_RADIUS * 2.0)) / maxf(zoom, 0.01)
+	token.z_index = TRAY_TOKEN_Z
+
+
+func _draw_tray() -> void:
+	# Drawn in screen pixels, so the 2x kit stays crisp at any zoom.
+	_tray.draw_set_transform_matrix(get_global_transform_with_canvas().affine_inverse())
+	_tray.draw_style_box(_tray_style, _tray_screen)
+	var y := _tray_screen.position.y + TRAY_TOP
+	var size := Vector2(_tray_slot, _tray_slot)
+	var x := _tray_screen.position.x + TRAY_SIDE + TRAY_LABEL
+	for i in roster.bench_size:
+		_tray.draw_texture_rect(_tray_slot_tex, Rect2(Vector2(x + i * (_tray_slot + TRAY_GAP), y), size), false)
+	var leader_x := _tray_screen.end.x - TRAY_SIDE - _tray_slot
+	_tray.draw_texture_rect(_tray_leader_tex, Rect2(Vector2(leader_x, y), size), false)
+	# A thin silver divider between the bench and the leader spot.
+	var div_x := leader_x - TRAY_GAP
+	_tray.draw_line(Vector2(div_x, y + 4), Vector2(div_x, y + _tray_slot - 4), Color("#5a698a"), 2.0)
+	var font := ThemeDB.fallback_font
+	var benched := roster.units.filter(func(u: MonsterInstance) -> bool: return u.zone == GameEnums.Zone.BENCH).size()
+	var label_x := _tray_screen.position.x + TRAY_SIDE
+	_tray.draw_string(font, Vector2(label_x, y + _tray_slot / 2.0 - 4), "Bench", HORIZONTAL_ALIGNMENT_CENTER, TRAY_LABEL - 4, 13, Color("#d6b8ff"))
+	_tray.draw_string(font, Vector2(label_x, y + _tray_slot / 2.0 + 14), "%d/%d" % [benched, roster.bench_size], HORIZONTAL_ALIGNMENT_CENTER, TRAY_LABEL - 4, 13, Color("#e2e8f4"))
+
+
+## Height of the tray on screen (the prep camera keeps the field above it).
+static func tray_height() -> float:
+	return TRAY_HEIGHT

@@ -5,11 +5,7 @@ extends Node2D
 
 enum Phase { PREPARATION, BATTLE, RESULT }
 
-const PREP_CAMERA := Vector2(0, 225)
 ## Gate bar height at Normal text size.
-const GATE_BAR_HEIGHT := 154.0
-const ENEMY_CAMERA := Vector2(0, -225)
-const PREP_ZOOM := 1.1
 ## Battle: both sides fit between the status pill and the Gate bar.
 const CUTSCENE_SCENE := preload("res://scenes/battle/ultimate_cutscene.tscn")
 const BATTLE_CAMERA := Vector2(0, 55)
@@ -58,6 +54,13 @@ func _ready() -> void:
 			MetaProgress.mark_seen(spawn.instance.data)
 	board.roster = RunState.roster
 	board.is_over_sell_area = hud.is_over_sell_area
+	board.tray_room = func() -> Rect2:
+		var left: Control = hud.get_node("LeftColumn")
+		var right: Control = hud.get_node("RightColumn")
+		var x0 := left.get_global_rect().end.x + 8.0
+		var x1 := right.get_global_rect().position.x - 8.0
+		var bottom := hud.gate_bar.get_global_rect().position.y
+		return Rect2(x0, bottom - BoardView.tray_height(), x1 - x0, BoardView.tray_height())
 	board.unit_hovered.connect(_on_unit_hovered)
 	board.unit_clicked.connect(_on_unit_clicked)
 	board.sell_requested.connect(_on_sell_requested)
@@ -595,7 +598,7 @@ func _ask_unequip(unit: MonsterInstance) -> void:
 
 func _on_view_enemy_pressed() -> void:
 	_viewing_enemy = not _viewing_enemy
-	_move_camera(ENEMY_CAMERA if _viewing_enemy else _prep_camera(), PREP_ZOOM if _viewing_enemy else _prep_zoom())
+	_move_camera(_enemy_camera() if _viewing_enemy else _prep_camera(), _prep_zoom())
 	hud.set_view_enemy_text(_viewing_enemy)
 
 
@@ -905,32 +908,57 @@ func _receive_drops() -> void:
 	_refresh_ui()
 
 
-## Bigger text makes the gate bar taller and the side columns wider: the
-## board moves up and zooms out to stay in view between them.
-func _prep_camera() -> Vector2:
+## The field fits between the status pill and the bench tray on the gate bar
+## (bigger text grows the bar and the side columns; the board follows).
+## Zoom can go up to MAX_PREP_ZOOM now that the bench left the field.
+const MAX_PREP_ZOOM := 1.4
+
+
+## World span the prep view must show on one side: the front row label (or
+## the special leader slot) down to the back row.
+func _side_span() -> Vector2:
+	var radius := BoardLayout.SLOT_RADIUS
+	var top := minf(BoardLayout.FRONT_Y - radius - 22.0, BoardLayout.LEADER_SLOT_A_Y - radius)
+	return Vector2(top, BoardLayout.BACK_Y + radius)
+
+
+func _view_band() -> Vector2:
+	var top: float = hud.get_node("TopPill").get_global_rect().end.y + 8.0
+	var bottom: float = hud.gate_bar.get_global_rect().position.y - BoardView.tray_height() - 8.0
+	return Vector2(top, bottom)
+
+
+func _camera_for(world_mid_y: float) -> Vector2:
 	var zoom_level := _prep_zoom()
 	var left: Control = hud.get_node("LeftColumn")
 	var right: Control = hud.get_node("RightColumn")
 	var view := get_viewport().get_visible_rect().size
 	var middle := (left.get_global_rect().end.x + right.get_global_rect().position.x) / 2.0
-	var extra := maxf(0.0, hud.gate_bar.size.y - GATE_BAR_HEIGHT)
-	# Keep the bench row the same distance above the gate bar as at Normal.
-	var bench_screen := view.y / 2.0 + (BoardLayout.BENCH_Y - PREP_CAMERA.y) * PREP_ZOOM - extra
-	return Vector2((view.x / 2.0 - middle) / zoom_level, BoardLayout.BENCH_Y - (bench_screen - view.y / 2.0) / zoom_level)
+	var band := _view_band()
+	var screen_mid := (band.x + band.y) / 2.0
+	return Vector2((view.x / 2.0 - middle) / zoom_level, world_mid_y - (screen_mid - view.y / 2.0) / zoom_level)
 
 
-## Zoom that fits the field (and the cap badge on it) between the side columns.
+func _prep_camera() -> Vector2:
+	var span := _side_span()
+	return _camera_for((span.x + span.y) / 2.0)
+
+
+## Enemy view: the enemy side, mirrored, in the same band.
+func _enemy_camera() -> Vector2:
+	var span := _side_span()
+	return _camera_for(-(span.x + span.y) / 2.0)
+
+
+## Zoom that fits the field (and the cap badge on it) between the side
+## columns, and one side of it between the status pill and the tray.
 func _prep_zoom() -> float:
 	var left: Control = hud.get_node("LeftColumn")
 	var right: Control = hud.get_node("RightColumn")
 	var room := right.get_global_rect().position.x - left.get_global_rect().end.x
-	var needed := BoardView.needed_width()
-	# Also fit from the front row's label down to the bench, between the
-	# status pill and the gate bar.
-	var top: float = hud.get_node("TopPill").get_global_rect().end.y + 8.0
-	var bottom: float = hud.gate_bar.get_global_rect().position.y - 8.0
-	var span := (BoardLayout.BENCH_Y + BoardLayout.SLOT_RADIUS) - (BoardLayout.FRONT_Y - BoardLayout.SLOT_RADIUS - 22.0)
-	return clampf(minf(room / needed, (bottom - top) / span), 0.5, PREP_ZOOM)
+	var span := _side_span()
+	var band := _view_band()
+	return clampf(minf(room / BoardView.needed_width(), (band.y - band.x) / (span.y - span.x)), 0.5, MAX_PREP_ZOOM)
 
 
 func _move_camera(target: Vector2, zoom_level: float) -> void:

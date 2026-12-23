@@ -89,7 +89,7 @@ func start(player: Array[MonsterInstance], wave: WaveData, team_forms: Array[Lea
 			leader_unit = battle_unit
 	# A support leader on the leader bench still casts its ultimate from there.
 	if leader and not leader.is_dead() and leader_unit == null and ultimate_enabled:
-		leader_unit = _spawn(leader, GameEnums.Team.PLAYER, GameEnums.Row.NONE, BoardLayout.slot_position(GameEnums.Zone.LEADER_BENCH, 0))
+		leader_unit = _spawn(leader, GameEnums.Team.PLAYER, GameEnums.Row.NONE, BoardLayout.LEADER_BENCH_BATTLE)
 		leader_unit.apply_stats(player_tiers, team_forms, 1.0, false)
 		leader_unit.set_meta(&"benched", true)
 		units.erase(leader_unit)
