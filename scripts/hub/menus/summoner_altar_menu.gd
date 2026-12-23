@@ -16,6 +16,8 @@ static func build(panel: AreaPanel) -> void:
 	if viewed == null:
 		viewed = GameData.leader_by_id(MetaProgress.selected_leader) if MetaProgress.has_starting_leader() else GameData.leaders[0]
 		viewed_form = null
+	# Arcane summoner kit (Chronicle 2026-12-23).
+	panel.set_style(&"ArcanePanel", &"ArcaneButton")
 	var first := not MetaProgress.has_starting_leader()
 	if first:
 		panel.add_label("Choose your first leader for free. It acts like your class for each run.", 16, Color(1, 0.85, 0.4))
@@ -33,7 +35,7 @@ static func build(panel: AreaPanel) -> void:
 		viewed_form = form
 		panel.refresh())
 	var info_panel := PanelContainer.new()
-	info_panel.theme_type_variation = &"CardPanel"
+	info_panel.theme_type_variation = &"ArcaneBox"
 	info_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(info_panel)
 	var info_box := VBoxContainer.new()
@@ -62,8 +64,7 @@ static func _portraits(panel: AreaPanel) -> HBoxContainer:
 	for leader in GameData.leaders:
 		var item := FormButton.new()
 		item.setup(leader.base_form.monster, leader == viewed, 64.0)
-		item.button.theme_type_variation = &"NoteButton"
-		NotePin.attach(item.button)
+		item.button.theme_type_variation = &"ArcaneNodeButton"
 		var status := Label.new()
 		status.add_theme_font_size_override(&"font_size", 11)
 		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -116,7 +117,7 @@ static func _actions(panel: AreaPanel, right: VBoxContainer, first: bool) -> voi
 		_button(right, "Select %s" % viewed.display_name, func() -> void:
 			MetaProgress.select_leader(viewed)
 			panel.refresh(), false, &"GoldButton")
-	_button(right, "Back", panel.close, false, &"")
+	_button(right, "Back", panel.close, false, &"ArcaneButton")
 
 
 static func _button(parent: Control, text: String, action: Callable, disabled: bool, variation: StringName) -> Button:

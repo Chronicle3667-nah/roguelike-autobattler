@@ -25,6 +25,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func open(title: String, builder: Callable) -> void:
+	set_style(&"")
 	_title.text = title
 	_builder = builder
 	show()
@@ -36,6 +37,13 @@ func refresh() -> void:
 		child.queue_free()
 	_corner_label.text = ""
 	_builder.call(self)
+
+
+## Window look for one menu (e.g. the Summoner Altar's arcane kit);
+## open() resets it to the default.
+func set_style(variation: StringName, button_variation := &"") -> void:
+	($Panel as PanelContainer).theme_type_variation = variation
+	_close_button.theme_type_variation = button_variation
 
 
 ## Small text at the right end of the title line (e.g. the Essence count).

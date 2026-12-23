@@ -1,0 +1,202 @@
+"""Arcane summoner kit (Chronicle 2026-12-23, option B): a summoner's tome
+look, deep indigo vellum, silver corner fittings, faint violet rune circles,
+glowing violet accents. Drawn by hand in code.
+Pieces (1x, 2x copies in x2/): panel, box, row_lit, row_dim, button,
+tab_on, tab_off, node, node_on.
+python tools/make_arcane.py -> Sprites/UI/arcane/"""
+import os, random
+from PIL import Image
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "Sprites", "UI", "arcane")
+INK = (14, 11, 26, 255)
+VELLUM_DARK = (30, 24, 56, 255)
+VELLUM = (40, 33, 76, 255)
+VELLUM_MID = (48, 40, 90, 255)
+VELLUM_LIGHT = (66, 56, 118, 255)
+INSET = (24, 20, 44, 255)
+RULE = (74, 70, 120, 255)
+RUNE = (78, 62, 140, 255)
+SILVER_DARK = (90, 105, 136, 255)
+SILVER = (160, 172, 196, 255)
+SILVER_LIGHT = (226, 232, 244, 255)
+GLOW_DARK = (106, 72, 200, 255)
+GLOW = (154, 107, 255, 255)
+GLOW_LIGHT = (214, 184, 255, 255)
+DIM = (30, 28, 46, 255)
+DIM_EDGE = (58, 56, 82, 255)
+
+
+def base(W, H, cut=1):
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(H):
+        for x in range(W):
+            c = min(x, W - 1 - x) + min(y, H - 1 - y)
+            if c < cut:
+                continue
+            e = min(x, y, W - 1 - x, H - 1 - y)
+            px[x, y] = INK if (e == 0 or c == cut) else None or VELLUM
+    return im, px
+
+
+def cloth(px, x0, y0, x1, y1, seed):
+    rnd = random.Random(seed)
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            px[x, y] = rnd.choice((VELLUM,) * 10 + (VELLUM_MID,) * 3 + (VELLUM_DARK,))
+
+
+def bracket(px, x, y, dx, dy, n=5):
+    """Silver L-shaped corner fitting with a rivet."""
+    for i in range(n):
+        px[x + dx * i, y] = SILVER if i else SILVER_LIGHT
+        px[x, y + dy * i] = SILVER if i else SILVER_LIGHT
+        px[x + dx * i, y + dy] = SILVER_DARK
+        px[x + dx, y + dy * i] = SILVER_DARK
+    px[x + dx, y + dy] = SILVER_DARK
+    px[x + dx * 2, y + dy * 2] = SILVER_LIGHT
+
+
+def rune_circle(px, cx, cy, r):
+    for a in range(0, 360, 12):
+        import math
+        x = round(cx + r * math.cos(math.radians(a)))
+        y = round(cy + r * math.sin(math.radians(a)))
+        px[x, y] = RUNE
+    for dx, dy in ((0, -r + 2), (r - 2, 0), (0, r - 2), (-r + 2, 0)):
+        px[cx + dx, cy + dy] = RUNE
+
+
+def panel():
+    W, H = 48, 48
+    im, px = base(W, H, 2)
+    cloth(px, 1, 1, W - 1, H - 1, 3)
+    for y in range(H):
+        for x in range(W):
+            c = min(x, W - 1 - x) + min(y, H - 1 - y)
+            if c < 2:
+                px[x, y] = (0, 0, 0, 0)
+            elif min(x, y, W - 1 - x, H - 1 - y) == 0 or c == 2:
+                px[x, y] = INK
+            elif min(x, y, W - 1 - x, H - 1 - y) == 1:
+                px[x, y] = VELLUM_LIGHT if (y == 1 or x == 1) else VELLUM_DARK
+    for cx, cy in ((10, 10), (W - 11, 10), (10, H - 11), (W - 11, H - 11)):
+        rune_circle(px, cx, cy, 5)
+    bracket(px, 2, 2, 1, 1)
+    bracket(px, W - 3, 2, -1, 1)
+    bracket(px, 2, H - 3, 1, -1)
+    bracket(px, W - 3, H - 3, -1, -1)
+    return im
+
+
+def box():
+    W, H = 24, 24
+    im, px = base(W, H, 1)
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            px[x, y] = INSET
+    for x in range(1, W - 1):
+        px[x, 1] = INK
+        px[x, H - 2] = VELLUM
+    for y in range(3, H - 3):
+        px[3, y] = RULE
+        px[W - 4, y] = RULE
+    for x in range(3, W - 3):
+        px[x, 3] = RULE
+        px[x, H - 4] = RULE
+    for x, y in ((3, 3), (W - 4, 3), (3, H - 4), (W - 4, H - 4)):
+        px[x, y] = SILVER
+    return im
+
+
+def row(lit):
+    W, H = 24, 18
+    im, px = base(W, H, 1)
+    fill = VELLUM_MID if lit else DIM
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            px[x, y] = fill
+    edge, edge_hi = (GLOW_DARK, GLOW) if lit else (DIM_EDGE, DIM_EDGE)
+    for x in range(1, W - 1):
+        px[x, 1] = edge_hi
+        px[x, H - 2] = edge
+    for y in range(1, H - 1):
+        px[1, y] = edge_hi
+        px[W - 2, y] = edge
+    if lit:
+        for x in range(2, W - 2):
+            px[x, 2] = VELLUM_LIGHT
+        for x, y in ((3, 3), (W - 4, 3), (3, H - 4), (W - 4, H - 4)):
+            px[x, y] = GLOW_LIGHT
+    return im
+
+
+def button():
+    W, H = 24, 16
+    im, px = base(W, H, 1)
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            px[x, y] = VELLUM_MID
+    for x in range(1, W - 1):
+        px[x, 1] = SILVER_LIGHT
+        px[x, 2] = SILVER_DARK
+        px[x, H - 2] = VELLUM_DARK
+        px[x, H - 3] = VELLUM
+    for y in range(3, H - 2):
+        px[1, y] = VELLUM_LIGHT
+        px[W - 2, y] = VELLUM_DARK
+    return im
+
+
+def tab(on):
+    W, H = 24, 16
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(H):
+        for x in range(W):
+            if min(x, W - 1 - x) + y < 2:
+                continue
+            e = min(x, y, W - 1 - x)
+            if e == 0 or min(x, W - 1 - x) + y == 2:
+                px[x, y] = INK
+            elif y == 1:
+                px[x, y] = GLOW_LIGHT if on else SILVER_DARK
+            elif y == 2 and on:
+                px[x, y] = GLOW
+            else:
+                px[x, y] = (VELLUM_MID if on else DIM)
+    if on:
+        for x in range(1, W - 1):
+            px[x, H - 1] = VELLUM_MID
+    else:
+        for x in range(0, W):
+            px[x, H - 1] = INK
+    return im
+
+
+def node(on):
+    W, H = 24, 24
+    im, px = base(W, H, 1)
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            px[x, y] = INSET if not on else VELLUM_MID
+    edge = GLOW if on else RULE
+    for x in range(1, W - 1):
+        px[x, 1] = edge
+        px[x, H - 2] = edge
+    for y in range(1, H - 1):
+        px[1, y] = edge
+        px[W - 2, y] = edge
+    bracket(px, 1, 1, 1, 1, 4)
+    bracket(px, W - 2, 1, -1, 1, 4)
+    bracket(px, 1, H - 2, 1, -1, 4)
+    bracket(px, W - 2, H - 2, -1, -1, 4)
+    return im
+
+
+pieces = {"panel": panel(), "box": box(), "row_lit": row(True), "row_dim": row(False), "button": button(),
+          "tab_on": tab(True), "tab_off": tab(False), "node": node(False), "node_on": node(True)}
+for name, im in pieces.items():
+    im.save(os.path.join(OUT, name + ".png"))
+    im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(OUT, "x2", name + ".png"))
+print("ok")

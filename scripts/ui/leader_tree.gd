@@ -35,6 +35,7 @@ func build(leader: LeaderData, selected: LeaderFormData) -> void:
 			continue
 		var item := FormButton.new()
 		item.setup(form.monster, form == selected, NODE_SIZE, LABEL_WIDTH)
+		item.button.theme_type_variation = &"ArcaneNodeButton"  # arcane summoner kit
 		item.position = center - Vector2(LABEL_WIDTH / 2.0, NODE_SIZE / 2.0)
 		item.pressed.connect(form_selected.emit.bind(form))
 		add_child(item)

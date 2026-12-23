@@ -102,6 +102,7 @@ grow_vertical = 2
 theme_override_constants/separation = 8
 
 [node name="SynergyPanel" type="PanelContainer" parent="LeftColumn"]
+theme_type_variation = &"ArcanePanel"
 layout_mode = 2
 size_flags_vertical = 3
 
