@@ -60,13 +60,17 @@ func start(player: Array[MonsterInstance], wave: WaveData, team_forms: Array[Lea
 	var no_forms: Array[LeaderFormData] = []
 	var player_tiers := SynergyRules.active_tiers(player)
 	for unit in player:
+		if unit.is_dead():
+			continue
 		var in_special := unit.zone == GameEnums.Zone.LEADER_SLOT_A or unit.zone == GameEnums.Zone.LEADER_SLOT_B
 		var battle_unit := _spawn(unit, GameEnums.Team.PLAYER, unit.row(), BoardLayout.slot_position(unit.zone, unit.slot_index))
 		battle_unit.apply_stats(player_tiers, team_forms, 1.0, in_special)
+		# GDD step 2: the HP left from the last wave of this node.
+		battle_unit.hp = battle_unit.max_hp * unit.hp_fraction
 		if unit == leader:
 			leader_unit = battle_unit
 	# A support leader on the leader bench still casts its ultimate from there.
-	if leader and leader_unit == null and ultimate_enabled:
+	if leader and not leader.is_dead() and leader_unit == null and ultimate_enabled:
 		leader_unit = _spawn(leader, GameEnums.Team.PLAYER, GameEnums.Row.NONE, BoardLayout.slot_position(GameEnums.Zone.LEADER_BENCH, 0))
 		leader_unit.apply_stats(player_tiers, team_forms, 1.0, false)
 		leader_unit.set_meta(&"benched", true)
@@ -253,6 +257,15 @@ func _check_end() -> void:
 	if not enemy_alive or not player_alive:
 		running = false
 		finished.emit(not enemy_alive)
+
+
+## GDD step 2: player monsters keep the HP they have left after the wave;
+## the dead stay dead. Summons and the benched leader are left out.
+func store_player_health() -> void:
+	for battle_unit in units:
+		if battle_unit.team != GameEnums.Team.PLAYER or battle_unit.is_summon:
+			continue
+		battle_unit.instance.hp_fraction = clampf(battle_unit.hp / battle_unit.max_hp, 0.0, 1.0) if battle_unit.alive else 0.0
 
 
 ## Writes the enemies' HP back into the wave (for restarts). GDD round 8:

@@ -7,6 +7,8 @@ extends PanelContainer
 ## piece it lands on, or is unequipped.
 ## Mutation items (Twist Serum, Graft Stone) sit after the gear in purple;
 ## they don't count towards the 8 and are dragged onto a monster to use.
+## Under them, the 3-slot item bag (GDD healing items, in green): drag one
+## onto a monster between waves to use it.
 
 signal gear_drag_started(gear: GearData, index: int)
 signal item_drag_started(item: ItemData)
@@ -23,10 +25,13 @@ signal discard_requested(unit: MonsterInstance, piece: GearData)
 const DISCARD_COLOR := Color("#e06c5a")
 
 const SLOT_SIZE := Vector2(48, 48)
+## Item bag slots: 3 across the width of 4 backpack slots, so names fit.
+const BAG_SLOT_SIZE := Vector2(65, 48)
 const TIER_COLORS: Array[Color] = [Color("#9aa1b9"), Color("#5b9bff"), Color("#f2c14e")]
 
 var _inventory: Array[GearData] = []
 var _items: Array = []
+var _bag_row: HBoxContainer
 
 @onready var _slots: GridContainer = %Slots
 @onready var _recipes_button: Button = %RecipesButton
@@ -38,6 +43,9 @@ func _ready() -> void:
 	_place_recipes_button()
 	GameSettings.text_size_changed.connect(_place_recipes_button)
 	_recipes_button.pressed.connect(recipes_pressed.emit)
+	_bag_row = HBoxContainer.new()
+	_bag_row.add_theme_constant_override(&"separation", 4)
+	_slots.add_sibling(_bag_row)
 
 
 func show_gear(inventory: Array[GearData], items: Array = []) -> void:
@@ -57,6 +65,25 @@ func show_gear(inventory: Array[GearData], items: Array = []) -> void:
 			empty.custom_minimum_size = SLOT_SIZE
 			empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_slots.add_child(empty)
+
+
+## The item bag: healing items, then empty slots up to its size.
+func show_bag(bag: Array) -> void:
+	for child in _bag_row.get_children():
+		child.queue_free()
+	for i in maxi(GameData.balance.item_bag_size, bag.size()):
+		if i < bag.size():
+			var button := _item_slot(bag[i])
+			button.add_theme_color_override(&"font_color", ItemBagFullDialog.COLOR)
+			button.custom_minimum_size = BAG_SLOT_SIZE
+			_bag_row.add_child(button)
+		else:
+			var empty := PanelContainer.new()
+			empty.theme_type_variation = &"SlotPanel"
+			empty.custom_minimum_size = BAG_SLOT_SIZE
+			empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			empty.tooltip_text = "Item bag (healing items)"
+			_bag_row.add_child(empty)
 
 
 ## Backpack gear index under `screen_pos`, or -1.

@@ -59,6 +59,8 @@ var run_damage := {}
 var last_result := {}
 ## Consumable items carried (Twist Serum, Graft Stone), used in Preparation.
 var items: Array[ItemData] = []
+## GDD item bag: healing items (Potion, Mending Mist, Revive Ember), 3 slots.
+var bag: Array[ItemData] = []
 ## Mutations made this run (run end stats and the test bot).
 var mutations_made := 0
 ## GDD Mythic Trial: the active quest (null when none).
@@ -100,6 +102,7 @@ func start_run(leader_data: LeaderData) -> void:
 	monsters_summoned = 0
 	mutations_made = 0
 	items.clear()
+	bag.clear()
 	run_damage.clear()
 	last_result.clear()
 	progress.clear()
@@ -276,6 +279,34 @@ func mutate(first: MonsterInstance, second: MonsterInstance, result: MonsterData
 ## A Twist Serum or a Graft Stone, 50 / 50.
 func random_mutation_item() -> ItemData:
 	return GameData.item_of_kind(ItemData.Kind.TWIST_SERUM if rng.randf() < 0.5 else ItemData.Kind.GRAFT_STONE)
+
+
+## A healing item by the GDD odds: Potion 60%, Mending Mist 25%, Revive Ember 15%.
+func random_healing_item() -> ItemData:
+	var kinds := [ItemData.Kind.POTION, ItemData.Kind.MENDING_MIST, ItemData.Kind.REVIVE_EMBER]
+	var odds := GameData.balance.healing_odds
+	var roll := rng.randf() * (odds[0] + odds[1] + odds[2])
+	for i in 2:
+		if roll < odds[i]:
+			return GameData.item_of_kind(kinds[i])
+		roll -= odds[i]
+	return GameData.item_of_kind(kinds[2])
+
+
+func bag_has_room() -> bool:
+	return bag.size() < GameData.balance.item_bag_size
+
+
+## GDD: healing items sell for half their shop price, rounded down.
+func bag_sell_price(item: ItemData) -> int:
+	return item.price / 2
+
+
+func sell_bag_item(index: int) -> void:
+	var price := bag_sell_price(bag[index])
+	RunLog.add("Sold %s for %d Gold" % [bag[index].display_name, price])
+	bag.remove_at(index)
+	add_gold(price)
 
 
 ## Adds a mutation item; `source` names where it came from (run log).

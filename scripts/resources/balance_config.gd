@@ -40,6 +40,22 @@ extends Resource
 @export var shop_item_price: int = 6
 ## GDD: Gold a mutation item sells for.
 @export var item_sell_price: int = 3
+
+@export_group("Healing items")
+## GDD item bag: healing items carried, apart from the gear backpack.
+@export var item_bag_size: int = 3
+## GDD Potion: share of max HP healed on one monster.
+@export var potion_heal: float = 0.5
+## GDD Revive Ember: share of max HP a fallen monster comes back with.
+@export var revive_hp: float = 0.5
+## GDD Mending Mist: share of max HP healed on one row, or on the whole team.
+@export var mist_row_heal: float = 0.25
+@export var mist_team_heal: float = 0.15
+## GDD odds of a shop's healing slot and a healing reward choice:
+## Potion, Mending Mist, Revive Ember.
+@export var healing_odds: PackedFloat32Array = PackedFloat32Array([0.6, 0.25, 0.15])
+## GDD: chance that one node reward choice is a healing item.
+@export var reward_healing_chance: float = 0.25
 ## GDD: Special shop discount.
 @export var special_shop_discount: float = 0.25
 
