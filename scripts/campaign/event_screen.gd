@@ -33,6 +33,7 @@ func _ready() -> void:
 		RunState.start_run(GameData.leaders[0])
 		RunState.current_node = RunState.act_map.rows[0][0]
 	%TeamButton.pressed.connect(_team_view.open)
+	_style_journal()
 	# Treasure and Mythic Trial map nodes always open their own event; the
 	# Mythic Trial is no longer a random event (GDD round 6).
 	var node_type := RunState.current_node.type if RunState.current_node else MapNode.Type.EVENT
@@ -466,10 +467,49 @@ func _finish(text: String) -> void:
 	_add_option("Continue", RunState.complete_node)
 
 
+## An open journal on the darkened act map (Chronicle 2026-12-23): the
+## event's picture on the left page, title, story and choices in ink on the
+## right page.
+func _style_journal() -> void:
+	MapBackdrop.add_to(self)
+	var row: HBoxContainer = $Center/Row
+	var art_panel: PanelContainer = $Center/Row/ArtPanel
+	var layout: VBoxContainer = $Center/Row/Layout
+	var cover := PanelContainer.new()
+	cover.add_theme_stylebox_override(&"panel", JournalTheme.cover_box())
+	cover.theme = JournalTheme.get_theme()
+	$Center.add_child(cover)
+	row.reparent(cover, false)
+	row.add_theme_constant_override(&"separation", 0)
+	art_panel.theme_type_variation = &""
+	art_panel.add_theme_stylebox_override(&"panel", JournalTheme.page_box("left"))
+	art_panel.custom_minimum_size = Vector2(360, 460)
+	var frame := PanelContainer.new()
+	var frame_box := StyleBoxTexture.new()
+	frame_box.texture = preload("res://Sprites/UI/map/art_frame.png")
+	frame_box.set_texture_margin_all(16.0)
+	frame_box.set_content_margin_all(20.0)
+	frame.add_theme_stylebox_override(&"panel", frame_box)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	art_panel.add_child(frame)
+	_art.reparent(frame, false)
+	_art.custom_minimum_size = Vector2(256, 256)
+	var right := PanelContainer.new()
+	right.add_theme_stylebox_override(&"panel", JournalTheme.page_box("right"))
+	right.custom_minimum_size = Vector2(0, 460)
+	row.add_child(right)
+	layout.reparent(right, false)
+	layout.custom_minimum_size.x = 500.0
+	_description.custom_minimum_size.x = 480.0
+	%TeamButton.theme_type_variation = &"ArcaneButton"
+	%TeamButton.theme = load("res://resources/ui/game_theme.tres")
+
+
 func _add_option(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(360, 40)
+	button.custom_minimum_size = Vector2(420, 44)
 	button.pressed.connect(action)
 	_options.add_child(button)
 	return button

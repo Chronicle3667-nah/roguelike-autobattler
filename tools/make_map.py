@@ -533,7 +533,74 @@ def simple_pin():
     im.resize((36, 52), Image.NEAREST).save(os.path.join(OUT, "pin.png"))
 
 
+def journal():
+    """Event / run end journal: worn leather cover, left and right pages
+    (gutter shading on the inner side), an ink picture frame and the run end
+    banners. All 9-slice friendly; saved at 2x."""
+    rng = random.Random(11)
+    # Leather cover, 32x32, margin 10.
+    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0)); px = im.load()
+    for y in range(32):
+        for x in range(32):
+            e = min(x, y, 31 - x, 31 - y)
+            if (x < 2 or x > 29) and (y < 2 or y > 29) and e == 0:
+                continue
+            c = (92, 52, 30) if (x * 5 + y * 3 + rng.randint(0, 3)) % 7 else (80, 44, 26)
+            if e == 0:
+                c = (40, 22, 14)
+            elif e == 1:
+                c = (128, 78, 44)
+            elif e == 4:
+                c = (64, 34, 20) if (x + y) % 3 else (150, 110, 60)
+            px[x, y] = c + (255,)
+    im.resize((64, 64), Image.NEAREST).save(os.path.join(OUT, "journal_cover.png"))
+    # Pages 40x40, margin 12.
+    for side in ("left", "right"):
+        im = Image.new("RGBA", (40, 40), (0, 0, 0, 0)); px = im.load()
+        for y in range(40):
+            for x in range(40):
+                inner = 39 - x if side == "left" else x
+                outer = x if side == "left" else 39 - x
+                e = min(outer, y, 39 - y)
+                if e < 0:
+                    continue
+                base = (238, 222, 182) if (x * 7 + y * 13) % 11 else (230, 212, 170)
+                k = 1.0
+                if inner < 6:
+                    k = 0.74 + inner * 0.04
+                if e < 2:
+                    k *= 0.86
+                c = tuple(int(v * k) for v in base)
+                if e == 0:
+                    c = (150, 120, 80)
+                px[x, y] = c + (255,)
+        im.resize((80, 80), Image.NEAREST).save(os.path.join(OUT, "page_%s.png" % side))
+    # Ink picture frame, 24x24, margin 8.
+    im, d = canvas(24, 24)
+    d.rectangle([1, 1, 22, 22], fill=(226, 208, 164, 255))
+    d.rectangle([1, 1, 22, 22], outline=INK)
+    d.rectangle([3, 3, 20, 20], outline=INK_SOFT)
+    for x, y in ((1, 1), (22, 1), (1, 22), (22, 22)):
+        d.rectangle([x - 1, y - 1, x + 1, y + 1], fill=(150, 40, 28, 255))
+    im.resize((48, 48), Image.NEAREST).save(os.path.join(OUT, "art_frame.png"))
+    # Run end banners, 64x22, caps 14.
+    for name, base, hi, lo in (("victory", (214, 168, 64), (250, 220, 120), (120, 84, 24)),
+                               ("defeat", (150, 36, 36), (200, 80, 70), (70, 14, 16))):
+        im, d = canvas(64, 22)
+        d.polygon([(0, 6), (12, 6), (12, 20), (0, 20), (5, 13)], fill=lo + (255,))
+        d.polygon([(63, 6), (51, 6), (51, 20), (63, 20), (58, 13)], fill=lo + (255,))
+        d.rectangle([6, 2, 57, 17], fill=base + (255,))
+        d.line([(6, 3), (57, 3)], fill=hi + (255,))
+        d.line([(6, 16), (57, 16)], fill=lo + (255,))
+        if name == "defeat":  # torn notches
+            for x in (18, 33, 46):
+                d.polygon([(x, 17), (x + 2, 13), (x + 4, 17)], fill=(0, 0, 0, 0))
+        outline(im)
+        im.resize((128, 44), Image.NEAREST).save(os.path.join(OUT, "banner_%s.png" % name))
+
+
 if __name__ == "__main__":
+    journal()
     simple_pin()
     note()
     for i, n in enumerate(["fire", "water", "wind", "earth", "thunder"]):

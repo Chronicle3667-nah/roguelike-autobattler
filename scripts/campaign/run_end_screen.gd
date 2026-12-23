@@ -15,7 +15,7 @@ func _ready() -> void:
 	var result := RunState.last_result
 	var won: bool = result.get("won", false)
 	_banner.text = "Victory" if won else "Defeat"
-	_banner.modulate = Color("#6fdc8c") if won else Color("#e5533d")
+	_style_page(won)
 	var leader := RunState.leader
 	var mvp := RunState.mvp()
 	var rows := [
@@ -28,21 +28,83 @@ func _ready() -> void:
 		["Evolutions", str(RunState.evolutions_made)],
 		["MVP", "%s (%d damage)" % [mvp.data.display_name, roundi(RunState.run_damage[mvp])] if mvp else "-"],
 	]
-	for row in rows:
+	var icons := ["crown", "node_battle", "atk_melee", "", "gold_coin", "cl_beast", "form_star", "key_star"]
+	for i in rows.size():
+		var row: Array = rows[i]
 		var name_label := Label.new()
 		name_label.text = row[0]
 		name_label.theme_type_variation = &"MutedLabel"
+		if icons[i] != "" or i == 3:
+			var cell := HBoxContainer.new()
+			cell.add_theme_constant_override(&"separation", 6)
+			var icon := TextureRect.new()
+			icon.texture = load("res://Sprites/UI/icons/heart.png") if i == 3 else load("res://Sprites/UI/icons16/%s.png" % icons[i])
+			icon.custom_minimum_size = Vector2(16, 16)
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			cell.add_child(icon)
+			cell.add_child(name_label)
+			var value_label := Label.new()
+			value_label.text = row[1]
+			_stats.add_child(cell)
+			_stats.add_child(value_label)
+			continue
 		var value := Label.new()
 		value.text = row[1]
 		_stats.add_child(name_label)
 		_stats.add_child(value)
-	_team_board.show_roster(RunState.roster)
+	# The final team in the live showcase box, like Team & backpack.
+	var showcase := TeamShowcase.new()
+	_team_board.add_sibling(showcase)
+	_team_board.hide()
+	showcase.show_roster(RunState.roster)
 	_essence.text = "+%d Summoner Essence" % result.get("essence", 0)
 	var notes: PackedStringArray = result.get("notes", PackedStringArray())
 	_notes.text = "\n".join(notes)
 	_notes.visible = not notes.is_empty()
 	%BackButton.pressed.connect(func() -> void: get_tree().change_scene_to_file(RunState.HUB_SCENE))
 	%SaveLogButton.pressed.connect(_save_log)
+
+
+## A journal page on the darkened act map with a ribbon banner: gold for
+## Victory, torn dark red for Defeat (Chronicle 2026-12-23).
+func _style_page(won: bool) -> void:
+	MapBackdrop.add_to(self)
+	var panel: PanelContainer = $Center/Panel
+	panel.theme = JournalTheme.get_theme()
+	var page := StyleBoxTexture.new()
+	page.texture = load("res://Sprites/UI/kit_mix/x2/page.png")
+	page.set_texture_margin_all(28.0)
+	page.set_content_margin_all(30.0)
+	panel.add_theme_stylebox_override(&"panel", page)
+	var ribbon := PanelContainer.new()
+	var box := StyleBoxTexture.new()
+	box.texture = load("res://Sprites/UI/map/banner_%s.png" % ("victory" if won else "defeat"))
+	box.texture_margin_left = 28.0
+	box.texture_margin_right = 28.0
+	box.texture_margin_top = 12.0
+	box.texture_margin_bottom = 12.0
+	box.content_margin_left = 48.0
+	box.content_margin_right = 48.0
+	box.content_margin_top = 4.0
+	box.content_margin_bottom = 12.0
+	ribbon.add_theme_stylebox_override(&"panel", box)
+	ribbon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_banner.add_sibling(ribbon)
+	_banner.reparent(ribbon, false)
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.add_theme_color_override(&"font_color", Color("#3a2408") if won else Color("#ffe6d8"))
+	_essence.text = _essence.text
+	var essence_row := HBoxContainer.new()
+	essence_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var icon := TextureRect.new()
+	icon.texture = load("res://Sprites/UI/icons/essence.png")
+	icon.custom_minimum_size = Vector2(24, 24)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_essence.add_sibling(essence_row)
+	essence_row.add_child(icon)
+	_essence.reparent(essence_row, false)
 
 
 func _save_log() -> void:

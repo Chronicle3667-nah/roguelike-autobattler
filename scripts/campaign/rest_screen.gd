@@ -28,6 +28,12 @@ func _ready() -> void:
 		RunState.complete_node())
 	_search_button.pressed.connect(_search)
 	%TeamButton.pressed.connect(_team_view.open)
+	# Night camp on the act's ground (Chronicle 2026-12-23): choices as paper
+	# cards over the darkened act map.
+	MapBackdrop.add_to(self)
+	$Layout/Choices.theme = JournalTheme.get_theme()
+	%TeamButton.theme_type_variation = &"ArcaneButton"
+	$Layout/Subtitle.add_theme_color_override(&"font_color", Color("#f4e6c4"))
 
 
 func _search() -> void:
