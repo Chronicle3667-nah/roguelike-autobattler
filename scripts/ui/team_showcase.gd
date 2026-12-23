@@ -21,6 +21,10 @@ var _viewport := SubViewport.new()
 var _world := Node2D.new()
 var _camera := Camera2D.new()
 var _fx := FieldFx.new()
+## No act ground, effects or frame: just the slots, bench and monsters on a
+## transparent box (the run end page; Chronicle 2026-12-23). Set before
+## adding to the tree.
+var plain := false
 var _hits := Control.new()
 var _roster: Roster
 var _element: GameEnums.Element = GameEnums.Element.FIRE
@@ -34,12 +38,15 @@ var _tokens: Array[MonsterToken] = []
 
 
 func _ready() -> void:
-	theme_type_variation = &"ArcaneTreeBox"
+	if plain:
+		add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	else:
+		theme_type_variation = &"ArcaneTreeBox"
 	_container.stretch = true
 	_container.custom_minimum_size = (VIEW.size * ZOOM).floor()
 	_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_container)
-	_viewport.transparent_bg = false
+	_viewport.transparent_bg = plain
 	_viewport.handle_input_locally = false
 	_viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	_container.add_child(_viewport)
@@ -68,7 +75,10 @@ func show_roster(roster: Roster) -> void:
 	_leader_slot_tex = load("res://Sprites/UI/fields/%s_leader.png" % name)
 	var leader := roster.leader()
 	_socket_tex = load("res://Sprites/UI/arcane/x2/leader_%s.png" % ActBanner.NAMES[leader.data.element if leader else _element])
-	_fx.setup(_element)
+	if plain:
+		_fx.hide()
+	else:
+		_fx.setup(_element)
 	for token in _tokens:
 		token.queue_free()
 	_tokens.clear()
@@ -125,8 +135,8 @@ func _fit() -> void:
 func _draw_world() -> void:
 	if _ground == null or _roster == null:
 		return
-	var rect := BoardView.GROUND_RECT
-	_world.draw_texture_rect(_ground, rect, false)
+	if not plain:
+		_world.draw_texture_rect(_ground, BoardView.GROUND_RECT, false)
 	var r := BoardLayout.SLOT_RADIUS
 	var size := Vector2(r, r) * 2.0
 	for i in Roster.FIELD_ROW_SIZE:

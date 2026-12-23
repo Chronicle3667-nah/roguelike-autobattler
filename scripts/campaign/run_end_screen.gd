@@ -55,6 +55,8 @@ func _ready() -> void:
 		_stats.add_child(value)
 	# The final team in the live showcase box, like Team & backpack.
 	var showcase := TeamShowcase.new()
+	# No act ground in the box on the result page (Chronicle 2026-12-23).
+	showcase.plain = true
 	_team_board.add_sibling(showcase)
 	_team_board.hide()
 	showcase.show_roster(RunState.roster)
@@ -66,11 +68,10 @@ func _ready() -> void:
 	%SaveLogButton.pressed.connect(_save_log)
 
 
-## A journal page with a ribbon banner: gold for
+## A journal page on the darkened act map with a ribbon banner: gold for
 ## Victory, torn dark red for Defeat (Chronicle 2026-12-23).
 func _style_page(won: bool) -> void:
-	# No act map behind the result page (Chronicle 2026-12-23).
-	$Background.color = Color("#1d1510")
+	MapBackdrop.add_to(self)
 	var panel: PanelContainer = $Center/Panel
 	panel.theme = JournalTheme.get_theme()
 	var page := StyleBoxTexture.new()
