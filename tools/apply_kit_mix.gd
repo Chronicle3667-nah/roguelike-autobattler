@@ -21,7 +21,7 @@ func _init() -> void:
 	game.set_stylebox(&"panel", &"TooltipPanel", _box("page", 28.0, 12.0))
 	# Summoner Gate (Chronicle 2026-12-23: "make the entire summoner gate menu this style").
 	game.set_type_variation(&"MixPagePanel", &"PanelContainer")
-	var bar_page := _box("page", 28.0, 12.0)
+	var bar_page := _box("page_plain", 28.0, 12.0)
 	bar_page.content_margin_left = 20.0
 	bar_page.content_margin_right = 20.0
 	game.set_stylebox(&"panel", &"MixPagePanel", bar_page)

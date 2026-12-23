@@ -16,6 +16,7 @@
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_v1/slot.png" id="9_327ka"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/buttons/plaque_red.png" id="10_176s2"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_mix/x2/card.png" id="10_kt0xs"]
+[ext_resource type="Texture2D" path="res://Sprites/UI/kit_mix/x2/page_plain.png" id="11_2lbgj"]
 [ext_resource type="FontFile" path="res://Fonts/romulus_pixel.tres" id="12_g837t"]
 [ext_resource type="Texture2D" path="res://Sprites/UI/kit_mix/x2/page.png" id="14_176s2"]
 
@@ -482,7 +483,7 @@ content_margin_left = 20.0
 content_margin_top = 12.0
 content_margin_right = 20.0
 content_margin_bottom = 12.0
-texture = ExtResource("14_176s2")
+texture = ExtResource("11_2lbgj")
 texture_margin_left = 28.0
 texture_margin_top = 28.0
 texture_margin_right = 28.0

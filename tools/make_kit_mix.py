@@ -80,7 +80,7 @@ def card():
     return im
 
 
-def page():
+def page(rule=True):
     W, H = 117, 81
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     px = im.load()
@@ -112,14 +112,16 @@ def page():
                 px[x, y] = PAPER_LIGHT if px[x, y - 1] == INK and y < 4 else WORN
     # one thin ink rule (was two), plain corners with a single dot
     m = 7
-    for x in range(m, W - m):
+    for x in (range(m, W - m) if rule else ()):
         px[x, m] = RULE
         px[x, H - 1 - m] = RULE
-    for y in range(m, H - m):
+    for y in (range(m, H - m) if rule else ()):
         px[m, y] = RULE
         px[W - 1 - m, y] = RULE
     # toned-down corner flourish: a small sepia diagonal tick inside each corner
     for sx, sy, dx, dy in ((m + 2, m + 2, 1, 1), (W - 1 - m - 2, m + 2, -1, 1), (m + 2, H - 1 - m - 2, 1, -1), (W - 1 - m - 2, H - 1 - m - 2, -1, -1)):
+        if not rule:
+            continue
         for i in range(4):
             px[sx + dx * i, sy + dy * i] = SEPIA
         px[sx + dx * 2, sy] = SEPIA
@@ -210,7 +212,7 @@ for name, im in (("button", button()), ("trough", trough())):
     im.save(os.path.join(OUT, name + ".png"))
     im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(OUT, "x2", name + ".png"))
 tab().save(os.path.join(OUT, "tab.png"))
-for name, im in (("card", card()), ("page", page())):
+for name, im in (("card", card()), ("page", page()), ("page_plain", page(False))):
     im.save(os.path.join(OUT, name + ".png"))
     im.resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.path.join(OUT, "x2", name + ".png"))
 print("ok")
