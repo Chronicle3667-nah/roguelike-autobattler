@@ -12,7 +12,9 @@ const BENCH_STEP := 60.0
 const LEADER_X := 300.0
 const SOCKET := 48.0
 ## World area the picture must show (field rows, special slots, bench).
-const VIEW := Rect2(-300, 40, 650, 340)
+## Just the two field rows and the bench tray (Chronicle 2026-12-23).
+const VIEW := Rect2(-292, 62, 634, 306)
+const ZOOM := 0.86
 
 var _container := SubViewportContainer.new()
 var _viewport := SubViewport.new()
@@ -33,8 +35,8 @@ var _tokens: Array[MonsterToken] = []
 
 func _ready() -> void:
 	theme_type_variation = &"ArcaneTreeBox"
-	custom_minimum_size = Vector2(0, 340)
 	_container.stretch = true
+	_container.custom_minimum_size = (VIEW.size * ZOOM).floor()
 	_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_container)
 	_viewport.transparent_bg = false

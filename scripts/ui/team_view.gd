@@ -23,8 +23,8 @@ func _ready() -> void:
 	_backpack.add_sibling(leather)
 	_backpack.reparent(leather)
 	_board.add_sibling(_showcase)
-	_showcase.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_showcase.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_showcase.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_showcase.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_board.hide()
 	_close_button.pressed.connect(hide)
 	_dim.gui_input.connect(func(event: InputEvent) -> void:
