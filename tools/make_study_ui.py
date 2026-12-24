@@ -2,7 +2,7 @@
 wood bookshelf frame (rows of book spines in the top and bottom border)
 around a green leather desk top (9-slice, 16 px border), wax seal badges
 (on, off), brass-edged tabs and buttons (normal, hover, pressed, disabled)
-and glass vials (empty, full, ghost, too big) for the capacity bar.
+and ribbon bookmarks (empty, full, ghost, too big) for the capacity bar.
 Drawn at 1x with ink outline, saved at 2x.
 python tools/make_study_ui.py -> Sprites/UI/study/"""
 import os
@@ -119,44 +119,54 @@ def brass(name, W, H, fill):
         save(im, "%s_%s.png" % (name, state))
 
 
-def vial():
+def bookmark():
+    """Capacity bookmarks (Chronicle 2026-12-24): a ribbon with a notched
+    tail hanging from a brass clip. Empty is a faint outline."""
     rows = [
-        "..KKKK..",
-        "..KCCK..",
-        "..KGGK..",
-        ".KGLLGK.",
-        "KG....GK",
-        "KG....GK",
-        "KG....GK",
-        "KG....GK",
-        "KG....GK",
-        "KG....GK",
-        "KG....GK",
-        "KG....GK",
-        "KG....GK",
-        ".KG..GK.",
-        "..KKKK..",
+        ".BBBBBB.",
+        "BbbbbbbB",
+        ".KRRRRK.",
+        ".KRLRRK.",
+        ".KRLRRK.",
+        ".KRLRRK.",
+        ".KRLRRK.",
+        ".KRLRRK.",
+        ".KRLRRK.",
+        ".KRLRRK.",
+        ".KRLRRK.",
+        ".KRLRRK.",
+        ".KRRRRK.",
+        ".KRKKRK.",
+        ".KK..KK.",
         "........",
     ]
-    liquids = {"empty": None, "full": [(70, 200, 230), (160, 240, 255)], "ghost": [(120, 220, 140), (190, 250, 200)], "over": [(220, 70, 60), (255, 150, 130)]}
-    for state, liquid in liquids.items():
+    ribbons = {
+        "full": [(150, 36, 40), (204, 74, 70)],
+        "ghost": [(64, 130, 70), (120, 190, 120)],
+        "over": [(210, 60, 40), (255, 130, 100)],
+    }
+    for state in ("empty", "full", "ghost", "over"):
         im = Image.new("RGBA", (8, 16), (0, 0, 0, 0))
         px = im.load()
         for y, row in enumerate(rows):
             for x, ch in enumerate(row):
-                c = {"K": INK, "C": (150, 100, 60, 255), "G": (200, 230, 240, 255), "L": (230, 245, 250, 255)}.get(ch)
-                if ch == "." and 3 < y < 14 and 0 < x < 7 and rows[y][0] in "K." and row.count("K") == 2:
-                    c = (150, 168, 170, 255)
-                    if liquid and y >= 6:
-                        c = (liquid[1] if y == 6 or x == 2 else liquid[0]) + (255,)
+                c = None
+                if ch == "B":
+                    c = BRASS[1] + (255,) if state != "empty" else (120, 100, 70, 140)
+                elif ch == "b":
+                    c = BRASS[3] + (255,) if state != "empty" else (120, 100, 70, 140)
+                elif ch == "K":
+                    c = INK if state != "empty" else (120, 100, 70, 160)
+                elif ch in "RL" and state != "empty":
+                    c = (ribbons[state][1] if ch == "L" else ribbons[state][0]) + (255,)
                 if c:
                     px[x, y] = c
-        save(im, "vial_%s.png" % state)
+        save(im, "bookmark_%s.png" % state)
 
 
 frame()
 seal()
 brass("tab", 20, 14, [(60, 40, 26), (86, 58, 34), (108, 74, 44)])
 brass("button", 24, 16, [(120, 86, 34), (176, 136, 58), (204, 164, 78)])
-vial()
+bookmark()
 print("ok")

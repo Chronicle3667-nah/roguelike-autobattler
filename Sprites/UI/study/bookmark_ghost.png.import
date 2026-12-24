@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dh5dvtet5g04q"
-path="res://.godot/imported/vial_empty.png-3052681b423ebd912521fe577e11ad0f.ctex"
+uid="uid://bg3wcdspjdokm"
+path="res://.godot/imported/bookmark_ghost.png-d9e497a60501bc9f418e2a9ab86cc715.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Sprites/UI/study/vial_empty.png"
-dest_files=["res://.godot/imported/vial_empty.png-3052681b423ebd912521fe577e11ad0f.ctex"]
+source_file="res://Sprites/UI/study/bookmark_ghost.png"
+dest_files=["res://.godot/imported/bookmark_ghost.png-d9e497a60501bc9f418e2a9ab86cc715.ctex"]
 
 [params]
 

@@ -54,8 +54,8 @@ static func build(panel: AreaPanel) -> void:
 	capacity_label.text = "CAPACITY %d / %d  ·  Common 1, Rare 2" % [used, capacity]
 	right.add_child(capacity_label)
 	var bar := CapacityBar.new()
-	bar.vials = true
-	bar.custom_minimum_size.y = 32.0
+	bar.bookmarks = true
+	bar.custom_minimum_size.y = 38.0
 	right.add_child(bar)
 	bar.set_values(used, capacity)
 	var scroll := ScrollContainer.new()

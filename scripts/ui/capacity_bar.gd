@@ -31,16 +31,16 @@ func set_values(used_amount: int, total: int) -> void:
 ## A heated iron bar (Blacksmith forge; Chronicle 2026-12-24): one rod
 ## that glows hotter along its length as capacity is used.
 var heated := false
-## Glass vials that fill with glowing liquid (Research Center study;
+## Ribbon bookmarks, one per capacity point (Research Center study;
 ## Chronicle 2026-12-24).
-var vials := false
+var bookmarks := false
 ## Loaded up front: a texture first loaded inside _draw() can show blank
 ## until the next redraw on the Compatibility renderer.
-const VIALS := {
-	"empty": preload("res://Sprites/UI/study/vial_empty.png"),
-	"full": preload("res://Sprites/UI/study/vial_full.png"),
-	"ghost": preload("res://Sprites/UI/study/vial_ghost.png"),
-	"over": preload("res://Sprites/UI/study/vial_over.png"),
+const BOOKMARKS := {
+	"empty": preload("res://Sprites/UI/study/bookmark_empty.png"),
+	"full": preload("res://Sprites/UI/study/bookmark_full.png"),
+	"ghost": preload("res://Sprites/UI/study/bookmark_ghost.png"),
+	"over": preload("res://Sprites/UI/study/bookmark_over.png"),
 }
 
 
@@ -48,8 +48,8 @@ func _draw() -> void:
 	if heated:
 		_draw_heated()
 		return
-	if vials:
-		_draw_vials()
+	if bookmarks:
+		_draw_bookmarks()
 		return
 	var cells := maxi(capacity, used + ghost)
 	var cell_width := minf(28.0, (size.x - CELL_GAP * (cells - 1)) / cells)
@@ -98,14 +98,14 @@ func _draw_heated() -> void:
 		draw_line(Vector2(x, inner.position.y), Vector2(x, inner.end.y), Color("#16100f"), 2.0)
 
 
-func _draw_vials() -> void:
+func _draw_bookmarks() -> void:
 	var cells := maxi(capacity, used + ghost)
 	var fits := used + ghost <= capacity
-	var step := minf(VIALS.empty.get_width() + 6.0, size.x / cells)
+	var step := minf(BOOKMARKS.empty.get_width() + 6.0, size.x / cells)
 	for i in cells:
 		var state := "empty"
 		if i < used:
 			state = "full"
 		elif i < used + ghost:
 			state = "ghost" if fits else "over"
-		draw_texture(VIALS[state], Vector2(i * step, 0))
+		draw_texture(BOOKMARKS[state], Vector2(i * step, 0))
