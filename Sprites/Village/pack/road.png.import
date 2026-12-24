@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwpeguj8ebfjo"
-path="res://.godot/imported/backdrop_afternoon.png-de79e1fcdee3df085a5ccfaac714dbc7.ctex"
+uid="uid://b16v3nmyn5sot"
+path="res://.godot/imported/road.png-0b4ca30e5ac73d42f0782fd8665271ce.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Sprites/Village/pixellab/backdrop_afternoon.png"
-dest_files=["res://.godot/imported/backdrop_afternoon.png-de79e1fcdee3df085a5ccfaac714dbc7.ctex"]
+source_file="res://Sprites/Village/pack/road.png"
+dest_files=["res://.godot/imported/road.png-0b4ca30e5ac73d42f0782fd8665271ce.ctex"]
 
 [params]
 

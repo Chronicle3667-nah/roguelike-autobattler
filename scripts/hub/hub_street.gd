@@ -5,9 +5,6 @@ extends Node2D
 ## sends a few villagers walking past the NPC houses.
 
 const ROAD_DEPTH := 400.0
-const ROAD := preload("res://Sprites/Village/backdrop/road.png")
-const ROAD_EDGE := preload("res://Sprites/Village/backdrop/road_edge.png")
-const SIGN := preload("res://Sprites/Village/backdrop/shore_sign.png")
 ## The signpost to the sea shore, this far before the street's east end.
 const SHORE_SIGN_X := 110.0
 const VILLAGERS := 2
@@ -20,6 +17,7 @@ var fronts: Array[StreetFront] = []
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	VillageArt.warm()
 	var spans := layout.spans()
 	for i in layout.blocks.size():
 		var front := StreetFront.new()
@@ -63,7 +61,7 @@ func shore_sign_x() -> float:
 
 ## Interact targets of every front, and the way to the sea shore.
 func targets() -> Array[Dictionary]:
-	var result: Array[Dictionary] = [{"x": shore_sign_x(), "top": -SIGN.get_height() - 8.0, "label": "Go to the sea shore", "id": &"shore", "reach": 90.0}]
+	var result: Array[Dictionary] = [{"x": shore_sign_x(), "top": -VillageArt.size_of("shore_sign").y - 8.0, "label": "Go to the sea shore", "id": &"shore", "reach": 90.0}]
 	for front in fronts:
 		for target in front.targets():
 			target["front"] = front
@@ -74,6 +72,8 @@ func targets() -> Array[Dictionary]:
 ## Cobbled road, and the signpost to the sea shore at the east end.
 func _draw() -> void:
 	var total := length()
-	draw_texture_rect(ROAD, Rect2(-1024, 0, total + 2048, ROAD_DEPTH), true)
-	draw_texture_rect(ROAD_EDGE, Rect2(-1024, 0, total + 2048, ROAD_EDGE.get_height()), true)
-	draw_texture(SIGN, Vector2(shore_sign_x() - SIGN.get_width() / 2.0, -SIGN.get_height()))
+	var road_edge := VillageArt.tex("road_edge")
+	var sign := VillageArt.tex("shore_sign")
+	draw_texture_rect(VillageArt.tex("road"), Rect2(-1024, 0, total + 2048, ROAD_DEPTH), true)
+	draw_texture_rect(road_edge, Rect2(-1024, 0, total + 2048, road_edge.get_height()), true)
+	draw_texture(sign, Vector2(shore_sign_x() - sign.get_width() / 2.0, -sign.get_height()))

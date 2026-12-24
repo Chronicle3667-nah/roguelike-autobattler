@@ -43,9 +43,6 @@ var _touch: TouchControls
 var _room_strip: RoomStrip
 ## The sea shore, its own little place past the street's east end.
 var _shore: SeaShore
-## PixelLab trial backdrop: one screen-sized picture behind the street.
-var _pl_layer: CanvasLayer
-var _pl_backdrop: TextureRect
 
 @onready var _street: HubStreet = %Street
 @onready var _backdrop: Node2D = %Backdrop
@@ -90,14 +87,12 @@ func _ready() -> void:
 	%MapClose.pressed.connect(_toggle_map)
 	_map.hide()
 	_fade.color.a = 0.0
-	_pl_layer = CanvasLayer.new()
-	_pl_layer.layer = -1
-	add_child(_pl_layer)
-	_pl_backdrop = TextureRect.new()
-	_pl_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_pl_backdrop.stretch_mode = TextureRect.STRETCH_SCALE
-	_pl_layer.add_child(_pl_backdrop)
 	_apply_mood()
+	# The far picture repeats every 1280 px and has the sun in its middle.
+	# Over the whole street it drifts by a fifth of the walk, so shift it
+	# by half of that: the sun stays one sun from end to end.
+	var far: Parallax2D = $Backdrop/Far
+	far.scroll_offset.x = far.scroll_scale.x * (_street.length() - get_viewport_rect().size.x) / 2.0
 	# GDD: spawn right in front of the Gate.
 	_summoner.position = Vector2(_layout.center_of(_layout.place(MetaProgress.AREA_GATE)), 0)
 	_enter_street()
@@ -134,20 +129,6 @@ func _process(delta: float) -> void:
 		_area_label.text = _street.area_name_at(_summoner.position.x)
 		_check_rebuilds()
 	_update_target()
-	_place_pixellab_backdrop()
-
-
-## The trial backdrop is 3x its pixels, its fence base on the street's ground
-## line, and drifts slowly as the camera goes along the street.
-func _place_pixellab_backdrop() -> void:
-	if not _pl_layer.visible or _pl_backdrop.texture == null:
-		return
-	var view := get_viewport_rect().size
-	var size := _pl_backdrop.texture.get_size() * 3.0
-	_pl_backdrop.size = size
-	var half := view.x / 2.0
-	var along := clampf((_camera.position.x - half) / maxf(1.0, _street.length() - view.x), 0.0, 1.0)
-	_pl_backdrop.position = Vector2(-along * (size.x - view.x), STREET_GROUND_Y - 250.0 * 3.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -160,8 +141,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_map()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F8:
-		# Compare the hand-drawn village with the PixelLab trial.
-		VillageArt.current = &"hand" if VillageArt.use_pixellab() else &"pixellab"
+		# Compare the art pack with the older hand-drawn village.
+		VillageArt.toggle()
 		_apply_mood()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"ui_cancel") and _map.visible:
@@ -296,22 +277,9 @@ func _apply_mood() -> void:
 	_summoner.modulate = tint
 	if _shore:
 		_shore.apply_mood()
-	# PixelLab trial: its backdrop replaces the hand-drawn sky and meadow.
-	var pixellab := VillageArt.use_pixellab()
-	_pl_backdrop.texture = VillageArt.backdrop() if pixellab else null
-	_pl_backdrop.modulate = Color.WHITE if VillageMood.current() == &"afternoon" else tint
-	_update_art_visibility()
+	_street.queue_redraw()
 	for front in _street.fronts:
 		front.queue_redraw()
-
-
-## Which backdrop shows: none indoors or at the shore, else the chosen art.
-func _update_art_visibility() -> void:
-	var outside := _street.visible
-	var pixellab := VillageArt.use_pixellab()
-	_pl_layer.visible = outside and pixellab
-	$Backdrop/Far.visible = not pixellab
-	$Backdrop/Mid.visible = not pixellab
 
 
 ## Builder House village model: what is built and what is left.
@@ -413,7 +381,6 @@ func _enter_street(area_id: StringName = &"") -> void:
 func _set_street_visible(on: bool) -> void:
 	for node in [_street, _backdrop, _foreground]:
 		node.visible = on
-	_update_art_visibility()
 
 
 ## While indoors, the minimap shows the summoner at the room's door.

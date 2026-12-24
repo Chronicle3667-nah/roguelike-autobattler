@@ -1,10 +1,10 @@
 class_name StreetFront
 extends Node2D
 ## One building front on the hub street, standing on the ground line (y 0),
-## centred on its x. Placeholder drawing until PixelLab art exists (GDD Hub
-## page, Art needed): indoor fronts with a door, the forge, the market
-## stall, the Gate, NPC houses with lit windows, and ruins with scaffolding
-## and a sign for places that are still locked.
+## centred on its x. Drawn from the village art pack (its block's `art`
+## picture, animated where the pack has a strip); the hand-drawn set
+## (VillageArt, F8) keeps the old shape drawing. Locked places show ruins
+## with scaffolding and a sign either way.
 
 const OUTLINE := Color(0, 0, 0, 0.45)
 const WINDOW_LIT := Color(1.0, 0.82, 0.42)
@@ -21,11 +21,12 @@ var block: StreetBlock
 ## 0..1 while the rebuild animation plays (1 = standing).
 var _built := 1.0
 var _dust: Array[Vector2] = []
+var _frame := -1
 
 
 func setup(street_block: StreetBlock) -> void:
 	block = street_block
-	VillageArt.load_front(block.area_id)
+	VillageArt.warm()
 	MetaProgress.changed.connect(queue_redraw)
 	queue_redraw()
 
@@ -63,9 +64,11 @@ func play_rebuild() -> void:
 		queue_redraw(), 0.0, 1.0, REBUILD_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## The time of day's tint, as the hand-drawn fronts get it from the street.
-func modulate_for_mood() -> Color:
-	return Color.WHITE
+func _process(_delta: float) -> void:
+	# Animated fronts redraw when their frame changes.
+	if VillageArt.animates(block.art) and is_unlocked() and VillageArt.frame() != _frame:
+		_frame = VillageArt.frame()
+		queue_redraw()
 
 
 func _sign_x() -> float:
@@ -78,11 +81,11 @@ func _draw() -> void:
 		return
 	# Rebuild: the front grows up out of the ground in a dust cloud.
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, maxf(_built, 0.01)))
-	var art := VillageArt.front(block.area_id) if VillageArt.use_pixellab() else null
-	if art:
-		# PixelLab trial: its picture at 2x, standing on the street.
-		draw_texture_rect(art, Rect2(-art.get_width(), -art.get_height() * 2.0, art.get_width() * 2.0, art.get_height() * 2.0), false, modulate_for_mood())
-		draw_set_transform(Vector2.ZERO)
+	var art_size := VillageArt.size_of(block.art) if VillageArt.use_pack() else Vector2.ZERO
+	if art_size != Vector2.ZERO:
+		# Art pack: drawn 1:1 (already 2x pixels), standing on the street.
+		VillageArt.draw(self, block.art, Vector2(-art_size.x / 2.0, -art_size.y))
+		_draw_dust()
 		return
 	match block.kind:
 		StreetBlock.Kind.INDOOR:
@@ -96,6 +99,10 @@ func _draw() -> void:
 			_draw_gate()
 		StreetBlock.Kind.HOUSE:
 			_draw_house()
+	_draw_dust()
+
+
+func _draw_dust() -> void:
 	draw_set_transform(Vector2.ZERO)
 	if _built < 1.0:
 		for puff in _dust:

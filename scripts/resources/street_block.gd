@@ -12,7 +12,9 @@ enum Kind { INDOOR, OUTDOOR, GATE, HOUSE }
 @export var display_name: String = ""
 ## Size of the building front in world pixels (the summoner is about 64 tall).
 @export var size := Vector2(200, 280)
-## Placeholder colour until art exists.
+## Its picture in the village art pack (Sprites/Village/pack/<art>.png).
+@export var art: StringName
+## Placeholder colour, for the hand-drawn set.
 @export var color := Color(0.3, 0.35, 0.3)
 
 
