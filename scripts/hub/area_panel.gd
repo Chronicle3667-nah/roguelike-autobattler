@@ -43,7 +43,16 @@ func refresh() -> void:
 ## open() resets it to the default.
 func set_style(variation: StringName, button_variation := &"") -> void:
 	($Panel as PanelContainer).theme_type_variation = variation
+	($Panel as PanelContainer).remove_theme_stylebox_override(&"panel")
 	_close_button.theme_type_variation = button_variation
+	_close_button.show()
+
+
+## A window look given as a stylebox (the Gate's stone portal), and whether
+## the bottom Close button shows (menus with their own Back hide it).
+func set_box(box: StyleBox, show_close := true) -> void:
+	($Panel as PanelContainer).add_theme_stylebox_override(&"panel", box)
+	_close_button.visible = show_close
 
 
 ## Small text at the right end of the title line (e.g. the Essence count).
