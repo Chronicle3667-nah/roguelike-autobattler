@@ -37,6 +37,18 @@ var _message_tween: Tween
 var _status := ""
 var _timer_text := ""
 
+## Battle: the synergies (left) and the damage meter (right) each have a
+## tab on their screen edge that slides the panel away and back. The
+## choice is kept for the next battle.
+const SLIDE_TIME := 0.18
+var _left_tab: Button
+var _right_tab: Button
+var _left_hidden := false
+var _right_hidden := false
+var _left_shift := 0.0
+var _right_shift := 0.0
+var _in_battle := false
+
 
 func _ready() -> void:
 	# Act banner drawn for the act's element, with its light effect.
@@ -63,6 +75,10 @@ func _ready() -> void:
 	_pause_button.pressed.connect(pause_panel.open)
 	gear_panel.recipes_pressed.connect(recipe_menu.open)
 	_message_label.hide()
+	_left_tab = _make_side_tab(true)
+	_right_tab = _make_side_tab(false)
+	for node: Control in [self, $LeftColumn, $RightColumn, damage_meter]:
+		node.resized.connect(_place_columns, CONNECT_DEFERRED)
 	Engine.time_scale = GameSettings.default_speed
 	_update_speed_text()
 	update_run_mods()
@@ -80,6 +96,86 @@ func set_preparation(is_preparation: bool) -> void:
 	gate_bar.set_battle(not is_preparation)
 	inspect_panel.visible = is_preparation
 	damage_meter.visible = not is_preparation
+	# The backpack is only used between waves.
+	gear_panel.visible = is_preparation
+	_in_battle = not is_preparation
+	_left_tab.visible = _in_battle
+	_right_tab.visible = _in_battle
+	# Preparation always shows both columns; a battle restores the last choice.
+	_left_shift = _target_shift(true)
+	_right_shift = _target_shift(false)
+	_place_columns()
+
+
+func _make_side_tab(left: bool) -> Button:
+	var tab := Button.new()
+	tab.theme_type_variation = &"ArcaneButton"
+	tab.focus_mode = Control.FOCUS_NONE
+	tab.custom_minimum_size = Vector2(22, 60)
+	tab.size = tab.custom_minimum_size
+	tab.visible = false
+	add_child(tab)
+	tab.draw.connect(func() -> void: _draw_tab_arrow(tab, left))
+	tab.pressed.connect(func() -> void: _toggle_side(left))
+	_update_tab_tip(tab, left)
+	return tab
+
+
+## A small arrow pointing the way the panel will move.
+func _draw_tab_arrow(tab: Button, left: bool) -> void:
+	var hidden := _left_hidden if left else _right_hidden
+	# Left panel: points left to hide it, right to bring it back (mirrored on the right).
+	var dir := 1.0 if hidden == left else -1.0
+	var c := tab.size / 2.0
+	var col := Color("#ffe8a8") if tab.is_hovered() else Color("#e6d2a0")
+	tab.draw_colored_polygon(PackedVector2Array([
+		c + Vector2(5 * dir, 0), c + Vector2(-4 * dir, -7), c + Vector2(-4 * dir, 7)]), col)
+
+
+func _update_tab_tip(tab: Button, left: bool) -> void:
+	var hidden := _left_hidden if left else _right_hidden
+	var what := "synergies" if left else "battle damage"
+	tab.tooltip_text = ("Show " if hidden else "Hide ") + what
+
+
+func _toggle_side(left: bool) -> void:
+	if left:
+		_left_hidden = not _left_hidden
+	else:
+		_right_hidden = not _right_hidden
+	var tab := _left_tab if left else _right_tab
+	_update_tab_tip(tab, left)
+	tab.queue_redraw()
+	var tween := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var prop := "_left_shift" if left else "_right_shift"
+	tween.tween_method(func(v: float) -> void:
+		set(prop, v)
+		_place_columns(), get(prop), _target_shift(left), SLIDE_TIME)
+
+
+## How far a column slides off its screen edge (0 = in place).
+func _target_shift(left: bool) -> float:
+	if not _in_battle:
+		return 0.0
+	var column: Control = $LeftColumn if left else $RightColumn
+	if left:
+		return -(column.size.x + 8.0) if _left_hidden else 0.0
+	return column.size.x + 8.0 if _right_hidden else 0.0
+
+
+## Puts the side columns at their slide offsets and the tabs against them.
+func _place_columns() -> void:
+	var left_col: Control = $LeftColumn
+	var right_col: Control = $RightColumn
+	left_col.position.x = 8.0 + _left_shift
+	right_col.position.x = size.x - 8.0 - right_col.size.x + _right_shift
+	if _left_tab == null:
+		return
+	var left_panel: Control = left_col.get_node("SynergyPanel")
+	_left_tab.position = Vector2(left_col.position.x + left_col.size.x, left_col.position.y + minf(left_panel.size.y, 120.0) * 0.5 - 30.0)
+	_right_tab.position = Vector2(right_col.position.x - _right_tab.size.x, right_col.position.y + minf(damage_meter.size.y, 120.0) * 0.5 - 30.0)
+	_left_tab.position.x = maxf(_left_tab.position.x, 0.0)
+	_right_tab.position.x = minf(_right_tab.position.x, size.x - _right_tab.size.x)
 
 
 ## Blessing icons and the Ascension level next to the status pill.
