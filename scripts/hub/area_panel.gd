@@ -45,6 +45,10 @@ func set_style(variation: StringName, button_variation := &"") -> void:
 	($Panel as PanelContainer).theme_type_variation = variation
 	($Panel as PanelContainer).remove_theme_stylebox_override(&"panel")
 	_close_button.theme_type_variation = button_variation
+	for key in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
+		_close_button.remove_theme_stylebox_override(key)
+	for key in [&"font_color", &"font_hover_color", &"font_pressed_color"]:
+		_close_button.remove_theme_color_override(key)
 	_close_button.show()
 
 
@@ -53,6 +57,12 @@ func set_style(variation: StringName, button_variation := &"") -> void:
 func set_box(box: StyleBox, show_close := true) -> void:
 	($Panel as PanelContainer).add_theme_stylebox_override(&"panel", box)
 	_close_button.visible = show_close
+
+
+## The bottom Close button, for menus that restyle it (the Blacksmith's
+## iron plate). set_style() on the next open() clears the overrides.
+func close_button() -> Button:
+	return _close_button
 
 
 ## Small text at the right end of the title line (e.g. the Essence count).
