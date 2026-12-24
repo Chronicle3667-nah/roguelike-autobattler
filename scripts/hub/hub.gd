@@ -278,6 +278,8 @@ func _apply_mood() -> void:
 	_summoner.modulate = tint
 	if _shore:
 		_shore.apply_mood()
+	if _room:
+		_room.refresh()
 	_street.queue_redraw()
 	for child in _street.get_children():
 		if child is CanvasItem:

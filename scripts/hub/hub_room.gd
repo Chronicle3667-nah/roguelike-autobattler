@@ -7,8 +7,11 @@ extends Node2D
 ## into a west wing and an east wing, each with stations and things to look
 ## at. A slower back-wall layer (arches, banners, lamps) scrolls behind the
 ## stations. Leaving is by the door or Back. The floor is the room's y 0 and
-## the room spans x 0..width. Placeholder drawing until interior art exists;
-## spare floor is kept for stations of future features.
+## the room spans x 0..width. Art: the indoor art pack
+## (Sprites/Village/indoor, 2x pixels; animated strips of 6 frames at 8 a
+## second), every piece standing on the floor centred on its station. F8
+## (VillageArt) switches back to the older shape drawing. Spare floor is kept
+## for stations of future features.
 
 ## One screen; rooms are wider (ROOM_WIDTHS).
 const SCREEN_WIDTH := 1280.0
@@ -36,6 +39,34 @@ const STATUE_XS: Array[float] = [520.0, 820.0, 1720.0, 2000.0, 2280.0]
 const MONOLITH_X := 1450.0
 ## Builder House: a station that shows what is built and what is left.
 const VILLAGE_MODEL := &"village_model"
+## Indoor art pack: its pictures, and the ones with an animated strip.
+const ART := "res://Sprites/Village/indoor/"
+const ART_NAMES: Array[String] = [
+	"altar_alcove_empty", "altar_alcove_tablet", "altar_back", "altar_door", "altar_floor",
+	"altar_monolith", "altar_pedestal", "altar_pedestal_earth", "altar_pedestal_earth_selected",
+	"altar_pedestal_fire", "altar_pedestal_fire_selected", "altar_pedestal_thunder",
+	"altar_pedestal_thunder_selected", "altar_pedestal_unlit", "altar_pedestal_water",
+	"altar_pedestal_water_selected", "altar_pedestal_wind", "altar_pedestal_wind_selected",
+	"builder_back", "builder_blueprint_table", "builder_door", "builder_floor", "builder_lumber",
+	"builder_tool_rack", "builder_village_minis", "builder_village_model",
+	"builder_village_model_base", "library_back", "library_candle_desk", "library_door",
+	"library_floor", "library_librarian_table", "library_reading_nook", "library_shelf_capacity",
+	"library_shelf_essence", "library_shelf_gold", "library_shelf_life", "library_shelf_rerolls",
+	"research_back", "research_codex_shelves", "research_desk", "research_display_case_back",
+	"research_display_case_glass", "research_door", "research_floor", "research_milestone_board",
+	"research_milestone_board_lit", "research_milestone_lamps_lit", "research_specimen_jars_empty",
+	"research_specimen_jars_full",
+]
+const ART_ANIMS: Array[String] = [
+	"altar_alcove_tablet", "altar_back", "altar_monolith", "altar_pedestal_earth_selected",
+	"altar_pedestal_fire_selected", "altar_pedestal_thunder_selected",
+	"altar_pedestal_water_selected", "altar_pedestal_wind_selected", "builder_back",
+	"builder_blueprint_table", "library_back", "library_candle_desk", "library_librarian_table",
+	"library_reading_nook", "research_back", "research_desk", "research_specimen_jars_full",
+]
+## Milestone board: x of each element's lamp (Fire, Water, Wind, Earth,
+## Thunder) from the board's left edge.
+const BOARD_LAMPS_X: Array[float] = [36.0, 68.0, 100.0, 132.0, 164.0]
 const STONE_SHADER := "shader_type canvas_item;\nvoid fragment() {\n\tvec4 c = texture(TEXTURE, UV);\n\tfloat g = dot(c.rgb, vec3(0.3, 0.59, 0.11)) * 0.8 + 0.1;\n\tCOLOR = vec4(vec3(g), c.a);\n}"
 
 var area_id: StringName
@@ -54,6 +85,13 @@ var _beam := 0.0
 var _beam_to := Vector2.ZERO
 var _back: Node2D
 var _specimen: Sprite2D
+## In front of the specimen: the display case's glass.
+var _front: Node2D
+var _frame := -1
+## Loaded once, before drawing (a texture first loaded while drawing comes
+## out as a white box in the Compatibility renderer).
+static var _art := {}
+static var _anims := {}
 
 
 func _ready() -> void:
@@ -62,6 +100,47 @@ func _ready() -> void:
 	_back.show_behind_parent = true
 	_back.draw.connect(_draw_back)
 	add_child(_back)
+	_front = Node2D.new()
+	_front.z_index = 1
+	_front.draw.connect(_draw_front)
+	add_child(_front)
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_warm_art()
+
+
+static func _warm_art() -> void:
+	if not _art.is_empty():
+		return
+	for name in ART_NAMES:
+		_art[name] = load(ART + name + ".png")
+	for name in ART_ANIMS:
+		_anims[name] = load(ART + "animated/" + name + "_anim.png")
+
+
+func _use_art() -> bool:
+	return VillageArt.use_pack()
+
+
+## Draws a picture (its animation frame if it has one) standing on the floor
+## centred on x, its bottom `lift` above the floor. `part` (0..1) keeps only
+## that much of it from the left.
+func _art_at(canvas: CanvasItem, name: String, x: float, lift := 0.0, part := 1.0) -> void:
+	var picture: Texture2D = _anims.get(name, _art.get(name))
+	if picture == null:
+		return
+	var frames := VillageArt.FRAMES if _anims.has(name) else 1
+	var size := Vector2(picture.get_width() / float(frames), picture.get_height())
+	var shown := Vector2(roundf(size.x * part), size.y)
+	var at := Vector2(x - size.x / 2.0, -lift - size.y)
+	var frame := VillageArt.frame() if frames > 1 else 0
+	canvas.draw_texture_rect_region(picture, Rect2(at, shown), Rect2(Vector2(size.x * frame, 0), shown))
+
+
+func _process(_delta: float) -> void:
+	if _use_art() and VillageArt.frame() != _frame:
+		_frame = VillageArt.frame()
+		queue_redraw()
+		_back.queue_redraw()
 
 
 func setup(id: StringName, title: String) -> void:
@@ -100,6 +179,14 @@ func setup(id: StringName, title: String) -> void:
 	queue_redraw()
 	if _back:
 		_back.queue_redraw()
+		_front.queue_redraw()
+
+
+## Redraws every layer (after the art set or the time of day changes).
+func refresh() -> void:
+	queue_redraw()
+	_back.queue_redraw()
+	_front.queue_redraw()
 
 
 ## Back wall offset for the camera's room x (its left edge, 0 at the west
@@ -179,7 +266,24 @@ func refresh_statues() -> void:
 	queue_redraw()
 
 
+## Room name for the art pack's file names.
+func _art_room() -> String:
+	match area_id:
+		MetaProgress.AREA_RESEARCH_CENTER:
+			return "research"
+		MetaProgress.AREA_BUILDER_HOUSE:
+			return "builder"
+		MetaProgress.AREA_LIBRARY:
+			return "library"
+		MetaProgress.AREA_SUMMONER_ALTAR:
+			return "altar"
+	return ""
+
+
 func _draw() -> void:
+	if _use_art() and _art_room() != "":
+		_draw_art()
+		return
 	_draw_wall_trim(_wall_color())
 	draw_rect(Rect2(0, 0, width, HEIGHT - FLOOR_Y), FLOOR)
 	draw_rect(Rect2(0, 0, width, 6), FLOOR.darkened(0.35))
@@ -204,6 +308,13 @@ func _wall_color() -> Color:
 ## Back wall layer: the wall colour, tall arches with windows, banners and
 ## hanging lamps. Wider than the room so it covers the screen while offset.
 func _draw_back() -> void:
+	if _use_art() and _art_room() != "":
+		# Back walls are too wide for one texture as a side-by-side strip, so
+		# their 6 frames are stacked top to bottom.
+		var wall_art: Texture2D = _anims[_art_room() + "_back"]
+		var size := Vector2(wall_art.get_width(), wall_art.get_height() / float(VillageArt.FRAMES))
+		_back.draw_texture_rect_region(wall_art, Rect2(Vector2(-400, -FLOOR_Y), size), Rect2(Vector2(0, size.y * VillageArt.frame()), size))
+		return
 	var wall := _wall_color()
 	_back.draw_rect(Rect2(-400, -FLOOR_Y, width + 800, FLOOR_Y), wall)
 	var banner_colors := [Color(0.55, 0.2, 0.25), Color(0.2, 0.35, 0.55), Color(0.45, 0.32, 0.6)]
@@ -404,4 +515,83 @@ func _draw_altar() -> void:
 	if _beam > 0.0:
 		var width := 90.0 * _beam + 20.0
 		draw_rect(Rect2(_beam_to.x - width / 2.0, -FLOOR_Y, width, FLOOR_Y - 90.0), Color(1.0, 0.95, 0.75, 0.55 * _beam))
+		draw_circle(_beam_to, 80.0 * _beam, Color(1.0, 0.95, 0.8, 0.5 * _beam))
+
+
+## The art pack's room: floor band, the door (on the room, so it stays with
+## the Leave prompt while the wall scrolls behind) and the furniture.
+func _draw_art() -> void:
+	var room := _art_room()
+	draw_texture_rect(_art[room + "_floor"], Rect2(0, 0, width, HEIGHT - FLOOR_Y), true)
+	_art_at(self, room + "_door", door_x)
+	match area_id:
+		MetaProgress.AREA_BUILDER_HOUSE:
+			_art_at(self, "builder_lumber", 240.0)
+			_art_at(self, "builder_blueprint_table", 560.0)
+			_art_at(self, "builder_tool_rack", 1720.0)
+			# Village model: the base, then each landmark built or in ruins
+			# (48 x 48 cells: one column per place, row 0 built, row 1 ruined).
+			var model := 1330.0
+			_art_at(self, "builder_village_model_base", model)
+			var minis: Texture2D = _art["builder_village_minis"]
+			var areas := _model_areas()
+			for i in areas.size():
+				var row := 0 if MetaProgress.has_area(areas[i]) else 1
+				draw_texture_rect_region(minis, Rect2(model - 200 + 24 + i * 50, -150 + 8, 48, 48), Rect2(i * 48, row * 48, 48, 48))
+		MetaProgress.AREA_LIBRARY:
+			_art_at(self, "library_reading_nook", 240.0)
+			var shelves := {MetaProgress.PERK_EXTRA_LIFE: "life", MetaProgress.PERK_FORGE_CAPACITY: "capacity", MetaProgress.PERK_MUTATION_REROLL: "rerolls", MetaProgress.PERK_FAIR_PRICE: "gold", MetaProgress.PERK_ESSENCE_BONUS: "essence"}
+			for station in stations:
+				var arg: Variant = station.get("arg")
+				if shelves.has(arg):
+					_art_at(self, "library_shelf_" + shelves[arg], station.x)
+			_art_at(self, "library_librarian_table", 1440.0)
+			_art_at(self, "library_candle_desk", 2440.0)
+		MetaProgress.AREA_RESEARCH_CENTER:
+			# Specimen jars: six, filling one by one as more monsters are seen.
+			var seen := float(MetaProgress.seen_monsters.size())
+			var total := float(maxi(1, GameData.monsters.size()))
+			var full := clampi(ceili(seen / total * 6.0), 0, 6)
+			_art_at(self, "research_specimen_jars_empty", 320.0)
+			if full > 0:
+				_art_at(self, "research_specimen_jars_full", 320.0, 0.0, full / 6.0)
+			_art_at(self, "research_display_case_back", 545.0)
+			_art_at(self, "research_desk", 800.0)
+			_art_at(self, "research_codex_shelves", 1500.0)
+			# Milestone board: one lamp per element, lit when its codex is complete.
+			var board := Vector2(1880, -330)
+			draw_texture(_art["research_milestone_board"], board)
+			var lamps: Texture2D = _art["research_milestone_lamps_lit"]
+			for i in BOARD_LAMPS_X.size():
+				if _element_complete(i):
+					draw_texture_rect_region(lamps, Rect2(board + Vector2(BOARD_LAMPS_X[i] - 20, 88 - 20), Vector2(40, 40)), Rect2(i * 40, 0, 40, 40))
+		MetaProgress.AREA_SUMMONER_ALTAR:
+			_art_at(self, "altar_alcove_tablet", 210.0)
+			_art_at(self, "altar_alcove_empty", 2450.0)
+			_art_at(self, "altar_monolith", MONOLITH_X)
+			# Pedestals: dark while the leader is locked, its element once
+			# unlocked, and glowing (animated) for the selected leader.
+			for i in _statues.size():
+				var leader := _statue_leaders[i]
+				var element: String = GameEnums.Element.keys()[leader.element].to_lower()
+				var pedestal := "altar_pedestal_unlit"
+				if _shown_unlocked.get(leader.id, false):
+					pedestal = "altar_pedestal_" + element
+					if MetaProgress.selected_leader == leader.id:
+						pedestal += "_selected"
+				_art_at(self, pedestal, STATUE_XS[i])
+			_draw_beam()
+
+
+## The display case's glass, in front of the monster standing in it.
+func _draw_front() -> void:
+	if _use_art() and area_id == MetaProgress.AREA_RESEARCH_CENTER:
+		_art_at(_front, "research_display_case_glass", 545.0)
+
+
+## Unlock cutscene: a beam of light shines down on the statue.
+func _draw_beam() -> void:
+	if _beam > 0.0:
+		var beam_width := 90.0 * _beam + 20.0
+		draw_rect(Rect2(_beam_to.x - beam_width / 2.0, -FLOOR_Y, beam_width, FLOOR_Y - 90.0), Color(1.0, 0.95, 0.75, 0.55 * _beam))
 		draw_circle(_beam_to, 80.0 * _beam, Color(1.0, 0.95, 0.8, 0.5 * _beam))
