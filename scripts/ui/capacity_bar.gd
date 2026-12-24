@@ -31,11 +31,25 @@ func set_values(used_amount: int, total: int) -> void:
 ## A heated iron bar (Blacksmith forge; Chronicle 2026-12-24): one rod
 ## that glows hotter along its length as capacity is used.
 var heated := false
+## Glass vials that fill with glowing liquid (Research Center study;
+## Chronicle 2026-12-24).
+var vials := false
+## Loaded up front: a texture first loaded inside _draw() can show blank
+## until the next redraw on the Compatibility renderer.
+const VIALS := {
+	"empty": preload("res://Sprites/UI/study/vial_empty.png"),
+	"full": preload("res://Sprites/UI/study/vial_full.png"),
+	"ghost": preload("res://Sprites/UI/study/vial_ghost.png"),
+	"over": preload("res://Sprites/UI/study/vial_over.png"),
+}
 
 
 func _draw() -> void:
 	if heated:
 		_draw_heated()
+		return
+	if vials:
+		_draw_vials()
 		return
 	var cells := maxi(capacity, used + ghost)
 	var cell_width := minf(28.0, (size.x - CELL_GAP * (cells - 1)) / cells)
@@ -82,3 +96,16 @@ func _draw_heated() -> void:
 	for i in range(1, capacity):
 		var x := inner.position.x + step * i
 		draw_line(Vector2(x, inner.position.y), Vector2(x, inner.end.y), Color("#16100f"), 2.0)
+
+
+func _draw_vials() -> void:
+	var cells := maxi(capacity, used + ghost)
+	var fits := used + ghost <= capacity
+	var step := minf(VIALS.empty.get_width() + 6.0, size.x / cells)
+	for i in cells:
+		var state := "empty"
+		if i < used:
+			state = "full"
+		elif i < used + ghost:
+			state = "ghost" if fits else "over"
+		draw_texture(VIALS[state], Vector2(i * step, 0))

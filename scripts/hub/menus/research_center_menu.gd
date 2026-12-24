@@ -12,6 +12,8 @@ const MONSTER_CARD_SCENE := preload("res://scenes/ui/monster_card.tscn")
 const ALL := -1
 const GRID_HEIGHT := 400.0
 const DETAIL_WIDTH := 360.0
+const STUDY := "res://Sprites/UI/study/"
+const CREAM := Color("#fae8b4")
 
 ## Menu state kept while the panel refreshes.
 static var element_filter := ALL
@@ -21,11 +23,19 @@ static var selected_form: MonsterData
 
 
 static func build(panel: AreaPanel) -> void:
+	_style_window(panel)
 	var seen := MetaProgress.seen_base_forms()
 	var monsters := MetaProgress.codex_base_forms()
 	var columns := panel.add_split(DETAIL_WIDTH)
 	var left := columns[0]
-	var right := columns[1]
+	# The detail side on an open notebook page.
+	var page := PanelContainer.new()
+	JournalTheme.paper(page)
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns[1].add_child(page)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override(&"separation", 8)
+	page.add_child(right)
 	left.add_child(_milestone_track())
 	left.add_child(_filter_bar(panel, GameEnums.Element.keys(), element_filter, func(value: int) -> void: element_filter = value))
 	left.add_child(_filter_bar(panel, GameEnums.MonsterClass.keys(), class_filter, func(value: int) -> void: class_filter = value))
@@ -44,6 +54,8 @@ static func build(panel: AreaPanel) -> void:
 	capacity_label.text = "CAPACITY %d / %d  ·  Common 1, Rare 2" % [used, capacity]
 	right.add_child(capacity_label)
 	var bar := CapacityBar.new()
+	bar.vials = true
+	bar.custom_minimum_size.y = 32.0
 	right.add_child(bar)
 	bar.set_values(used, capacity)
 	var scroll := ScrollContainer.new()
@@ -77,18 +89,86 @@ static func build(panel: AreaPanel) -> void:
 		hint.theme_type_variation = &"MutedLabel"
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		right.add_child(hint)
+	JournalTheme.ink_colors(page)
 
 
-## "CODEX · N seen" and the 10 / 25 / 50 milestones (✓ once claimed).
-static func _milestone_track() -> Label:
+## Scholar's study look (Chronicle 2026-12-24, tools/make_study_ui.py): a
+## bookshelf frame around a green leather desk, brass Close.
+static func _style_window(panel: AreaPanel) -> void:
+	var box := StyleBoxTexture.new()
+	box.texture = load(STUDY + "frame.png")
+	box.set_texture_margin_all(32.0)
+	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.set_content_margin_all(36.0)
+	box.content_margin_top = 34.0
+	panel.set_box(box)
+	brass(panel.close_button(), "button")
+
+
+## Brass-edged look for a button: "tab" (filters) or "button" (Choose, Close).
+static func brass(button: Button, kind: String) -> void:
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var plate := StyleBoxTexture.new()
+		plate.texture = load(STUDY + "%s_%s.png" % [kind, state])
+		plate.set_texture_margin_all(8.0)
+		plate.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		plate.content_margin_left = 10.0
+		plate.content_margin_right = 10.0
+		plate.content_margin_top = 4.0
+		plate.content_margin_bottom = 5.0
+		button.add_theme_stylebox_override(state, plate)
+	button.add_theme_stylebox_override(&"hover_pressed", button.get_theme_stylebox(&"pressed"))
+	button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+	var text := Color("#2b1a0e") if kind == "button" else CREAM
+	for key in [&"font_color", &"font_hover_color"]:
+		button.add_theme_color_override(key, text)
+	button.add_theme_color_override(&"font_pressed_color", Color("#ffe08a") if kind == "tab" else Color("#2b1a0e"))
+	button.add_theme_color_override(&"font_hover_pressed_color", Color("#ffe08a") if kind == "tab" else Color("#2b1a0e"))
+	button.add_theme_color_override(&"font_disabled_color", Color("#9a9a9a"))
+
+
+## "CODEX · N seen" and the 10 / 25 / 50 milestones as a track of wax
+## seals, pressed once reached, each with its Essence reward.
+static func _milestone_track() -> HBoxContainer:
 	var balance := GameData.balance
-	var parts: PackedStringArray = []
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 8)
+	var title := _brass_label("CODEX · %d seen" % MetaProgress.seen_monsters.size())
+	row.add_child(title)
 	for i in balance.codex_seen_milestones.size():
 		var done := i < MetaProgress.codex_milestones_claimed
-		parts.append("%s%d seen +%d ✦" % ["✓ " if done else "", balance.codex_seen_milestones[i], balance.codex_seen_rewards[i]])
+		var line := ColorRect.new()
+		line.color = Color("#d6ac50") if done else Color(0.84, 0.67, 0.31, 0.35)
+		line.custom_minimum_size = Vector2(20, 2)
+		line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(line)
+		var seal := TextureRect.new()
+		seal.texture = load(STUDY + ("seal_on.png" if done else "seal_off.png"))
+		seal.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		seal.tooltip_text = "Reached" if done else "Not reached yet"
+		row.add_child(seal)
+		var label := _brass_label("%d" % balance.codex_seen_milestones[i])
+		label.modulate.a = 1.0 if done else 0.6
+		row.add_child(label)
+		var crystal := TextureRect.new()
+		crystal.texture = load("res://Sprites/UI/icons/essence.png")
+		crystal.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		crystal.modulate.a = label.modulate.a
+		row.add_child(crystal)
+		var reward := _brass_label("+%d" % balance.codex_seen_rewards[i])
+		reward.modulate.a = label.modulate.a
+		row.add_child(reward)
+	return row
+
+
+static func _brass_label(text: String) -> Label:
 	var label := Label.new()
+	label.text = text
 	label.theme_type_variation = &"HeaderLabel"
-	label.text = "CODEX · %d seen   ·   %s" % [MetaProgress.seen_monsters.size(), "   ·   ".join(parts)]
+	label.add_theme_color_override(&"font_color", Color("#f6d682"))
+	label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.7))
+	label.add_theme_constant_override(&"outline_size", 4)
 	return label
 
 
@@ -107,6 +187,7 @@ static func _filter_bar(panel: AreaPanel, names: Array, current: int, on_pick: C
 		button.button_pressed = i == current
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override(&"font_size", 13)
+		brass(button, "tab")
 		button.pressed.connect(func() -> void:
 			on_pick.call(i)
 			panel.refresh())
@@ -140,13 +221,13 @@ static func _detail(panel: AreaPanel, right: VBoxContainer, bar: CapacityBar, us
 		button.disabled = true
 	else:
 		button.text = "Choose (%d capacity)" % cost
-		button.theme_type_variation = &"GreenButton"
 		button.disabled = used + cost > capacity
 		button.mouse_entered.connect(func() -> void: bar.ghost = cost)
 		button.mouse_exited.connect(func() -> void: bar.ghost = 0)
 	button.pressed.connect(func() -> void:
 		MetaProgress.toggle_research_pick(selected)
 		panel.refresh())
+	brass(button, "button")
 	right.add_child(button)
 
 
