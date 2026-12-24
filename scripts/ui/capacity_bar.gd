@@ -19,7 +19,8 @@ var ghost := 0:
 
 
 func _ready() -> void:
-	custom_minimum_size.y = 18.0
+	# Keep a taller size set before it enters the tree (bookmarks, iron bar).
+	custom_minimum_size.y = maxf(custom_minimum_size.y, 18.0)
 
 
 func set_values(used_amount: int, total: int) -> void:
