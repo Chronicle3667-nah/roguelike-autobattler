@@ -10,7 +10,7 @@ far   1280 x 1000 world, from y -1000: sky, sun or moon, clouds, mountains,
       the lake with the lighthouse (lit at dusk). Tiles left to right.
 mid   1280 x 320 world, from y -320: shore hills, trees, fence, grass.
 road  64 x 64 world tile of cobbles; road_edge 64 x 12 curb stones.
-lamp, crate, glow: foreground props. dock: the pier at the street's end.
+lamp, crate, glow: foreground props. dock: the pier on the sea shore; signs to and from it.
 """
 import math, os, random
 from PIL import Image, ImageDraw
@@ -294,15 +294,15 @@ def props():
 
 
 def dock():
-    # The pier at the street's east end (art 320 x 70 = world 640 x 140, its
-    # top-left at world (dock_start, -60)): a stone landing, a plank deck on
+    # The pier on the sea shore (art 320 x 100 = world 640 x 200, its
+    # top-left at world (pier_x, -120)): a stone landing, a plank deck on
     # posts over the water, a bench, a lantern post, a bollard with rope and
     # a little rowing boat tied alongside.
-    Wd, Hd = 320, 70
+    Wd, Hd = 320, 100
     im = Image.new("RGBA", (Wd, Hd), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     px = im.load()
-    deck = 30   # deck top = world y 0
+    deck = 60   # deck top = world y 0
     # stone landing where the road ends
     d.rectangle((0, deck, 22, Hd - 1), fill=(130, 118, 104), outline=INK)
     for y in range(deck + 6, Hd, 7):
@@ -341,7 +341,34 @@ def dock():
     save(im, "dock.png")
 
 
+def signs():
+    # Signposts: an arrow board on a post with waves painted on it (the way
+    # to the sea shore) and, flipped, the way back to the village.
+    S = Image.new("RGBA", (32, 44), (0, 0, 0, 0))
+    d = ImageDraw.Draw(S)
+    d.rectangle((14, 12, 17, 43), fill=(110, 76, 46), outline=INK)
+    d.polygon([(2, 6), (24, 6), (30, 13), (24, 20), (2, 20)], fill=(176, 126, 76), outline=INK)
+    d.line((3, 7, 23, 7), fill=(206, 160, 108))
+    for i, x in enumerate(range(5, 22, 4)):
+        y = 13 + (1 if i % 2 else -1)
+        d.point((x, y), fill=(60, 110, 170)); d.point((x + 1, 13), fill=(60, 110, 170)); d.point((x + 2, 13 - (1 if i % 2 else -1)), fill=(60, 110, 170))
+    d.rectangle((10, 40, 21, 43), fill=(90, 84, 80), outline=INK)
+    save(S, "shore_sign.png")
+    back = Image.new("RGBA", (32, 44), (0, 0, 0, 0))
+    d = ImageDraw.Draw(back)
+    d.rectangle((14, 12, 17, 43), fill=(110, 76, 46), outline=INK)
+    d.polygon([(30, 6), (8, 6), (2, 13), (8, 20), (30, 20)], fill=(176, 126, 76), outline=INK)
+    d.line((9, 7, 29, 7), fill=(206, 160, 108))
+    # a little house painted on it
+    d.polygon([(13, 12), (17, 9), (21, 12)], fill=(170, 60, 50))
+    d.rectangle((14, 12, 20, 17), fill=(236, 220, 190))
+    d.point((17, 16), fill=INK)
+    d.rectangle((10, 40, 21, 43), fill=(90, 84, 80), outline=INK)
+    save(back, "village_sign.png")
+
+
 os.makedirs(OUT, exist_ok=True)
+signs()
 for name, mood in MOODS.items():
     far(name, mood)
 mid()

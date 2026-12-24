@@ -7,13 +7,9 @@ extends Node2D
 const ROAD_DEPTH := 400.0
 const ROAD := preload("res://Sprites/Village/backdrop/road.png")
 const ROAD_EDGE := preload("res://Sprites/Village/backdrop/road_edge.png")
-const DOCK := preload("res://Sprites/Village/backdrop/dock.png")
-## The dock picture's top-left, from the dock's start (its deck is at y 0).
-const DOCK_OFFSET := Vector2(0, -60)
-## The bench on the dock, from the dock's start.
-const BENCH_X := 430.0
-## The stone landing at the start of the dock (the road ends on it).
-const LANDING := 44.0
+const SIGN := preload("res://Sprites/Village/backdrop/shore_sign.png")
+## The signpost to the sea shore, this far before the street's east end.
+const SHORE_SIGN_X := 110.0
 const VILLAGERS := 2
 
 @export var layout: StreetLayout
@@ -56,19 +52,18 @@ func area_name_at(x: float) -> String:
 	for front in fronts:
 		if absf(front.position.x - x) <= front.block.size.x / 2.0 + layout.gap / 2.0:
 			return front.block.display_name if front.block.is_place() else "Village"
-	if x > layout.dock_start():
-		return "Sea dock"
 	return "Village"
 
 
-## The bench at the end of the sea dock (world x).
-func bench_x() -> float:
-	return layout.dock_start() + BENCH_X
+## The signpost at the east end: Interact goes down to the sea shore
+## (Chronicle 2026-12-24).
+func shore_sign_x() -> float:
+	return length() - SHORE_SIGN_X
 
 
-## Interact targets of every front, and the dock bench.
+## Interact targets of every front, and the way to the sea shore.
 func targets() -> Array[Dictionary]:
-	var result: Array[Dictionary] = [{"x": bench_x(), "top": -70.0, "label": "Sit and watch the sea", "id": &"dock", "reach": 70.0}]
+	var result: Array[Dictionary] = [{"x": shore_sign_x(), "top": -SIGN.get_height() - 8.0, "label": "Go to the sea shore", "id": &"shore", "reach": 90.0}]
 	for front in fronts:
 		for target in front.targets():
 			target["front"] = front
@@ -76,10 +71,9 @@ func targets() -> Array[Dictionary]:
 	return result
 
 
-## Cobbled road up to the dock's stone landing, then the dock itself (the
-## sea around it is DockSea, behind the street).
+## Cobbled road, and the signpost to the sea shore at the east end.
 func _draw() -> void:
-	var road_end := layout.dock_start() + LANDING
-	draw_texture_rect(ROAD, Rect2(-1024, 0, road_end + 1024, ROAD_DEPTH), true)
-	draw_texture_rect(ROAD_EDGE, Rect2(-1024, 0, road_end + 1024, ROAD_EDGE.get_height()), true)
-	draw_texture(DOCK, Vector2(layout.dock_start(), 0) + DOCK_OFFSET)
+	var total := length()
+	draw_texture_rect(ROAD, Rect2(-1024, 0, total + 2048, ROAD_DEPTH), true)
+	draw_texture_rect(ROAD_EDGE, Rect2(-1024, 0, total + 2048, ROAD_EDGE.get_height()), true)
+	draw_texture(SIGN, Vector2(shore_sign_x() - SIGN.get_width() / 2.0, -SIGN.get_height()))

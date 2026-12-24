@@ -21,6 +21,8 @@ var MENUS := {
 }
 ## Rooms sit far below the street, out of the street camera's way.
 const ROOM_ORIGIN := Vector2(0, 4000)
+## The sea shore sits further below, out of the way too.
+const SHORE_ORIGIN := Vector2(0, 8000)
 ## Camera: how far ahead of the summoner it looks, and how fast it follows.
 const LOOK_AHEAD := 140.0
 const FOLLOW := 4.0
@@ -39,8 +41,8 @@ var _look := 0.0
 var _touch: TouchControls
 ## Indoor minimap: the room's stations (replaces the street strip indoors).
 var _room_strip: RoomStrip
-## The sea around the dock, behind the street.
-var _dock_sea: DockSea
+## The sea shore, its own little place past the street's east end.
+var _shore: SeaShore
 
 @onready var _street: HubStreet = %Street
 @onready var _backdrop: Node2D = %Backdrop
@@ -85,9 +87,6 @@ func _ready() -> void:
 	%MapClose.pressed.connect(_toggle_map)
 	_map.hide()
 	_fade.color.a = 0.0
-	_dock_sea = DockSea.new()
-	_backdrop.add_child(_dock_sea)
-	_align_shore.call_deferred()
 	_apply_mood()
 	# GDD: spawn right in front of the Gate.
 	_summoner.position = Vector2(_layout.center_of(_layout.place(MetaProgress.AREA_GATE)), 0)
@@ -112,16 +111,16 @@ func _process(delta: float) -> void:
 	_look = lerpf(_look, signf(_summoner.speed) * LOOK_AHEAD, minf(1.0, delta * 2.0))
 	_camera.position = _camera.position.lerp(_camera_goal(), minf(1.0, delta * FOLLOW))
 	_minimap.player_x = _summoner.position.x if _room == null else _street_x_of_room()
+	if _at_shore():
+		_minimap.player_x = _street.length() - 20.0
 	_minimap.queue_redraw()
 	if _room:
 		_room_strip.player_x = _summoner.position.x - _room.position.x
 		_room_strip.queue_redraw()
 		_room.set_scroll(_camera.position.x - _room.position.x - get_viewport_rect().size.x / 2.0)
-	_place_shore()
-	# The street's foreground props fade out over the sea dock.
-	var screen_right := _camera.position.x + get_viewport_rect().size.x / 2.0
-	$Foreground/Fore.modulate.a = clampf((_layout.dock_start() + 240.0 - screen_right) / 400.0, 0.0, 1.0)
-	if _room == null:
+	if _at_shore():
+		_area_label.text = "Sea shore"
+	elif _room == null:
 		_area_label.text = _street.area_name_at(_summoner.position.x)
 		_check_rebuilds()
 	_update_target()
@@ -152,6 +151,9 @@ func _camera_goal() -> Vector2:
 		# look-ahead), kept inside the room's walls.
 		var room_x := clampf(_summoner.position.x - _room.position.x + _look, half, maxf(half, _room.width - half))
 		return _room.position + Vector2(room_x, HubRoom.HEIGHT / 2.0 - HubRoom.FLOOR_Y)
+	if _at_shore():
+		var shore_x := clampf(_summoner.position.x - _shore.position.x + _look, half, maxf(half, SeaShore.WIDTH - half))
+		return _shore.position + Vector2(shore_x, get_viewport_rect().size.y / 2.0 - STREET_GROUND_Y)
 	var x := clampf(_summoner.position.x + _look, half, maxf(half, _street.length() - half))
 	return Vector2(x, get_viewport_rect().size.y / 2.0 - STREET_GROUND_Y)
 
@@ -160,7 +162,7 @@ func _camera_goal() -> Vector2:
 func _update_target() -> void:
 	_target = {}
 	if not _menu_open():
-		var targets: Array[Dictionary] = _room.targets() if _room else _street.targets()
+		var targets: Array[Dictionary] = _room.targets() if _room else (_shore.targets() if _at_shore() else _street.targets())
 		var best := INF
 		for target in targets:
 			var distance := absf(target.x - _summoner.position.x)
@@ -192,6 +194,10 @@ func _interact() -> void:
 		&"sign":
 			var block: StreetBlock = _target.front.block
 			_hint_label.text = "%s is in ruins. Rebuild it at the Builder House for ✦ %d Essence." % [block.display_name, MetaProgress.next_area_cost()]
+		&"shore":
+			_fade_then(_enter_shore)
+		&"shore_leave":
+			_fade_then(_leave_shore)
 		&"dock":
 			_sit_on_bench()
 		&"station":
@@ -231,39 +237,10 @@ func _fade_then(action: Callable) -> void:
 	tween.tween_property(_fade, "color:a", 0.0, FADE_SECONDS)
 
 
-## The shore moves with the tree layer, so it never slides over a tree.
-## Shift the tree layer once so that, with the camera at the street's end,
-## a gap between its trees lands just where the road reaches the dock.
-func _align_shore() -> void:
-	await get_tree().process_frame
-	var mid: Parallax2D = $Backdrop/Mid
-	var cam_left := _camera.get_screen_center_position().x - get_viewport_rect().size.x / 2.0
-	var origin := ($Backdrop/Mid/MidLayer as Node2D).get_global_transform_with_canvas().origin.x
-	var origin_at_end := origin - mid.scroll_scale.x * (_end_left() - cam_left)
-	var wanted := _shore_at_end() - _end_left() - DockSea.GAP_IN_TILE
-	mid.scroll_offset.x += fposmod(wanted - origin_at_end, BackdropLayer.TILE)
-
-
-## Camera's left edge when it stops at the street's end.
-func _end_left() -> float:
-	return _street.length() - get_viewport_rect().size.x
-
-
-## The water's edge (world x) with the camera at the street's end.
-func _shore_at_end() -> float:
-	return _layout.dock_start() + HubStreet.LANDING - 24.0
-
-
-func _place_shore() -> void:
-	var cam_left := _camera.get_screen_center_position().x - get_viewport_rect().size.x / 2.0
-	var lag := 1.0 - ($Backdrop/Mid as Parallax2D).scroll_scale.x
-	_dock_sea.position.x = _shore_at_end() - lag * (_end_left() - cam_left)
-
-
 ## The dock bench (Chronicle 2026-12-24): sit down and let the time of day
 ## change.
 func _sit_on_bench() -> void:
-	_summoner.position.x = _street.bench_x()
+	_summoner.position.x = _shore.position.x + SeaShore.BENCH_X
 	_summoner.sitting = true
 	_prompt.hide()
 	var options := PackedStringArray()
@@ -288,7 +265,8 @@ func _apply_mood() -> void:
 	$Foreground/Fore/ForeLayer.self_modulate = tint
 	_street.modulate = tint
 	_summoner.modulate = tint
-	_dock_sea.queue_redraw()
+	if _shore:
+		_shore.apply_mood()
 
 
 ## Builder House village model: what is built and what is left.
@@ -339,8 +317,39 @@ func _snap_camera() -> void:
 	_camera.position = _camera_goal()
 
 
+func _at_shore() -> bool:
+	return _shore != null and _shore.visible
+
+
+## Down to the sea shore from the signpost at the street's east end.
+func _enter_shore() -> void:
+	if _shore == null:
+		_shore = SeaShore.new()
+		_shore.position = SHORE_ORIGIN
+		add_child(_shore)
+		move_child(_shore, _summoner.get_index())
+	_shore.apply_mood()
+	_shore.show()
+	_set_street_visible(false)
+	_summoner.sitting = false
+	_summoner.position = _shore.position + Vector2(SeaShore.BACK_X + 70.0, 0)
+	_summoner.min_x = _shore.position.x + 30.0
+	_summoner.max_x = _shore.position.x + SeaShore.WIDTH - 60.0
+	_snap_camera()
+
+
+## Back up to the village, at the signpost.
+func _leave_shore() -> void:
+	_enter_street()
+	_summoner.position = Vector2(_street.shore_sign_x() - 70.0, 0)
+	_snap_camera()
+
+
 ## Back on the street, in front of `area_id` (its door), or where the summoner is.
 func _enter_street(area_id: StringName = &"") -> void:
+	if _shore:
+		_shore.hide()
+	_summoner.sitting = false
 	if _room:
 		_room.hide()
 	_room = null
