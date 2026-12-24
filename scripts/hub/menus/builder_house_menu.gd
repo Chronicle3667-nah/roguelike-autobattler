@@ -191,9 +191,15 @@ static func _detail(panel: AreaPanel, right: VBoxContainer) -> void:
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(status)
 	status.add_child(pin)
-	var name := _label(area.display_name, 20)
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(name)
+	# The building's picture instead of its name (Chronicle 2026-12-24).
+	var picture := TextureRect.new()
+	picture.texture = _building_texture(area)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.custom_minimum_size = Vector2(0, 170)
+	picture.tooltip_text = area.display_name
+	box.add_child(picture)
 	box.add_child(_label(AREA_FUNCTIONS.get(area.area_id, ""), 14))
 	var cost := MetaProgress.next_area_cost()
 	if not unlocked:
