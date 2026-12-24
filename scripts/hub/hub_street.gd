@@ -8,6 +8,9 @@ const ROAD_DEPTH := 400.0
 ## The signpost to the sea shore, this far before the street's east end.
 const SHORE_SIGN_X := 110.0
 const VILLAGERS := 2
+## Where the summoner and villagers walk: on the cobbles, this far in front
+## of the buildings (Chronicle 2026-12-24).
+const WALK_Y := 60.0
 
 @export var layout: StreetLayout
 
@@ -30,8 +33,35 @@ func _ready() -> void:
 	for i in mini(VILLAGERS, houses.size()):
 		var villager := Villager.new()
 		villager.home_x = houses[i * 2 % houses.size()].position.x
-		villager.position.y = 6.0
+		villager.position.y = WALK_Y + 6.0
 		add_child(villager)
+	# Crates and barrels against the kerb, behind the walkers.
+	var props := Node2D.new()
+	props.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	props.draw.connect(_draw_kerb_props.bind(props))
+	add_child(props)
+	move_child(props, fronts.size())
+
+
+## Street lamps: in every other gap between two buildings, so never in
+## front of a door.
+func lamps_x() -> Array[float]:
+	var result: Array[float] = []
+	var spans := layout.spans()
+	for i in range(0, spans.size() - 1, 2):
+		result.append(spans[i].y + layout.gap / 2.0)
+	return result
+
+
+## Crates and a barrel in the other gaps, standing just in front of the kerb.
+func _draw_kerb_props(canvas: Node2D) -> void:
+	var crate := VillageArt.tex("crate")
+	var barrel := VillageArt.tex("barrel")
+	var spans := layout.spans()
+	for i in range(1, spans.size() - 1, 4):
+		var x := spans[i].y + layout.gap / 2.0
+		canvas.draw_texture(crate, Vector2(x - crate.get_width() + 6.0, 16.0 - crate.get_height()))
+		canvas.draw_texture(barrel, Vector2(x + 8.0, 16.0 - barrel.get_height()))
 
 
 func length() -> float:

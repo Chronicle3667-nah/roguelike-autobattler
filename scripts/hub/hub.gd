@@ -94,7 +94,8 @@ func _ready() -> void:
 	var far: Parallax2D = $Backdrop/Far
 	far.scroll_offset.x = far.scroll_scale.x * (_street.length() - get_viewport_rect().size.x) / 2.0
 	# GDD: spawn right in front of the Gate.
-	_summoner.position = Vector2(_layout.center_of(_layout.place(MetaProgress.AREA_GATE)), 0)
+	_summoner.position = Vector2(_layout.center_of(_layout.place(MetaProgress.AREA_GATE)), HubStreet.WALK_Y)
+	$Foreground/Fore/ForeLayer.set_lamps(_street.lamps_x())
 	_enter_street()
 	if TouchSupport.is_touch():
 		_touch = TouchControls.new()
@@ -278,8 +279,9 @@ func _apply_mood() -> void:
 	if _shore:
 		_shore.apply_mood()
 	_street.queue_redraw()
-	for front in _street.fronts:
-		front.queue_redraw()
+	for child in _street.get_children():
+		if child is CanvasItem:
+			child.queue_redraw()
 
 
 ## Builder House village model: what is built and what is left.
@@ -354,7 +356,7 @@ func _enter_shore() -> void:
 ## Back up to the village, at the signpost.
 func _leave_shore() -> void:
 	_enter_street()
-	_summoner.position = Vector2(_street.shore_sign_x() - 70.0, 0)
+	_summoner.position = Vector2(_street.shore_sign_x() - 70.0, HubStreet.WALK_Y)
 	_snap_camera()
 
 
@@ -374,7 +376,8 @@ func _enter_street(area_id: StringName = &"") -> void:
 	_summoner.min_x = 40.0
 	_summoner.max_x = _street.length() - 40.0
 	if area_id != &"":
-		_summoner.position = Vector2(_layout.center_of(_layout.place(area_id)), 0)
+		_summoner.position = Vector2(_layout.center_of(_layout.place(area_id)), HubStreet.WALK_Y)
+	_summoner.position.y = HubStreet.WALK_Y
 	_snap_camera()
 
 
