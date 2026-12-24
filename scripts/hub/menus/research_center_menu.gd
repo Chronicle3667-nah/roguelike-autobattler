@@ -10,7 +10,7 @@ extends RefCounted
 
 const MONSTER_CARD_SCENE := preload("res://scenes/ui/monster_card.tscn")
 const ALL := -1
-const GRID_HEIGHT := 400.0
+const GRID_HEIGHT := 270.0
 const DETAIL_WIDTH := 360.0
 const STUDY := "res://Sprites/UI/study/"
 const CREAM := Color("#fae8b4")
@@ -27,7 +27,22 @@ static func build(panel: AreaPanel) -> void:
 	var seen := MetaProgress.seen_base_forms()
 	var monsters := MetaProgress.codex_base_forms()
 	var columns := panel.add_split(DETAIL_WIDTH)
-	var left := columns[0]
+	# The whole codex side in a brass-rimmed leather box (Chronicle 2026-12-24).
+	var box := PanelContainer.new()
+	var inset := StyleBoxTexture.new()
+	inset.texture = load(STUDY + "inset.png")
+	inset.set_texture_margin_all(12.0)
+	inset.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	inset.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	inset.set_content_margin_all(14.0)
+	box.add_theme_stylebox_override(&"panel", inset)
+	# Its own height, so its bottom edge shows even when the notebook page
+	# on the right runs long.
+	box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	columns[0].add_child(box)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override(&"separation", 6)
+	box.add_child(left)
 	# The detail side on an open notebook page.
 	var page := PanelContainer.new()
 	JournalTheme.paper(page)
@@ -128,38 +143,37 @@ static func brass(button: Button, kind: String) -> void:
 	button.add_theme_color_override(&"font_disabled_color", Color("#9a9a9a"))
 
 
-## "CODEX · N seen" and the 10 / 25 / 50 milestones as a track of wax
-## seals, pressed once reached, each with its Essence reward.
-static func _milestone_track() -> HBoxContainer:
+## "CODEX · N seen" and the seen bar with its 10 / 25 / 50 milestones, in
+## their own parchment box.
+static func _milestone_track() -> PanelContainer:
 	var balance := GameData.balance
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 8)
-	var title := _brass_label("CODEX · %d seen" % MetaProgress.seen_monsters.size())
-	row.add_child(title)
-	for i in balance.codex_seen_milestones.size():
-		var done := i < MetaProgress.codex_milestones_claimed
-		var line := ColorRect.new()
-		line.color = Color("#d6ac50") if done else Color(0.84, 0.67, 0.31, 0.35)
-		line.custom_minimum_size = Vector2(20, 2)
-		line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(line)
-		var seal := TextureRect.new()
-		seal.texture = load(STUDY + ("seal_on.png" if done else "seal_off.png"))
-		seal.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		seal.tooltip_text = "Reached" if done else "Not reached yet"
-		row.add_child(seal)
-		var label := _brass_label("%d" % balance.codex_seen_milestones[i])
-		label.modulate.a = 1.0 if done else 0.6
-		row.add_child(label)
-		var crystal := TextureRect.new()
-		crystal.texture = load("res://Sprites/UI/icons/essence.png")
-		crystal.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		crystal.modulate.a = label.modulate.a
-		row.add_child(crystal)
-		var reward := _brass_label("+%d" % balance.codex_seen_rewards[i])
-		reward.modulate.a = label.modulate.a
-		row.add_child(reward)
-	return row
+	var box := PanelContainer.new()
+	var parchment := StyleBoxTexture.new()
+	parchment.texture = load("res://Sprites/UI/village/parchment.png")
+	parchment.set_texture_margin_all(10.0)
+	parchment.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	parchment.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	parchment.content_margin_left = 14.0
+	parchment.content_margin_right = 14.0
+	parchment.content_margin_top = 8.0
+	parchment.content_margin_bottom = 6.0
+	box.add_theme_stylebox_override(&"panel", parchment)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override(&"separation", 2)
+	box.add_child(column)
+	var title := Label.new()
+	title.text = "CODEX · %d seen" % MetaProgress.seen_monsters.size()
+	title.theme_type_variation = &"HeaderLabel"
+	title.add_theme_color_override(&"font_color", Color("#5a3a1a"))
+	column.add_child(title)
+	var track := CodexTrack.new()
+	track.seen = MetaProgress.seen_monsters.size()
+	track.milestones = balance.codex_seen_milestones
+	track.rewards = balance.codex_seen_rewards
+	track.claimed = MetaProgress.codex_milestones_claimed
+	track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_child(track)
+	return box
 
 
 static func _brass_label(text: String) -> Label:

@@ -164,7 +164,38 @@ def bookmark():
         save(im, "bookmark_%s.png" % state)
 
 
+def inset():
+    """Box for the codex side (Chronicle 2026-12-24): darker tooled
+    leather with a brass rim and corner studs, 9-slice with a 6 px border."""
+    S = 24
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(S):
+        for x in range(S):
+            if (x in (0, S - 1)) and (y in (0, S - 1)):
+                continue
+            d = min(x, y, S - 1 - x, S - 1 - y)
+            if d == 0:
+                c = INK
+            elif d == 1:
+                c = BRASS[2] + (255,)
+            elif d == 2:
+                c = BRASS[0] + (255,)
+            elif d == 3:
+                c = (14, 28, 20, 255)
+            elif d == 4:
+                # tooled line
+                c = (60, 96, 66, 255) if (x + y) % 2 == 0 else (24, 46, 32, 255)
+            else:
+                c = (24, 46, 32, 255) if (x * 7 + y * 13) % 17 else (20, 40, 28, 255)
+            px[x, y] = c
+    for sx, sy in ((2, 2), (S - 3, 2), (2, S - 3), (S - 3, S - 3)):
+        px[sx, sy] = BRASS[3] + (255,)
+    save(im, "inset.png")
+
+
 frame()
+inset()
 seal()
 brass("tab", 20, 14, [(60, 40, 26), (86, 58, 34), (108, 74, 44)])
 brass("button", 24, 16, [(120, 86, 34), (176, 136, 58), (204, 164, 78)])
