@@ -68,6 +68,10 @@ func _ready() -> void:
 		strip.layout = _layout
 	_map_strip.show_names = true
 	_map_strip.clickable = true
+	_map_strip.ink = true
+	_map_strip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_minimap.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_style_map()
 	_minimap.tapped.connect(_toggle_map)
 	_style_top_bar()
 	_map_strip.place_clicked.connect(_travel_to)
@@ -307,6 +311,40 @@ func _toggle_map() -> void:
 	_map.visible = not _map.visible
 	_map_strip.player_x = _minimap.player_x
 	_map_strip.queue_redraw()
+
+
+## Village map as an unrolled parchment scroll with wooden rollers
+## (Chronicle 2026-12-24, tools/make_village_map_ui.py); a red wax seal in
+## the corner closes it.
+func _style_map() -> void:
+	var paper := StyleBoxTexture.new()
+	paper.texture = load("res://Sprites/UI/village_map/scroll.png")
+	paper.texture_margin_left = 24.0
+	paper.texture_margin_right = 24.0
+	paper.texture_margin_top = 12.0
+	paper.texture_margin_bottom = 12.0
+	paper.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	paper.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	paper.content_margin_left = 44.0
+	paper.content_margin_right = 44.0
+	paper.content_margin_top = 22.0
+	paper.content_margin_bottom = 18.0
+	var panel: PanelContainer = $UI/Map/MapPanel
+	panel.add_theme_stylebox_override(&"panel", paper)
+	var title: Label = $UI/Map/MapPanel/VBox/Title
+	title.text = "Village map · pick a place to travel there"
+	title.add_theme_color_override(&"font_color", StreetStrip.INK)
+	title.add_theme_constant_override(&"outline_size", 0)
+	%MapClose.hide()
+	var seal := TextureButton.new()
+	seal.texture_normal = load("res://Sprites/UI/village_map/seal.png")
+	seal.focus_mode = Control.FOCUS_NONE
+	seal.tooltip_text = "Close"
+	seal.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	seal.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE)
+	seal.position += Vector2(14, -16)
+	seal.pressed.connect(_toggle_map)
+	title.add_child(seal)
 
 
 ## Fast travel (GDD): fade out and appear in front of the place, locked or not.
