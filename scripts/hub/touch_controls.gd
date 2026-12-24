@@ -4,8 +4,8 @@ extends Control
 ## bottom left, Run (hold) next to Interact bottom right. The buttons press
 ## the same input actions as the keyboard. The map opens from the minimap.
 ## Village look (Chronicle 2026-12-24, tools/make_village_map_ui.py): round
-## wooden buttons with carved arrows, Run and Interact as wooden signs with
-## burnt-in letters.
+## wooden buttons with carved arrows; Run and Interact as round buttons
+## with a boot and a hand icon and their name underneath.
 
 signal interact_pressed
 
@@ -20,8 +20,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hold_button("", &"move_left", Vector2(MARGIN, -MARGIN - BUTTON_SIZE.y), Control.PRESET_BOTTOM_LEFT)
 	_hold_button("", &"move_right", Vector2(MARGIN * 1.5 + BUTTON_SIZE.x, -MARGIN - BUTTON_SIZE.y), Control.PRESET_BOTTOM_LEFT)
-	_hold_button("Run", &"run", Vector2(-MARGIN * 1.5 - BUTTON_SIZE.x * 2.6, -MARGIN - BUTTON_SIZE.y), Control.PRESET_BOTTOM_RIGHT)
-	var interact := _button("F\nInteract", Vector2(-MARGIN - BUTTON_SIZE.x * 1.3, -MARGIN - BUTTON_SIZE.y), Control.PRESET_BOTTOM_RIGHT, 1.3)
+	_hold_button("", &"run", Vector2(-MARGIN * 1.5 - BUTTON_SIZE.x * 2.0, -MARGIN - BUTTON_SIZE.y), Control.PRESET_BOTTOM_RIGHT)
+	var interact := _button("", Vector2(-MARGIN - BUTTON_SIZE.x, -MARGIN - BUTTON_SIZE.y), Control.PRESET_BOTTOM_RIGHT)
+	_medallion(interact, "interact", "Interact")
 	interact.pressed.connect(interact_pressed.emit)
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
@@ -61,6 +62,35 @@ func _sign(button: Button) -> void:
 	button.add_theme_constant_override(&"outline_size", 0)
 
 
+## Run and Interact: round buttons with an icon and a small name under
+## them. "wood" = carved like the arrows, "brass" = brass-rimmed medallion.
+static var medallion_style := "wood"
+
+
+func _medallion(button: Button, id: String, caption: String) -> void:
+	var brass := medallion_style == "brass"
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var box := StyleBoxTexture.new()
+		var kind := "brass" if brass else "round"
+		box.texture = load(DIR + "%s_%s.png" % [kind, "pressed" if state.contains("pressed") else "normal"])
+		button.add_theme_stylebox_override(state, box)
+	button.icon = load(DIR + "icon_%s%s.png" % [id, "_light" if brass else ""])
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var label := Label.new()
+	label.text = caption
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override(&"font_size", 14)
+	label.add_theme_color_override(&"font_color", Color("#fae8b4"))
+	label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.8))
+	label.add_theme_constant_override(&"outline_size", 5)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
+	# Just under the button, in the screen margin.
+	label.offset_top = 0.0
+	label.offset_bottom = 16.0
+	button.add_child(label)
+
+
 ## Round wooden button with a carved arrow.
 func _round(button: Button, arrow: String) -> void:
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
@@ -73,8 +103,10 @@ func _round(button: Button, arrow: String) -> void:
 
 ## A button that holds an input action while pressed (walk, run).
 func _hold_button(text: String, action: StringName, offset: Vector2, preset: Control.LayoutPreset) -> void:
-	var button := _button(text, offset, preset, 1.3 if action == &"run" else 1.0)
-	if action == &"move_left":
+	var button := _button(text, offset, preset)
+	if action == &"run":
+		_medallion(button, "run", "Run")
+	elif action == &"move_left":
 		_round(button, "left")
 	elif action == &"move_right":
 		_round(button, "right")

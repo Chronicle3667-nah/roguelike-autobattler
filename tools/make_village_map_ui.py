@@ -181,3 +181,78 @@ round_buttons()
 arrows()
 signs()
 print("ok")
+
+
+# --- Run and Interact as round buttons with icons (Chronicle 2026-12-24) ---
+BOOT = [
+    "....DDDD....",
+    "....DDDD....",
+    "....DDDD....",
+    "....DDDD....",
+    "....DDDD....",
+    "....DDDDD...",
+    "...DDDDDDD..",
+    "...DDDDDDDD.",
+    "..DDDDDDDDDD",
+    "..DDDDDDDDDD",
+    "............",
+    "D.D.........",
+]
+HAND = [
+    "....D.D.....",
+    "...DDDDD.D..",
+    "...DDDDDDD..",
+    "...DDDDDDD..",
+    "D..DDDDDDD..",
+    "DD.DDDDDDD..",
+    ".DDDDDDDDD..",
+    "..DDDDDDDD..",
+    "..DDDDDDD...",
+    "...DDDDDD...",
+    "....DDDD....",
+    "....DDDD....",
+]
+
+
+def icon(rows, color, lip, name):
+    im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
+    px = im.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch == "D":
+                px[x, y] = color + (255,)
+                if lip and y + 1 < 12 and rows[y + 1][x] != "D" if y + 1 < len(rows) else False:
+                    px[x, y + 1] = lip + (255,)
+    im.resize((36, 36), Image.NEAREST).save(os.path.join(OUT, name))
+
+
+def brass_buttons():
+    # Variant B: brass-rimmed medallion with a dark enamel centre.
+    S = 40
+    c = (S - 1) / 2.0
+    for state in ("normal", "pressed"):
+        im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        px = im.load()
+        for y in range(S):
+            for x in range(S):
+                d = ((x - c) ** 2 + (y - c) ** 2) ** 0.5
+                if d > 19.5:
+                    continue
+                if d > 18.5 or 14.5 < d <= 15.3:
+                    px[x, y] = INK
+                elif d > 15.3:
+                    gold = [(140, 100, 36), (200, 156, 64), (240, 204, 110)]
+                    px[x, y] = gold[2 if y < c - 6 else (1 if y < c + 6 else 0)] + (255,)
+                else:
+                    base = (44, 60, 82) if state == "normal" else (30, 42, 60)
+                    if y < c - 8 and state == "normal":
+                        base = (60, 80, 106)
+                    px[x, y] = base + (255,)
+        save(im, "brass_%s.png" % state)
+
+
+icon(BOOT, WOOD[0], WOOD[4], "icon_run.png")
+icon(HAND, WOOD[0], WOOD[4], "icon_interact.png")
+icon(BOOT, (250, 232, 180), None, "icon_run_light.png")
+icon(HAND, (250, 232, 180), None, "icon_interact_light.png")
+brass_buttons()
