@@ -1,70 +1,228 @@
 class_name LibraryMenu
 extends RefCounted
-## Library (GDD UI page, bookshelf list): one row per perk with level pips,
-## current level and the next Essence cost; the detail panel on the right
-## shows what the perk does, its level costs and the Unlock button (same
-## pattern as Research / Blacksmith). Perks are bought with Summoner Essence.
-## The last shelf row opens the icon legend (GDD readability).
+## Library (GDD UI page, bookshelf): one book per perk on the shelves, with
+## its levels as gold rings and the next Essence cost; the open book on the
+## right shows what the perk does, its level costs and the Unlock button
+## (same pattern as Research / Blacksmith). Perks are bought with Summoner
+## Essence. The last book opens the icon legend (GDD readability).
+## Grand library look (Chronicle 2026-12-24, tools/make_library_ui.py).
 
-const DETAIL_WIDTH := 320.0
-const LIST_HEIGHT := 430.0
-const PIP_FILLED := "●"
-const PIP_EMPTY := "○"
+const DETAIL_WIDTH := 440.0
+const DIR := "res://Sprites/UI/library/"
+const CREAM := Color("#fae8b4")
+const BOOK_SIZE := Vector2(104, 172)
 const LEGEND := &"icon_legend"
 
 static var selected: StringName = MetaProgress.PERK_EXTRA_LIFE
 
 
 static func build(panel: AreaPanel) -> void:
-	panel.set_corner_text("✦ Summoner Essence: %d" % MetaProgress.essence)
+	_style_window(panel)
 	var columns := panel.add_split(DETAIL_WIDTH)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = LIST_HEIGHT
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columns[0].add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
-	for perk in _perks():
-		list.add_child(_row(panel, perk))
-	list.add_child(_legend_row(panel))
+	# Perks as books on two shelves; the last book is the icon legend.
+	var books: Array[Button] = []
+	var perks := _perks()
+	for i in perks.size():
+		books.append(_book(panel, perks[i], i))
+	books.append(_legend_book(panel))
+	for shelf_index in 2:
+		var shelf := PanelContainer.new()
+		var back := StyleBoxTexture.new()
+		back.texture = load(DIR + "shelf.png")
+		back.texture_margin_left = 6.0
+		back.texture_margin_right = 6.0
+		back.texture_margin_top = 4.0
+		back.texture_margin_bottom = 18.0
+		back.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		back.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		back.content_margin_left = 14.0
+		back.content_margin_right = 14.0
+		back.content_margin_top = 18.0
+		back.content_margin_bottom = 16.0
+		shelf.add_theme_stylebox_override(&"panel", back)
+		shelf.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		columns[0].add_child(shelf)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 10)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.size_flags_vertical = Control.SIZE_SHRINK_END
+		shelf.add_child(row)
+		for book in books.slice(shelf_index * 4, shelf_index * 4 + 4):
+			row.add_child(book)
 	if selected == LEGEND:
 		_legend(columns[1])
 	else:
 		_detail(panel, columns[1], _perk_info(selected))
 
 
-## Shelf row for the icon legend.
-static func _legend_row(panel: AreaPanel) -> Button:
-	var button := Button.new()
-	button.toggle_mode = true
-	button.button_pressed = selected == LEGEND
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size.y = 44.0
-	button.text = "📖  Icon legend"
-	button.pressed.connect(func() -> void:
+## Carved wood frame with arched niches around red velvet, a leather Close
+## and the Essence count on a hanging ribbon bookmark.
+static func _style_window(panel: AreaPanel) -> void:
+	var box := StyleBoxTexture.new()
+	box.texture = load(DIR + "frame.png")
+	box.set_texture_margin_all(32.0)
+	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.set_content_margin_all(36.0)
+	box.content_margin_top = 34.0
+	panel.set_box(box)
+	leather(panel.close_button())
+	var ribbon := StyleBoxTexture.new()
+	ribbon.texture = load(DIR + "bookmark.png")
+	ribbon.texture_margin_left = 8.0
+	ribbon.texture_margin_right = 8.0
+	ribbon.texture_margin_top = 6.0
+	ribbon.texture_margin_bottom = 14.0
+	ribbon.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	ribbon.content_margin_left = 16.0
+	ribbon.content_margin_right = 16.0
+	ribbon.content_margin_top = 6.0
+	ribbon.content_margin_bottom = 16.0
+	panel.set_corner_sign("Essence %d" % MetaProgress.essence, load("res://Sprites/UI/icons/essence.png"), ribbon)
+
+
+## Gold-tooled leather look for a button (Unlock, Close).
+static func leather(button: Button) -> void:
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var plate := StyleBoxTexture.new()
+		plate.texture = load(DIR + "button_%s.png" % state)
+		plate.set_texture_margin_all(8.0)
+		plate.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		plate.content_margin_left = 12.0
+		plate.content_margin_right = 12.0
+		plate.content_margin_top = 4.0
+		plate.content_margin_bottom = 6.0
+		button.add_theme_stylebox_override(state, plate)
+	button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+	for key in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color"]:
+		button.add_theme_color_override(key, CREAM)
+	button.add_theme_color_override(&"font_disabled_color", Color("#b0a8a0"))
+
+
+## One perk as a book on the shelf: leather spine with gold bands, its icon
+## and name, the levels as gold rings and the next cost. The selected book
+## is pulled up out of the row.
+static func _book(panel: AreaPanel, info: Dictionary, index: int) -> Button:
+	var perk: StringName = info.id
+	var book := _spine(index, perk == selected)
+	book.pressed.connect(func() -> void:
+		selected = perk
+		panel.refresh())
+	var box := book.get_child(0) as VBoxContainer
+	box.add_child(_spine_label(info.icon, 22))
+	box.add_child(_spine_label(info.name, 13))
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(spacer)
+	var rings := LevelRings.new()
+	rings.level = MetaProgress.perk_levels[perk]
+	rings.levels = MetaProgress.perk_max_level(perk)
+	box.add_child(rings)
+	var cost := MetaProgress.perk_cost(perk)
+	var next := _spine_label("✦ %d" % cost if cost >= 0 else "Maxed", 12)
+	next.add_theme_color_override(&"font_color", Color("#f0cc6e") if cost >= 0 else Color("#a8e0a0"))
+	box.add_child(next)
+	return book
+
+
+static func _legend_book(panel: AreaPanel) -> Button:
+	var book := _spine(7, selected == LEGEND)
+	book.pressed.connect(func() -> void:
 		selected = LEGEND
 		panel.refresh())
-	return button
+	var box := book.get_child(0) as VBoxContainer
+	box.add_child(_spine_label("📖", 22))
+	box.add_child(_spine_label("Icon legend", 13))
+	return book
 
 
+static func _spine_label(text: String, font_size: int) -> Label:
+	var label := _label(text, font_size)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_color_override(&"font_color", CREAM)
+	label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.6))
+	label.add_theme_constant_override(&"outline_size", 4)
+	return label
+
+
+## A book spine button in leather colour `index`; pulled up when chosen.
+static func _spine(index: int, chosen: bool) -> Button:
+	var book := Button.new()
+	book.toggle_mode = true
+	book.button_pressed = chosen
+	book.focus_mode = Control.FOCUS_NONE
+	book.custom_minimum_size = BOOK_SIZE
+	for state in ["normal", "hover", "pressed"]:
+		var spine := StyleBoxTexture.new()
+		spine.texture = load(DIR + "spine_%d.png" % (index % 8))
+		spine.texture_margin_left = 6.0
+		spine.texture_margin_right = 6.0
+		spine.texture_margin_top = 14.0
+		spine.texture_margin_bottom = 14.0
+		if state == "hover":
+			spine.modulate_color = Color(1.15, 1.15, 1.15)
+		if state == "pressed":
+			# Pulled out of the row.
+			spine.expand_margin_top = 12.0
+			spine.expand_margin_bottom = -12.0
+		book.add_theme_stylebox_override(state, spine)
+	book.add_theme_stylebox_override(&"hover_pressed", book.get_theme_stylebox(&"pressed"))
+	book.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 8
+	box.offset_right = -8
+	box.offset_top = 18 - (12 if chosen else 0)
+	box.offset_bottom = -16 - (12 if chosen else 0)
+	box.add_theme_constant_override(&"separation", 4)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	book.add_child(box)
+	return book
+
+
+## The open book on the right: a left and a right page.
+static func _open_book(right: VBoxContainer) -> Array[VBoxContainer]:
+	var spread := HBoxContainer.new()
+	spread.add_theme_constant_override(&"separation", 0)
+	spread.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(spread)
+	var pages: Array[VBoxContainer] = []
+	for side in ["left", "right"]:
+		var page := PanelContainer.new()
+		JournalTheme.paper(page)
+		var box := JournalTheme.page_box(side)
+		box.set_content_margin_all(22.0)
+		page.add_theme_stylebox_override(&"panel", box)
+		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		spread.add_child(page)
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override(&"separation", 8)
+		page.add_child(column)
+		pages.append(column)
+	return pages
+
+
+## The icon legend on one open page, scrolling inside it.
 static func _legend(right: VBoxContainer) -> void:
-	var card := PanelContainer.new()
-	card.theme_type_variation = &"CardPanel"
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(card)
+	var page := PanelContainer.new()
+	JournalTheme.paper(page)
+	var box := JournalTheme.page_box("right")
+	box.set_content_margin_all(22.0)
+	page.add_theme_stylebox_override(&"panel", box)
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(page)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = LIST_HEIGHT - 20.0
+	scroll.custom_minimum_size.y = 40.0
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	card.add_child(scroll)
+	page.add_child(scroll)
 	var text := RichTextLabel.new()
 	text.bbcode_enabled = true
 	text.fit_content = true
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.add_theme_font_size_override(&"normal_font_size", 13)
 	text.add_theme_font_size_override(&"bold_font_size", 13)
-	text.text = Readable.legend_bb()
+	text.text = Readable.on_parchment(Readable.legend_bb())
 	scroll.add_child(text)
 
 
@@ -101,95 +259,42 @@ static func _owned(perk: StringName) -> String:
 	return "Owned" if MetaProgress.has_perk(perk) else "Not owned"
 
 
-## Level pips, e.g. "●●○" for level 2 of 3.
-static func _pips(perk: StringName) -> String:
-	var level: int = MetaProgress.perk_levels[perk]
-	var levels := MetaProgress.perk_max_level(perk)
-	return PIP_FILLED.repeat(level) + PIP_EMPTY.repeat(levels - level)
-
-
-## One shelf row: icon, name and short effect | pips and level | next cost.
-static func _row(panel: AreaPanel, info: Dictionary) -> Button:
-	var perk: StringName = info.id
-	var button := Button.new()
-	button.toggle_mode = true
-	button.button_pressed = perk == selected
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size.y = 52.0
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.pressed.connect(func() -> void:
-		selected = perk
-		panel.refresh())
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in [&"margin_left", &"margin_right"]:
-		margin.add_theme_constant_override(side, 14)
-	button.add_child(margin)
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(row)
-	var name_box := VBoxContainer.new()
-	name_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	name_box.add_theme_constant_override(&"separation", 0)
-	name_box.add_child(_label("%s  %s" % [info.icon, info.name], 15))
-	name_box.add_child(_label(info.short, 12, &"MutedLabel"))
-	row.add_child(name_box)
-	var level_box := VBoxContainer.new()
-	level_box.custom_minimum_size.x = 110.0
-	level_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	level_box.add_theme_constant_override(&"separation", 0)
-	var pips := _label(_pips(perk), 16, &"GoldLabel")
-	level_box.add_child(pips)
-	level_box.add_child(_label("%d / %d" % [MetaProgress.perk_levels[perk], MetaProgress.perk_max_level(perk)], 12, &"MutedLabel"))
-	row.add_child(level_box)
-	var cost := MetaProgress.perk_cost(perk)
-	var next := _label("Next: ✦ %d" % cost if cost >= 0 else "Maxed", 14)
-	next.custom_minimum_size.x = 100.0
-	next.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	next.modulate = Color(0.62, 0.83, 1) if cost >= 0 else Color(0.6, 1, 0.6)
-	row.add_child(next)
-	return button
-
-
-## Detail panel: name, description, current value, level costs, Unlock.
+## The open book: name, what it does and the current value on the left
+## page; the level costs and the leather Unlock button on the right page.
 static func _detail(panel: AreaPanel, right: VBoxContainer, info: Dictionary) -> void:
 	var perk: StringName = info.id
-	var card := PanelContainer.new()
-	card.theme_type_variation = &"CardPanel"
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right.add_child(card)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 8)
-	card.add_child(box)
-	box.add_child(_label("%s  %s" % [info.icon, info.name], 20))
-	box.add_child(_label(info.text, 14))
-	box.add_child(_label(info.now, 13, &"MutedLabel"))
-	box.add_child(_label("LEVELS", 13, &"HeaderLabel"))
-	var costs := PackedStringArray()
+	var pages := _open_book(right)
+	pages[0].add_child(_label("%s  %s" % [info.icon, info.name], 18))
+	pages[0].add_child(_label(info.text, 13))
+	pages[0].add_child(_label(info.now, 12, &"MutedLabel"))
+	pages[1].add_child(_label("LEVELS", 13, &"HeaderLabel"))
 	var level_costs := MetaProgress.perk_costs(perk)
 	for i in level_costs.size():
-		costs.append("%d: ✦ %d%s" % [i + 1, level_costs[i], " ✓" if i < MetaProgress.perk_levels[perk] else ""])
-	box.add_child(_label("  ·  ".join(costs), 13))
+		var owned: bool = i < MetaProgress.perk_levels[perk]
+		pages[1].add_child(_label("Level %d · ✦ %d%s" % [i + 1, level_costs[i], "  ✓" if owned else ""], 13))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(spacer)
+	pages[1].add_child(spacer)
 	var cost := MetaProgress.perk_cost(perk)
 	var button := Button.new()
 	button.custom_minimum_size.y = 44.0
 	button.focus_mode = Control.FOCUS_NONE
+	button.icon = load(DIR + "quill.png")
+	leather(button)
 	if cost < 0:
-		button.text = "Fully upgraded"
+		button.text = "Maxed"
 		button.disabled = true
 	else:
-		button.text = "Unlock level %d · ✦ %d" % [MetaProgress.perk_levels[perk] + 1, cost]
-		button.theme_type_variation = &"GreenButton"
+		button.text = "Unlock · ✦ %d" % cost
 		button.disabled = MetaProgress.essence < cost
 		button.pressed.connect(func() -> void:
 			MetaProgress.buy_perk(perk)
 			panel.refresh())
-	box.add_child(button)
+	pages[1].add_child(button)
+	for page in pages:
+		JournalTheme.ink_colors(page)
+	# Cream text on the leather again (ink_colors darkens light text).
+	leather(button)
 
 
 static func _label(text: String, font_size: int, variation: StringName = &"") -> Label:

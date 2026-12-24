@@ -72,7 +72,7 @@ func close_button() -> Button:
 
 ## The corner text on the village's wooden sign with an icon (Builder
 ## House Essence; Chronicle 2026-12-24). open() hides it again.
-func set_corner_sign(text: String, icon: Texture2D) -> void:
+func set_corner_sign(text: String, icon: Texture2D, box: StyleBox = null) -> void:
 	if _corner_sign == null:
 		_corner_sign = PanelContainer.new()
 		var wood := StyleBoxTexture.new()
@@ -86,6 +86,7 @@ func set_corner_sign(text: String, icon: Texture2D) -> void:
 		wood.content_margin_top = 14.0
 		wood.content_margin_bottom = 4.0
 		_corner_sign.add_theme_stylebox_override(&"panel", wood)
+		_corner_sign.set_meta(&"wood", wood)
 		_corner_sign.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 		_corner_sign.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		_corner_sign.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -102,6 +103,11 @@ func set_corner_sign(text: String, icon: Texture2D) -> void:
 		_corner_sign_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.6))
 		_corner_sign_label.add_theme_constant_override(&"outline_size", 4)
 		row.add_child(_corner_sign_label)
+	if box:
+		# Another look than the wooden sign (the Library's bookmark).
+		_corner_sign.add_theme_stylebox_override(&"panel", box)
+	elif _corner_sign.has_meta(&"wood"):
+		_corner_sign.add_theme_stylebox_override(&"panel", _corner_sign.get_meta(&"wood"))
 	_corner_sign_label.text = text
 	_corner_sign.show()
 	_corner_sign.reset_size()
