@@ -597,6 +597,156 @@ def ship_lantern():
     return im
 
 
+# ---------------------------------------------------------------- ship supplies
+# (Chronicle 2026-12-24) Cargo and stores lashed on the airship and ship
+# decks: crates, barrels, sacks, ballast, gas tanks, shot, casks.
+WOOD, WOOD_L, WOOD_D = "#9a6e42", "#b88a5a", "#5a3a24"
+IRON, IRON_L = "#4a4a52", "#8a8a96"
+BRASS, BRASS_L = "#c8963c", "#ffc860"
+
+
+def _crate(d, x0, y0, w, h, top=5, mark=None):
+    """A plank crate seen from the front and a little from above."""
+    d.rectangle([x0, y0 + top, x0 + w - 1, y0 + h - 1], fill=hexc(WOOD))
+    d.polygon([(x0, y0 + top), (x0 + 3, y0), (x0 + w + 2, y0), (x0 + w - 1, y0 + top)], fill=hexc(WOOD_L))
+    d.polygon([(x0 + w - 1, y0 + top), (x0 + w + 2, y0), (x0 + w + 2, y0 + h - 4), (x0 + w - 1, y0 + h - 1)], fill=hexc(WOOD_D))
+    for k in range(1, 3):
+        y = y0 + top + (h - top) * k // 3
+        d.line([(x0 + 1, y), (x0 + w - 2, y)], fill=hexc(WOOD_D))
+    d.line([(x0 + 1, y0 + top + 1), (x0 + w - 2, y0 + h - 2)], fill=hexc(WOOD_D))
+    for cx, cy in ((x0, y0 + top), (x0 + w - 2, y0 + top), (x0, y0 + h - 2), (x0 + w - 2, y0 + h - 2)):
+        d.rectangle([cx, cy, cx + 1, cy + 1], fill=hexc(IRON))
+    if mark:
+        d.rectangle([x0 + w // 2 - 3, y0 + top + 3, x0 + w // 2 + 2, y0 + top + 6], fill=hexc(mark))
+
+
+def cargo_crate():
+    im, d = canvas(28, 26)
+    _crate(d, 1, 1, 23, 24, 6, "#d6604f")
+    return im
+
+
+def crate_stack():
+    im, d = canvas(32, 38)
+    _crate(d, 1, 14, 26, 23, 6)
+    _crate(d, 6, 1, 18, 17, 5, "#46967a")
+    # a rope round the stack
+    d.line([(14, 6), (14, 36)], fill=hexc("#c8a878"))
+    d.line([(15, 6), (15, 36)], fill=hexc("#8a7050"))
+    return im
+
+
+def barrel_pair():
+    im, d = canvas(30, 26)
+    for x0 in (1, 14):
+        d.rectangle([x0, 5, x0 + 12, 23], fill=hexc("#8c6a48"))
+        d.ellipse([x0, 1, x0 + 12, 8], fill=hexc("#b08c64"))
+        d.ellipse([x0 + 2, 2, x0 + 10, 7], fill=hexc("#6a4e34"))
+        d.ellipse([x0, 20, x0 + 12, 25], fill=hexc("#8c6a48"))
+        for y in (8, 19):
+            d.line([(x0, y), (x0 + 12, y)], fill=hexc(IRON))
+        d.line([(x0 + 2, 6), (x0 + 2, 23)], fill=hexc("#b08c64"))
+        d.line([(x0 + 8, 8), (x0 + 8, 23)], fill=hexc("#6a4e34"))
+    d.rectangle([4, 12, 8, 15], fill=hexc("#f2ebda"))
+    d.point((6, 13), fill=hexc("#d6604f"))
+    return im
+
+
+def grain_sacks():
+    im, d = canvas(32, 24)
+    for x0, y0, c in ((1, 9, "#c8b48c"), (15, 9, "#b8a47c"), (8, 1, "#d8c8a4")):
+        d.ellipse([x0, y0 + 2, x0 + 15, y0 + 14], fill=hexc(c))
+        d.polygon([(x0 + 5, y0 + 3), (x0 + 7, y0), (x0 + 9, y0), (x0 + 11, y0 + 3)], fill=hexc(c))
+        d.line([(x0 + 5, y0 + 3), (x0 + 11, y0 + 3)], fill=hexc("#8a7050"))
+        d.line([(x0 + 3, y0 + 9), (x0 + 6, y0 + 11)], fill=hexc("#a8946c"))
+    d.rectangle([12, 15, 16, 17], fill=hexc("#5a3a24"))
+    px(d, [(5, 20), (24, 21), (16, 22)], "#ffc860")
+    return im
+
+
+def cannonballs():
+    im, d = canvas(30, 22)
+    d.rectangle([1, 14, 28, 20], fill=hexc(WOOD))
+    d.line([(1, 14), (28, 14)], fill=hexc(WOOD_L))
+    d.line([(2, 17), (27, 17)], fill=hexc(WOOD_D))
+    for cx, cy in ((7, 11), (14, 11), (21, 11), (10, 6), (17, 6), (13, 1)):
+        d.ellipse([cx - 3, cy - 3 + 2, cx + 3, cy + 3 + 2], fill=hexc("#2e2e36"))
+        d.point((cx - 1, cy + 1), fill=hexc("#6a6a76"))
+    return im
+
+
+def sandbags():
+    im, d = canvas(30, 24)
+    for x0, y0 in ((1, 13), (11, 13), (20, 13), (6, 6), (15, 6), (10, 0)):
+        d.rounded_rectangle([x0, y0, x0 + 9, y0 + 8], 3, fill=hexc("#b8a47c"))
+        d.line([(x0 + 1, y0 + 1), (x0 + 8, y0 + 1)], fill=hexc("#d8c8a4"))
+        d.line([(x0 + 4, y0 + 2), (x0 + 4, y0 + 7)], fill=hexc("#8a7050"))
+    d.rectangle([0, 21, 29, 23], fill=hexc(WOOD_D))
+    return im
+
+
+def gas_tanks():
+    im, d = canvas(28, 32)
+    d.rectangle([1, 26, 26, 31], fill=hexc(WOOD))
+    d.line([(1, 26), (26, 26)], fill=hexc(WOOD_L))
+    for x0 in (3, 10, 17):
+        d.rounded_rectangle([x0, 4, x0 + 6, 27], 3, fill=hexc(BRASS))
+        d.line([(x0 + 1, 6), (x0 + 1, 25)], fill=hexc(BRASS_L))
+        d.rectangle([x0 + 2, 1, x0 + 4, 4], fill=hexc(IRON))
+        d.point((x0 + 3, 1), fill=hexc(IRON_L))
+    d.line([(2, 12), (25, 12)], fill=hexc("#5a3a24"), width=2)
+    d.line([(2, 21), (25, 21)], fill=hexc("#5a3a24"), width=2)
+    d.rectangle([24, 14, 26, 18], fill=hexc("#d6604f"))
+    return im
+
+
+def net_bundle():
+    """Bundled cargo under a rope net, tied at the top."""
+    im, d = canvas(32, 26)
+    d.rounded_rectangle([1, 4, 30, 25], 7, fill=hexc("#c8b48c"))
+    d.rounded_rectangle([3, 6, 14, 24], 3, fill=hexc(WOOD))
+    d.ellipse([15, 6, 29, 22], fill=hexc("#b8a47c"))
+    d.line([(4, 7), (13, 7)], fill=hexc(WOOD_L))
+    mask = Image.new("L", im.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([1, 4, 30, 25], 7, fill=255)
+    net = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    nd = ImageDraw.Draw(net)
+    for k in range(-20, 40, 6):
+        nd.line([(k, 4), (k + 21, 25)], fill=hexc("#5a3a24"))
+        nd.line([(k + 21, 4), (k, 25)], fill=hexc("#5a3a24"))
+    im.paste(net, (0, 0), Image.composite(net, Image.new("RGBA", im.size), mask).split()[3])
+    d.polygon([(13, 5), (16, 0), (19, 5)], fill=hexc("#c8a878"))
+    d.line([(14, 4), (18, 4)], fill=hexc("#8a7050"))
+    return im
+
+
+def cask_rack():
+    im, d = canvas(30, 26)
+    d.polygon([(2, 25), (6, 14), (8, 14), (6, 25)], fill=hexc(WOOD_D))
+    d.polygon([(28, 25), (24, 14), (22, 14), (24, 25)], fill=hexc(WOOD_D))
+    d.rectangle([3, 22, 27, 24], fill=hexc(WOOD))
+    d.ellipse([3, 3, 27, 19], fill=hexc("#8c6a48"))
+    d.ellipse([5, 4, 25, 11], fill=hexc("#b08c64"))
+    for x in (8, 22):
+        d.line([(x, 4), (x, 18)], fill=hexc(IRON))
+    d.ellipse([1, 6, 7, 16], fill=hexc("#6a4e34"))
+    d.rectangle([0, 10, 2, 12], fill=hexc(BRASS))
+    return im
+
+
+def sea_chest():
+    im, d = canvas(28, 22)
+    d.rectangle([1, 8, 26, 21], fill=hexc("#6a3e2a"))
+    d.pieslice([1, 1, 26, 15], 180, 360, fill=hexc("#8a5434"))
+    d.line([(3, 3), (24, 3)], fill=hexc("#a86e48"))
+    for x in (5, 21):
+        d.line([(x, 2), (x, 21)], fill=hexc(BRASS))
+    d.line([(1, 8), (26, 8)], fill=hexc(BRASS))
+    d.rectangle([12, 9, 15, 13], fill=hexc(BRASS_L))
+    d.point((13, 11), fill=hexc("#281a16"))
+    return im
+
+
 PROPS = {
     "obsidian": obsidian, "skull": skull, "vent": vent, "stump": stump,
     "clam": clam, "starfish": starfish, "anchor": anchor, "chest": chest, "anemone": anemone_base,
@@ -609,6 +759,10 @@ PROPS = {
     "airship": airship, "mini_island": mini_island, "windmill_post": windmill_post, "pennant_pole": pennant_pole,
     "column_drum": column_drum, "tower_stump": tower_stump, "bolt_stone": bolt_stone, "iron_rod": iron_rod,
     "lashed_barrel": lashed_barrel, "coiled_rope": coiled_rope, "kraken_tentacle": kraken_tentacle, "ship_lantern": ship_lantern,
+    # ship supplies 2026-12-24
+    "cargo_crate": cargo_crate, "crate_stack": crate_stack, "barrel_pair": barrel_pair, "grain_sacks": grain_sacks,
+    "cannonballs": cannonballs, "sandbags": sandbags, "gas_tanks": gas_tanks, "net_bundle": net_bundle,
+    "cask_rack": cask_rack, "sea_chest": sea_chest,
 }
 for name, fn in PROPS.items():
     save(name, fn())

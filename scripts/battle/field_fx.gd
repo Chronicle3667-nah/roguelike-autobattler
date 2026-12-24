@@ -50,9 +50,9 @@ const PROPS := {
 		["cracked_boulder", Vector2(288, 268)], ["crystal_cluster", Vector2(-286, 270)],
 	],
 	GameEnums.Element.WIND: [
-		["pennant_pole", Vector2(-288, -226)], ["pennant_pole", Vector2(288, -226)], ["windmill_post", Vector2(-288, 50)],
-		["windmill_post", Vector2(288, -30)], ["pennant_pole", Vector2(-288, 276)], ["barrel", Vector2(290, 50)],
-		["barrel", Vector2(-290, -40)], ["crate", Vector2(290, 270)],
+		["crate_stack", Vector2(-288, -222)], ["gas_tanks", Vector2(288, -222)], ["sandbags", Vector2(-288, 50)],
+		["net_bundle", Vector2(288, -36)], ["cargo_crate", Vector2(-288, -40)], ["barrel_pair", Vector2(288, 52)],
+		["sandbags", Vector2(-288, 276)], ["crate_stack", Vector2(288, 276)],
 	],
 	GameEnums.Element.THUNDER: [
 		["iron_rod", Vector2(-282, -214)], ["bolt_stone", Vector2(286, -40)], ["column_drum", Vector2(-280, 50)],
@@ -60,9 +60,9 @@ const PROPS := {
 		["iron_rod", Vector2(288, -214)], ["column_drum", Vector2(-280, 270)],
 	],
 	GameEnums.Element.WATER: [
-		["kraken_tentacle", Vector2(-322, -150)], ["kraken_tentacle", Vector2(324, 120)], ["lashed_barrel", Vector2(-286, 56)],
-		["ship_lantern", Vector2(288, -224)], ["coiled_rope", Vector2(286, -40)], ["ship_lantern", Vector2(-288, -224)],
-		["lashed_barrel", Vector2(288, 270)], ["coiled_rope", Vector2(-286, 270)],
+		["kraken_tentacle", Vector2(-322, -150)], ["kraken_tentacle", Vector2(324, 120)], ["barrel_pair", Vector2(-286, 56)],
+		["cannonballs", Vector2(288, -224)], ["grain_sacks", Vector2(286, -40)], ["cask_rack", Vector2(-288, -224)],
+		["sea_chest", Vector2(288, 270)], ["cargo_crate", Vector2(-286, 270)],
 	],
 }
 
@@ -145,7 +145,9 @@ func _hull_half(y: float) -> float:
 			var v := absf(y - 35.0) / 435.0
 			return 0.0 if v >= 1.0 else 340.0 * pow(1.0 - pow(v, 6), 1.0 / 6.0)
 		GameEnums.Element.THUNDER:
-			return 360.0 if y > -380.0 and y < 440.0 else 0.0
+			# The octagonal sanctum floor (make_fields.py thunder()).
+			var v := absf(y - 30.0)
+			return clampf(minf(370.0, 370.0 + 430.0 - 190.0 - v), 0.0, 370.0) if v < 430.0 else 0.0
 	var bow := -600.0 if element == GameEnums.Element.WATER else -620.0
 	var stern := 470.0 if element == GameEnums.Element.WATER else 480.0
 	var stern_len := 90.0 if element == GameEnums.Element.WATER else 110.0
@@ -178,7 +180,7 @@ func _scrolled(base: Vector2) -> Array[Vector2]:
 
 ## Thunder: on the temple plaza.
 func _on_plaza(at: Vector2) -> bool:
-	return at.x > -395.0 and at.x < 350.0 and at.y > -380.0 and at.y < 440.0
+	return absf(at.x) < _hull_half(at.y) + 10.0
 
 
 # --- simulation ---
@@ -594,7 +596,7 @@ func _draw_wake(on: CanvasItem, main: Color, soft: Color, bow_wave: bool) -> voi
 func _draw_thunder_back() -> void:
 	# The gold bolt emblem in the middle strip glows.
 	var pulse := 0.5 + 0.5 * sin(_time * 2.0)
-	draw_rect(Rect2(-88, -18, 176, 36), Color("#ffe650", 0.04 + 0.08 * pulse))
+	draw_circle(Vector2.ZERO, 64.0, Color("#ffe650", 0.04 + 0.08 * pulse))
 	for p in _back:
 		if p.kind == &"spark":
 			var rnd := RandomNumberGenerator.new()

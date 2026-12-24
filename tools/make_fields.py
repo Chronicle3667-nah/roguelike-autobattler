@@ -733,119 +733,129 @@ def storm_tile():
 
 
 def thunder():
-    """Flying temple platform (Chronicle 2026-12-24): the field is the
-    cracked plaza of the thunder temple, torn loose and flying up through
-    the storm on its own power, like the Wind airship. Grey flagstones with
-    crumbling edges over a thick rock underside, a gold lightning-bolt
-    emblem in the middle strip, two torn-down tower stumps, a broken temple
-    front on the left edge. Only the platform is drawn here; the storm
-    clouds and the temple remains on them scroll past under it in game
-    (thunder_scroll.png), with lightning, crackles, rain and the emblem
-    glowing."""
+    """Flying temple platform (Chronicle 2026-12-24, redesigned): the field
+    is the great octagonal sanctum floor of the thunder temple, torn loose
+    and flying up through the storm. Flagstones with gold lightning rays
+    running out from a round bolt medallion in the middle strip, a carved
+    border band with violet bolt tiles and a gold inlay line, broken column
+    bases standing round the rim, two torn tower stumps at opposite corners,
+    a cracked corner broken away, and a rocky underside hung with glowing
+    storm crystals. Only the platform is drawn here; the storm and the
+    temple remains on the clouds scroll past under it (thunder_scroll.png)."""
+    from matplotlib.path import Path as MPath
     img = np.zeros((H, W, 3), np.float32)
-    edge_noise = value_noise(43, 7, 3) * 60
-    fx = np.abs(BX) - np.where(BX < 0, 385, 340) - edge_noise * 0.6
-    fy = np.maximum(BY - (430 + edge_noise * 1.5), -(BY + 370 + edge_noise * 1.5))
-    floor = (fx < 0) & (fy < 0)
-    # thick rock underside showing below the plaza's lower edge
-    underside = ~floor & np.roll(floor, 16, axis=0) & (fx < 0)
-    img[underside] = rgb("#3a3848")
-    img[underside & np.roll(floor, 4, axis=0)] = rgb("#5a5870")
-    img[underside & ~np.roll(floor, 12, axis=0)] = rgb("#24223a")
-    strata = underside & (np.sin(yy * 0.9 + xx * 0.05) > 0.7)
-    img[strata] = rgb("#2e2c44")
-    # gold rune lamps set in the underside keep it aloft
-    for lbx in (-240, -80, 80, 240):
-        lx = (lbx - X0) / 2
-        col = underside & (np.abs(xx - lx) < 3)
-        if col.any():
-            ly = np.nonzero(col.any(1))[0].mean()
-            img[(np.abs(xx - lx) < 3) & (np.abs(yy - ly) < 3) & underside] = rgb("#e6b43c")
-            img[(np.abs(xx - lx) < 1.5) & (np.abs(yy - ly) < 1.5) & underside] = rgb("#ffe650")
-    # flagstones: staggered courses of slabs
-    row = (yy // 18).astype(int)
-    shift = (row % 2) * 11
-    colk = ((xx + shift) // 22).astype(int)
     rng = np.random.default_rng(42)
-    tn = rng.integers(0, 3, (H // 18 + 2, W // 22 + 3))
-    tones = np.array([rgb("#6c6a7c"), rgb("#646274"), rgb("#727082")])
+    HX, TOP, BOT, CUT = 370.0, -400.0, 460.0, 190.0
+    cy0 = (TOP + BOT) / 2
+    u = np.abs(BX)
+    v = np.abs(BY - cy0)
+    hy = (BOT - TOP) / 2
+    oct_d = np.maximum(np.maximum(u - HX, v - hy), (u - HX) + (v - hy) + CUT)   # <0 inside
+    rough = (value_noise(43, 5, 2) - 0.5) * 10
+    # a corner broken away (upper right) and a bite out of the lower left rim
+    broken = (np.hypot(BX - 330, BY + 380) < 110 + rough * 2) | (np.hypot(BX + 400, BY - 300) < 60 + rough * 2)
+    floor = (oct_d + rough < 0) & ~broken
+    # underside: thick rock showing below the lower edges, with hanging crystals
+    under = np.zeros((H, W), bool)
+    for k in range(1, 30):
+        under |= np.roll(floor, k, axis=0)
+    under &= ~floor
+    img[under] = rgb("#34324a")
+    img[under & np.roll(floor, 4, axis=0)] = rgb("#5a5870")
+    img[under & (np.sin(yy * 0.8 + xx * 0.07) > 0.75)] = rgb("#2a283e")
+    img[under & ~np.roll(under, -2, 0)] = rgb("#1e1c30")
+    ys, xs = np.nonzero(under & ~np.roll(under, -1, 0))
+    for k in rng.choice(len(xs), min(len(xs), 16), replace=False):
+        x, y = xs[k], ys[k]
+        L = rng.integers(7, 16)
+        for t in range(L):
+            w = max(0, int((L - t) / 3))
+            if y + t < H:
+                img[y + t, max(0, x - w):x + w + 1] = rgb("#ffe650") if t % 3 else rgb("#e6b43c")
+                under[y + t, max(0, x - w):x + w + 1] = True
+    # flagstones in staggered courses
+    row = (yy // 16).astype(int)
+    shift = (row % 2) * 10
+    colk = ((xx + shift) // 20).astype(int)
+    tn = rng.integers(0, 3, (H // 16 + 2, W // 20 + 3))
+    tones = np.array([rgb("#6c6a7c"), rgb("#646274"), rgb("#74728a")])
     stone = tones[tn[row, colk]]
     img[floor] = stone[floor]
-    joint = floor & (((yy % 18) < 1) | (((xx + shift) % 22) < 1))
-    img[joint] = rgb("#4a4858")
-    lit = floor & (((yy % 18) >= 1) & ((yy % 18) < 2))
-    img[lit] = rgb("#86849a")
-    holes = floor & (rng.random((H // 18 + 2, W // 22 + 3)) < 0.12)[row, colk] & ((fx > -30) | (fy > -40))
-    floor_solid = floor & ~holes
-    for _ in range(46):
+    img[floor & (((yy % 16) < 1) | (((xx + shift) % 20) < 1))] = rgb("#4a4858")
+    img[floor & ((yy % 16) >= 1) & ((yy % 16) < 2)] = rgb("#86849a")
+    # gold lightning rays running out from the centre, zigzagging
+    cx, cy = P(0, 0)
+    ang = np.arctan2(yy - cy, xx - cx)
+    r = np.hypot(xx - cx, yy - cy)
+    for k in range(8):
+        a = k * math.pi / 4 + math.pi / 8
+        zig = np.sin(r * 0.25) * 0.04
+        ray = floor & (np.abs(((ang - a - zig + math.pi) % math.tau) - math.pi) * r < 1.2) & (r > 34)
+        # kept faint so the slots read clearly over them
+        img[ray] = img[ray] * 0.6 + rgb("#a8843c") * 0.4
+    # border band: carved dark stone, a gold inlay line, violet bolt tiles
+    band = floor & (oct_d + rough > -34)
+    img[band] = rgb("#4a4858")
+    img[band & (oct_d + rough > -4)] = rgb("#3a3848")
+    img[band & (np.abs(oct_d + rough + 33) < 1.2)] = rgb("#86849a")
+    img[band & (np.abs(oct_d + rough + 27) < 1.0)] = rgb("#e6b43c")
+    tile_idx = ((xx + yy) // 12).astype(int)
+    tiles = band & (oct_d + rough < -7) & (oct_d + rough > -22) & (tile_idx % 2 == 0)
+    img[tiles] = rgb("#6e6496")
+    img[tiles & ((xx + yy) % 12 < 2)] = rgb("#ffe650")
+    # the round bolt medallion in the middle strip
+    med = r < 30
+    img[med] = rgb("#4a4858")
+    img[r < 27] = rgb("#5a5870")
+    img[np.abs(r - 28.5) < 0.8] = rgb("#e6b43c")
+    runes = (np.abs(r - 23) < 1.3) & (np.sin(ang * 12) > 0.55)
+    img[runes] = rgb("#e6b43c")
+    bolt = MPath([(cx + a, cy + b) for a, b in ((3, -18), (-8, 2), (-1, 2), (-4, 18), (9, -3), (2, -3), (6, -18))])
+    bm = bolt.contains_points(np.stack([xx.ravel(), yy.ravel()], 1)).reshape(H, W)
+    img[bm] = rgb("#e6b43c")
+    img[bm & (xx < cx)] = rgb("#ffe650")
+    # cracks across the floor
+    for _ in range(40):
         x, y = rng.uniform(0, W), rng.uniform(0, H)
         for step in range(rng.integers(10, 30)):
             ix, iy = int(x), int(y)
-            if 0 <= ix < W and 0 <= iy < H and floor[iy, ix]:
+            if 0 <= ix < W and 0 <= iy < H and floor[iy, ix] and not med[iy, ix]:
                 img[iy, ix] = rgb("#34325a")
             x += rng.choice((-1, 0, 1)); y += rng.choice((-1, 0, 1, 1))
-    # gold bolt emblem inlaid in the middle strip, in a stone frame
-    cx, cy = P(0, 0)
-    frame = (np.abs(xx - cx) < 48) & (np.abs(yy - cy) < 13)
-    img[frame] = rgb("#4a4858")
-    img[frame & (np.abs(xx - cx) < 46) & (np.abs(yy - cy) < 11)] = rgb("#5a5870")
-    from matplotlib.path import Path as MPath
-    # a bold zigzag bolt lying across the strip, pointed at both ends
-    path = [(-42, -7), (-6, 5), (4, -5), (42, 7)]
-    dist = np.full((H, W), 1e9, np.float32)
-    along = np.zeros((H, W), np.float32)
-    total = 0.0
-    for (ax, ay), (bx2, by2) in zip(path, path[1:]):
-        ax, ay, bx2, by2 = cx + ax, cy + ay, cx + bx2, cy + by2
-        vx, vy = bx2 - ax, by2 - ay
-        L = math.hypot(vx, vy)
-        t = np.clip(((xx - ax) * vx + (yy - ay) * vy) / (L * L), 0, 1)
-        dd = np.hypot(xx - ax - t * vx, yy - ay - t * vy)
-        closer = dd < dist
-        along = np.where(closer, total + t * L, along)
-        dist = np.minimum(dist, dd)
-        total += L
-    width = 4.2 * np.minimum(1, np.minimum(along, total - along) / 14) + 0.4
-    bolt = dist < width
-    img[bolt & (dist >= width - 1.2)] = rgb("#a8782c")
-    img[bolt & (dist < width - 1.2)] = rgb("#e6b43c")
-    img[bolt & (dist < width * 0.35)] = rgb("#ffe650")
-    img[frame & (np.abs(np.abs(xx - cx) - 46) < 0.6)] = rgb("#e6b43c")
-    for sx in (-1, 1):
-        img[(np.abs(xx - cx - sx * 30) < 1.5) & (np.abs(yy - cy - sx * 7) < 1.5)] = rgb("#e6b43c")
-    # torn-down tower stumps at two plaza corners (seen from above)
-    for bx, by, sd in ((300, -330, 44), (-300, 390, 45)):
+    # broken column bases standing round the rim
+    def column(bx, by, rad=9, tall=False):
         cx, cy = P(bx, by)
         d = np.hypot(xx - cx, yy - cy)
         a = np.arctan2(yy - cy, xx - cx)
-        jag = 17 + np.sin(a * 7 + sd) * 2.5 + np.sin(a * 13) * 1.5
-        img[(d < jag + 6) & (value_noise(sd, 3, 1) > 0.5)] = rgb("#8a8478")
+        jag = rad + (np.sin(a * 5 + bx) * 1.2 if not tall else 0)
+        img[(d < jag + 3) & (np.abs(np.abs(xx - cx) - (jag + 1)) < 2) & (np.abs(yy - cy) < jag + 3)] = rgb("#8a8478")
+        img[d < jag + 1] = rgb("#281a16")
+        img[d < jag] = rgb("#c4beb0")
+        img[(d < jag) & (np.sin(a * 10) > 0.4)] = rgb("#a8a294")
+        img[(d < jag * 0.6) & (yy < cy)] = rgb("#d8d2c4")
+        if not tall:
+            img[(d < jag * 0.45) & (np.sin(a * 3 + by) > 0)] = rgb("#8a8478")
+    for by in (-200, -70, 70, 200):
+        for sx in (-1, 1):
+            if (sx, by) == (-1, 200):
+                continue
+            column(sx * 344, by)
+    # torn tower stumps at two opposite corners
+    for bx, by, sd in ((-255, -305, 44), (255, 365, 45)):
+        cx, cy = P(bx, by)
+        d = np.hypot(xx - cx, yy - cy)
+        a = np.arctan2(yy - cy, xx - cx)
+        jag = 19 + np.sin(a * 7 + sd) * 2.5 + np.sin(a * 13) * 1.5
+        img[(d < jag + 7) & (value_noise(sd, 3, 1) > 0.5) & floor] = rgb("#8a8478")
         img[d < jag + 1] = rgb("#281a16")
         img[d < jag] = rgb("#c4beb0")
         img[(d < jag) & (np.cos(a + 2.3) < -0.2)] = rgb("#a8a294")
         img[(d < jag) & (np.abs(d - jag * 0.55) < 1)] = rgb("#8a8478")
         img[d < jag * 0.4] = rgb("#3a3848")
         img[d < jag * 0.25] = rgb("#e6b43c")
-    # broken temple front on the left edge: two columns, a fallen one, half a pediment
-    for by in (-140, 10):
-        cx, cy = P(-345, by)
-        d = np.hypot(xx - cx, yy - cy)
-        img[d < 10] = rgb("#281a16")
-        img[d < 9] = rgb("#c4beb0")
-        img[(d < 9) & (np.sin(np.arctan2(yy - cy, xx - cx) * 10) > 0.4)] = rgb("#a8a294")
-        img[d < 5] = rgb("#d8d2c4")
-    cx, cy = P(-340, 150)
-    fall = (np.abs((xx - cx) * 0.94 + (yy - cy) * 0.34) < 30) & (np.abs(-(xx - cx) * 0.34 + (yy - cy) * 0.94) < 8)
-    img[fall] = rgb("#c4beb0")
-    img[fall & ((((xx - cx) * 0.94 + (yy - cy) * 0.34).astype(int) % 6) == 0)] = rgb("#a8a294")
-    img[fall & (np.roll(fall, -2, 0) == False)] = rgb("#8a8478")
-    cx, cy = P(-345, 290)
-    ped = MPath([(cx - 14, cy + 14), (cx + 6, cy - 16), (cx + 12, cy + 14)]).contains_points(np.stack([xx.ravel(), yy.ravel()], 1)).reshape(H, W)
-    img[ped] = rgb("#c4beb0")
-    img[ped & (np.roll(ped, 1, 1) == False)] = rgb("#d8d2c4")
-    img[(np.abs(xx - cx + 1) < 2) & (np.abs(yy - cy + 2) < 4)] = rgb("#e6b43c")
+        floor |= d < jag + 1
     FX["thunder"] = storm_tile()
-    save("thunder", img, floor_solid | underside)
+    save("thunder", img, floor | under)
 
 
 # ---------------------------------------------------------------- slot tiles
