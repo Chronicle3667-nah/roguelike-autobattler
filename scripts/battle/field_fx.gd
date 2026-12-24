@@ -50,9 +50,11 @@ const PROPS := {
 		["cracked_boulder", Vector2(288, 268)], ["crystal_cluster", Vector2(-286, 270)],
 	],
 	GameEnums.Element.WIND: [
-		["crate_stack", Vector2(-288, -222)], ["gas_tanks", Vector2(288, -222)], ["sandbags", Vector2(-288, 50)],
-		["net_bundle", Vector2(288, -36)], ["cargo_crate", Vector2(-288, -40)], ["barrel_pair", Vector2(288, 52)],
-		["sandbags", Vector2(-288, 276)], ["crate_stack", Vector2(288, 276)],
+		# Mirrored pairs down the two rails, bow to stern.
+		["crate_stack", Vector2(-288, -222)], ["crate_stack", Vector2(288, -222)],
+		["gas_tanks", Vector2(-288, -40)], ["gas_tanks", Vector2(288, -40)],
+		["barrel_pair", Vector2(-288, 52)], ["barrel_pair", Vector2(288, 52)],
+		["sandbags", Vector2(-288, 276)], ["sandbags", Vector2(288, 276)],
 	],
 	GameEnums.Element.THUNDER: [
 		["iron_rod", Vector2(-282, -214)], ["bolt_stone", Vector2(286, -40)], ["column_drum", Vector2(-280, 50)],
@@ -60,9 +62,12 @@ const PROPS := {
 		["iron_rod", Vector2(288, -214)], ["column_drum", Vector2(-280, 270)],
 	],
 	GameEnums.Element.WATER: [
-		["kraken_tentacle", Vector2(-322, -150)], ["kraken_tentacle", Vector2(324, 120)], ["barrel_pair", Vector2(-286, 56)],
-		["cannonballs", Vector2(288, -224)], ["grain_sacks", Vector2(286, -40)], ["cask_rack", Vector2(-288, -224)],
-		["sea_chest", Vector2(288, 270)], ["cargo_crate", Vector2(-286, 270)],
+		# Mirrored pairs down the two rails, bow to stern; a tentacle over each rail.
+		["cannonballs", Vector2(-288, -224)], ["cannonballs", Vector2(288, -224)],
+		["grain_sacks", Vector2(-288, -40)], ["grain_sacks", Vector2(288, -40)],
+		["barrel_pair", Vector2(-288, 56)], ["barrel_pair", Vector2(288, 56)],
+		["cask_rack", Vector2(-288, 270)], ["cask_rack", Vector2(288, 270)],
+		["kraken_tentacle", Vector2(-324, 160)], ["kraken_tentacle", Vector2(324, 160)],
 	],
 }
 
@@ -376,13 +381,25 @@ func _draw_props() -> void:
 		match prop.name:
 			"kraken_tentacle":
 				# Sways from its foot in the foam.
-				draw_set_transform(prop.pos, sin(t * 1.3) * 0.12, Vector2.ONE)
+				var mirror := Vector2(-1.0 if prop.pos.x > 0.0 else 1.0, 1.0)
+				draw_set_transform(prop.pos, sin(t * 1.3) * 0.12 * mirror.x, mirror)
 				draw_texture_rect(tex, Rect2(Vector2(-size.x / 2.0, -size.y), size), false)
 				draw_set_transform(Vector2.ZERO)
 				continue
+		if _ship_deck() and prop.pos.x > 0.0:
+			# The decks are laid out in mirrored pairs: the starboard copy is
+			# flipped so the two rails read as one symmetrical ship.
+			draw_set_transform(prop.pos, 0.0, Vector2(-1.0, 1.0))
+			draw_texture_rect(tex, Rect2(Vector2(-size.x / 2.0, -size.y), size), false)
+			draw_set_transform(Vector2.ZERO)
+			continue
 		var at: Vector2 = prop.pos - Vector2(size.x / 2.0, size.y)
 		draw_texture_rect(tex, Rect2(at, size), false)
 		_draw_prop_anim(prop, at, size)
+
+
+func _ship_deck() -> bool:
+	return element == GameEnums.Element.WIND or element == GameEnums.Element.WATER
 
 
 func _draw_prop_anim(prop: Dictionary, at: Vector2, size: Vector2) -> void:
