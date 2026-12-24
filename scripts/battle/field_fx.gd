@@ -3,9 +3,10 @@ extends Node2D
 ## Living battlefield: animated effects and props over the act's ground
 ## (tools/make_fields.py, tools/make_props.py). Stage redesign from the
 ## Battle stage art reference sheet (Chronicle 2026-12-24):
-##   Fire     volcano valley: lava flowing down two rivers, glowing smoking
-##            craters, bubbling pools, ember-lit burnt trees, rising embers,
-##            falling ash.
+##   Fire     magma raft (Chronicle 2026-12-24): the field is a basalt slab
+##            sliding down a magma river from the volcano. The river, banks,
+##            smoking cones and burnt trees scroll past under it, lava churns
+##            round the raft, steam vents smoke, embers rise and ash falls.
 ##   Earth    crystal mine: crystals pulsing and glinting, flickering mine
 ##            lanterns, floating dust.
 ##   Wind     giant airship (Chronicle 2026-12-24): the field is the deck of a
@@ -13,14 +14,17 @@ extends Node2D
 ##            islands far below scroll past under it, airships and birds fly
 ##            by, propellers and windmill vanes spin, pennants wave, wind
 ##            streaks and leaves rush past the deck.
-##   Thunder  temple ruins: bolts and crackles in the storm, a glowing bolt
-##            emblem, sparks on the iron rods, heavy rain, lightning flashes.
+##   Thunder  flying temple platform (Chronicle 2026-12-24): the plaza of the
+##            thunder temple flying up through the storm. Storm clouds and the
+##            temple remains on them scroll past under it, cloud wisps stream
+##            by, bolts and crackles flash below, the emblem glows, the iron
+##            rods spark, heavy rain, lightning flashes.
 ##   Water    storm-tossed ship (Chronicle 2026-12-24): the field is a ship
 ##            ploughing up through a stormy sea. The sea, rocks, lighthouse
 ##            and wreck scroll past under it, with a bow wave and wake; rain,
 ##            sea spray, swaying kraken tentacles, swinging lanterns, the
 ##            lighthouse beam and lightning.
-## Wind and Water grounds are see-through round the ship: an under layer
+## Fire, Wind, Thunder and Water grounds are see-through round the ship: an under layer
 ## (z -1, below the ground) draws the scrolling <element>_scroll.png and
 ## whatever passes below the ship.
 ## Everything sits on the 2-unit pixel grid of the ground. Back effects draw
@@ -36,9 +40,9 @@ const PROPS_DIR := "res://Sprites/UI/fields/props/"
 ## cap badge, on both sides of the field.
 const PROPS := {
 	GameEnums.Element.FIRE: [
-		["volcano_small", Vector2(-286, -236)], ["obsidian_shard", Vector2(286, -236)], ["lava_pool", Vector2(-286, 52)],
-		["burnt_tree", Vector2(288, 40)], ["obsidian_shard", Vector2(-284, -40)], ["lava_pool", Vector2(286, -46)],
-		["burnt_tree", Vector2(-288, 268)], ["volcano_small", Vector2(286, 268)],
+		["vent", Vector2(-286, -236)], ["obsidian_shard", Vector2(286, -236)], ["skull", Vector2(-286, 52)],
+		["burnt_tree", Vector2(288, 40)], ["obsidian_shard", Vector2(-284, -40)], ["vent", Vector2(286, -46)],
+		["burnt_tree", Vector2(-288, 268)], ["skull", Vector2(286, 268)],
 	],
 	GameEnums.Element.EARTH: [
 		["crystal_cluster", Vector2(-284, -236)], ["lantern_post", Vector2(290, -226)], ["cracked_boulder", Vector2(-284, 46)],
@@ -83,7 +87,10 @@ var _low: Array[Dictionary] = []
 var _scroll_tex: Texture2D
 ## Board units a second the sky or sea scrolls down (the ship flies or sails
 ## up the screen, towards the enemy side).
-const SCROLL_SPEED := {GameEnums.Element.WIND: 90.0, GameEnums.Element.WATER: 40.0}
+const SCROLL_SPEED := {
+	GameEnums.Element.FIRE: 46.0, GameEnums.Element.WIND: 90.0,
+	GameEnums.Element.THUNDER: 70.0, GameEnums.Element.WATER: 40.0,
+}
 ## Height of a scroll tile on the board (800 art px at 2x).
 const SCROLL_TILE := 1600.0
 
@@ -132,6 +139,13 @@ func _process(delta: float) -> void:
 ## Half the hull's width at a board height (tools/make_fields.py
 ## hull_half_width): bow at the top, rounded stern at the bottom.
 func _hull_half(y: float) -> float:
+	match element:
+		GameEnums.Element.FIRE:
+			# The basalt raft: a rounded slab (make_fields.py RAFT).
+			var v := absf(y - 35.0) / 435.0
+			return 0.0 if v >= 1.0 else 340.0 * pow(1.0 - pow(v, 6), 1.0 / 6.0)
+		GameEnums.Element.THUNDER:
+			return 360.0 if y > -380.0 and y < 440.0 else 0.0
 	var bow := -600.0 if element == GameEnums.Element.WATER else -620.0
 	var stern := 470.0 if element == GameEnums.Element.WATER else 480.0
 	var stern_len := 90.0 if element == GameEnums.Element.WATER else 110.0
@@ -177,14 +191,21 @@ func _step(delta: float) -> void:
 				return _part(_rand_pos(), Vector2(_rng.randf_range(-8, 8), -_rng.randf_range(24, 46)), _rng.randf_range(2.5, 4.5)))
 			_emit(_front, &"ash", 7.0, delta, func() -> Dictionary:
 				return _part(_rand_pos(), Vector2(_rng.randf_range(4, 12), _rng.randf_range(10, 18)), 9.0))
-			_emit(_back, &"smoke", 3.0, delta, func() -> Dictionary:
+			# Smoke from the volcano cones on the banks, drifting back with
+			# the river, and from the steam vents on the raft.
+			_emit(_low, &"smoke", 3.0, delta, func() -> Dictionary:
 				var from := _smoke_source()
-				var p := _part(from + Vector2(_rng.randf_range(-4, 4), 0), Vector2(_rng.randf_range(2, 8), -_rng.randf_range(12, 20)), 3.4)
+				var p := _part(from + Vector2(_rng.randf_range(-4, 4), 0), Vector2(_rng.randf_range(2, 8), SCROLL_SPEED[element] - _rng.randf_range(10, 18)), 3.4)
 				p.size = 5.0
 				return p)
-			_emit(_back, &"bubble", 2.5, delta, func() -> Dictionary:
-				var pool := _random_prop(&"lava_pool")
-				return _part(pool + Vector2(_rng.randf_range(-18, 18), -_rng.randf_range(12, 22)), Vector2.ZERO, 0.7))
+			_emit(_back, &"smoke", 1.2, delta, func() -> Dictionary:
+				var vent := _random_prop(&"vent")
+				return _part(vent + Vector2(_rng.randf_range(-3, 3), -10), Vector2(_rng.randf_range(-3, 3), -16), 2.6))
+			_emit(_low, &"bubble", 4.0, delta, func() -> Dictionary:
+				var at := Vector2(_rng.randf_range(-460, 460), _rng.randf_range(AREA.position.y, AREA.end.y))
+				if _on_ship(at, 10.0):
+					return _part(Vector2.ZERO, Vector2.ZERO, 0.0)
+				return _part(at, Vector2(0, SCROLL_SPEED[element]), 0.7))
 		GameEnums.Element.EARTH:
 			_emit(_front, &"dust", 8.0, delta, func() -> Dictionary:
 				return _part(_rand_pos(), Vector2(_rng.randf_range(-4, 4), _rng.randf_range(-3, 5)), _rng.randf_range(5, 9)))
@@ -229,12 +250,17 @@ func _step(delta: float) -> void:
 				var p := _part(rod + Vector2(0, -102), Vector2.ZERO, 0.25)
 				p.seed = _rng.randf() * 100.0
 				return p)
-			_emit(_back, &"crackle", 2.0, delta, func() -> Dictionary:
+			_emit(_low, &"crackle", 2.0, delta, func() -> Dictionary:
 				var at := _rand_pos()
 				if _on_plaza(at):
 					return _part(Vector2.ZERO, Vector2.ZERO, 0.0)
-				var p := _part(at, Vector2.ZERO, 0.2)
+				var p := _part(at, Vector2(0, SCROLL_SPEED[element]), 0.2)
 				p.seed = _rng.randf() * 100.0
+				return p)
+			_emit(_low, &"wisp", 3.0, delta, func() -> Dictionary:
+				var x := _rng.randf_range(AREA.position.x - 100, AREA.end.x + 100)
+				var p := _part(Vector2(x, AREA.position.y - 80), Vector2(_rng.randf_range(-6, 6), SCROLL_SPEED[element] * _rng.randf_range(1.3, 1.8)), (AREA.size.y + 160) / (SCROLL_SPEED[element] * 1.3))
+				p.size = _rng.randf_range(16, 34)
 				return p)
 			_bolts(delta, func(at: Vector2) -> bool: return not _on_plaza(at))
 		GameEnums.Element.WATER:
@@ -293,11 +319,12 @@ func _random_prop(name: StringName) -> Vector2:
 
 ## Fire smoke rises from the craters on the ground and the small volcanoes.
 func _smoke_source() -> Vector2:
-	var cones: Array = _features.get("cones", [])
-	if _rng.randf() < 0.5 or cones.is_empty():
-		return _random_prop(&"volcano_small") + Vector2(0, -46)
-	var c: Dictionary = cones[_rng.randi() % cones.size()]
-	return Vector2(c.at[0], c.at[1])
+	var spots: Array[Vector2] = []
+	for c: Dictionary in _features.get("cones", []):
+		spots.append_array(_scrolled(Vector2(c.at[0], c.at[1])))
+	if spots.is_empty():
+		return Vector2(0, AREA.end.y + 400)
+	return spots[_rng.randi() % spots.size()]
 
 
 func _make_bolt(allowed: Callable) -> void:
@@ -416,32 +443,15 @@ func _draw_sails(hub: Vector2, length: float, angle: float, on: CanvasItem = sel
 
 
 func _draw_fire_back() -> void:
-	# Lava flowing down the rivers: bright dashes drifting along each line.
-	for r: Dictionary in _features.get("rivers", []):
-		var line: Array = r.line
-		for i in range(0, line.size() - 1, 2):
-			var a := Vector2(line[i][0], line[i][1])
-			var b := Vector2(line[i + 1][0], line[i + 1][1])
-			var f := fmod(_time * 0.6 + i * 0.37, 1.0)
-			var at := a.lerp(b, f)
-			_px(at + Vector2(sin(i * 1.7) * 6.0, 0), Vector2(4, 6), Color("#ffe08a", 0.8))
-			_px(at + Vector2(sin(i * 1.7) * 6.0 - 8, 8), Vector2(2, 4), Color("#ffb050", 0.6))
-		var pulse := 0.5 + 0.5 * sin(_time * 1.4)
-		for i in range(0, line.size(), 6):
-			draw_circle(Vector2(line[i][0], line[i][1]), 34.0, Color("#ff7a1e", 0.03 + 0.04 * pulse))
-	for c: Dictionary in _features.get("cones", []):
-		var at := Vector2(c.at[0], c.at[1])
-		var pulse := 0.5 + 0.5 * sin(_time * 2.2 + at.x)
-		draw_circle(at, float(c.r) * 0.3, Color("#ffb050", 0.15 + 0.25 * pulse))
+	# The raft's hot underside glows through its rim.
+	var pulse := 0.5 + 0.5 * sin(_time * 1.6)
 	for p in _back:
-		match p.kind:
-			&"smoke":
-				var f: float = 1.0 - p.life / p.max
-				draw_circle(p.pos, 5.0 + f * 12.0, Color(0.42, 0.38, 0.36, 0.4 * (1.0 - f)))
-			&"bubble":
-				var f: float = 1.0 - p.life / p.max
-				var r := 2.0 + f * 4.0
-				draw_arc(p.pos, r, 0.0, TAU, 8, Color("#ffd25a", 1.0 - f), 2.0)
+		if p.kind == &"smoke":
+			var f: float = 1.0 - p.life / p.max
+			draw_circle(p.pos, 4.0 + f * 10.0, Color(0.42, 0.38, 0.36, 0.35 * (1.0 - f)))
+	for y in range(-380, 460, 60):
+		for side in [-1.0, 1.0]:
+			draw_circle(Vector2(side * (_hull_half(y) - 6.0), y), 16.0, Color("#ff7a1e", 0.05 + 0.06 * pulse))
 
 
 func _draw_earth_back() -> void:
@@ -507,21 +517,54 @@ func _draw_under() -> void:
 							_px(at + Vector2(-6, flap), Vector2(4, 2), Color("#3a4a6a"), on)
 							_px(at + Vector2(-2, 0), Vector2(4, 2), Color("#3a4a6a"), on)
 							_px(at + Vector2(2, flap), Vector2(4, 2), Color("#3a4a6a"), on)
+		GameEnums.Element.FIRE:
+			for c: Dictionary in _features.get("cones", []):
+				for at in _scrolled(Vector2(c.at[0], c.at[1])):
+					on.draw_circle(at, float(c.r) * 0.3, Color("#ffb050", 0.15 + 0.25 * (0.5 + 0.5 * sin(_time * 2.2 + at.x))))
+			for p in _low:
+				var f: float = 1.0 - p.life / p.max
+				match p.kind:
+					&"bubble":
+						on.draw_arc(p.pos, 2.0 + f * 5.0, 0.0, TAU, 8, Color("#ffd25a", 1.0 - f), 2.0)
+					&"smoke":
+						on.draw_circle(p.pos, 6.0 + f * 16.0, Color(0.42, 0.38, 0.36, 0.4 * (1.0 - f)))
+			_draw_wake(on, Color("#ffe08a"), Color("#ff8a32"), false)
+		GameEnums.Element.THUNDER:
+			for p in _low:
+				match p.kind:
+					&"wisp":
+						var r: float = p.size
+						for i in 3:
+							var at: Vector2 = p.pos + Vector2((i - 1) * r * 0.8, sin(p.seed + i) * r * 0.25)
+							on.draw_circle((at / PIXEL).floor() * PIXEL, r * (0.8 if i != 1 else 1.0), Color("#8a84b4", 0.35))
+					&"crackle":
+						var rnd := RandomNumberGenerator.new()
+						rnd.seed = int(p.seed * 1000.0) + int(_time * 20.0)
+						var prev: Vector2 = p.pos
+						for k in 4:
+							var nxt := prev + Vector2(rnd.randf_range(-10, 10), rnd.randf_range(-10, 4))
+							on.draw_line(prev, nxt, Color("#ffe650", 0.8), 2.0)
+							prev = nxt
+			_draw_wake(on, Color("#8a84b4", 0.8), Color("#4a4672", 0.8), false)
+			if _bolt_life > 0.0 and _bolt.size() > 1:
+				on.draw_polyline(_bolt, Color("#c8b44a"), 6.0)
+				on.draw_polyline(_bolt, Color("#fff4b0"), 3.0)
 		GameEnums.Element.WATER:
 			for p in _low:
 				if p.kind == &"foam":
 					var f: float = p.life / p.max
 					_px(p.pos, Vector2(p.size, 2), Color("#e8f2f6", 0.3 * minf(1.0, f * 4.0)), on)
 					_px(p.pos + Vector2(4, 2), Vector2(p.size * 0.6, 2), Color("#a8c8d8", 0.25 * minf(1.0, f * 4.0)), on)
-			_draw_wake(on)
+			_draw_wake(on, Color("#e8f2f6"), Color("#a8c8d8"), true)
 			if _bolt_life > 0.0 and _bolt.size() > 1:
 				on.draw_polyline(_bolt, Color("#c8b44a"), 6.0)
 				on.draw_polyline(_bolt, Color("#fff4b0"), 3.0)
 
 
-## Bow wave, foam streaming along the hull and the wake behind the stern.
-## The pattern moves with the sea so the ship reads as moving.
-func _draw_wake(on: CanvasItem) -> void:
+## Bow wave, foam (or bright lava, or cloud) streaming along the hull and
+## the wake behind the stern. The pattern moves with the scroll so the
+## ship reads as moving. bow_wave: a pointed ship (wider foam at the bow).
+func _draw_wake(on: CanvasItem, main: Color, soft: Color, bow_wave: bool) -> void:
 	var off := _scroll()
 	var step := 8.0
 	var y := -620.0
@@ -529,41 +572,37 @@ func _draw_wake(on: CanvasItem) -> void:
 		var world := floorf((y - off) / step)
 		var n := sin(world * 1.7) + sin(world * 0.63 + 1.3)
 		var hw := _hull_half(minf(y, 560.0))
+		if hw <= 0.0 and y < 0.0:
+			y += step
+			continue
 		for side in [-1.0, 1.0]:
-			if y < 560.0:
+			if y < 560.0 and hw > 0.0:
 				# Along the hull: wider and whiter towards the bow.
-				var bow := clampf((-250.0 - y) / 350.0, 0.0, 1.0)
+				var bow := clampf((-250.0 - y) / 350.0, 0.0, 1.0) if bow_wave else 0.0
 				var w := 6.0 + bow * 18.0 + maxf(n, 0.0) * 8.0
-				_px(Vector2(side * (hw + 2.0) + (0.0 if side > 0 else -w), y), Vector2(w, step), Color("#e8f2f6", 0.75 if n > -0.4 else 0.45), on)
-			else:
+				_px(Vector2(side * (hw + 2.0) + (0.0 if side > 0 else -w), y), Vector2(w, step), Color(main, main.a * (0.75 if n > -0.4 else 0.45)), on)
+			elif y >= 440.0:
 				# The wake: two foam lines spreading out behind the stern.
 				var spread := 120.0 + (y - 560.0) * 0.45
 				if n > -0.6:
-					_px(Vector2(side * spread - 6.0, y), Vector2(12, step), Color("#e8f2f6", 0.6), on)
+					_px(Vector2(side * spread - 6.0, y), Vector2(12, step), Color(main, main.a * 0.6), on)
 				if n > 0.4:
-					_px(Vector2(side * spread * 0.4, y), Vector2(16, step), Color("#a8c8d8", 0.45), on)
+					_px(Vector2(side * spread * 0.4, y), Vector2(16, step), Color(soft, soft.a * 0.45), on)
 		y += step
 
 
-func _draw_storm_bolt() -> void:
-	if _bolt_life > 0.0 and _bolt.size() > 1:
-		draw_polyline(_bolt, Color("#c8b44a"), 6.0)
-		draw_polyline(_bolt, Color("#fff4b0"), 3.0)
-
-
 func _draw_thunder_back() -> void:
-	_draw_storm_bolt()
 	# The gold bolt emblem in the middle strip glows.
 	var pulse := 0.5 + 0.5 * sin(_time * 2.0)
 	draw_rect(Rect2(-88, -18, 176, 36), Color("#ffe650", 0.04 + 0.08 * pulse))
 	for p in _back:
-		if p.kind == &"spark" or p.kind == &"crackle":
+		if p.kind == &"spark":
 			var rnd := RandomNumberGenerator.new()
 			rnd.seed = int(p.seed * 1000.0) + int(_time * 20.0)
 			var prev: Vector2 = p.pos
-			for k in 3 if p.kind == &"spark" else 4:
+			for k in 3:
 				var nxt := prev + Vector2(rnd.randf_range(-10, 10), rnd.randf_range(-10, 4))
-				draw_line(prev, nxt, Color("#fff4b0") if p.kind == &"spark" else Color("#ffe650", 0.8), 2.0)
+				draw_line(prev, nxt, Color("#fff4b0"), 2.0)
 				prev = nxt
 
 

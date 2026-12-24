@@ -176,11 +176,88 @@ def volcano_cone(img, bx, by, r, seed):
             img[y, x] = rgb("#ffb050")
 
 
+def voronoi_wrap(seed, n):
+    """voronoi() that tiles top to bottom (for scroll tiles)."""
+    rng = np.random.default_rng(seed)
+    pts = np.stack([rng.uniform(-20, W + 20, n), rng.uniform(0, H, n)], 1).astype(np.float32)
+    d0 = np.full((H, W), 1e9, np.float32); d1 = np.full((H, W), 1e9, np.float32); idx = np.zeros((H, W), np.int32)
+    for i, (px, py) in enumerate(pts):
+        for sy in (-H, 0, H):
+            d = np.hypot(xx - px, yy - py - sy)
+            closer = d < d0
+            d1 = np.where(closer, d0, np.minimum(d1, d))
+            idx = np.where(closer, i, idx)
+            d0 = np.where(closer, d, d0)
+    return d1 - d0, idx
+
+
+RAFT = (340.0, 35.0, 435.0)  # Fire raft: half width, centre y, half height (board)
+
+
+def raft_mask(pad=0.0):
+    hx, cy, hy = RAFT
+    n = (value_noise(9, 6, 2) - 0.5) * 0.06
+    return (np.abs(BX) / (hx + pad)) ** 6 + (np.abs(BY - cy) / (hy + pad)) ** 6 < 1 + n
+
+
+def lava_tile():
+    """The magma river flowing down from the volcano, tiling top to bottom;
+    field_fx.gd scrolls it down under the raft. Crusted plates with glowing
+    cracks, bright flow lines, dark jagged banks with volcano cones and
+    burnt trees beyond."""
+    use_grid(SCROLL_H)
+    edge, idx = voronoi_wrap(3, 140)
+    rng = np.random.default_rng(4)
+    img = np.zeros((H, W, 3), np.float32)
+    img[:] = rgb("#e8642a")
+    flow = np.sin(xx * 0.08 + value_noise(5, 40, 2, wrap=True) * 8 + yy * (2 * math.pi * 3 / SCROLL_H))
+    img[flow > 0.6] = rgb("#ff8a32")
+    img[flow > 0.9] = rgb("#ffc860")
+    img[flow < -0.7] = rgb("#c8401c")
+    crust = rng.random(140) < 0.45
+    plate = crust[idx] & (edge > 2.5)
+    img[plate] = rgb("#3a2422")
+    img[plate & (edge < 4)] = rgb("#7a2a18")
+    img[plate & (value_noise(6, 5, 1, wrap=True) > 0.7)] = rgb("#4a2e28")
+    # banks: wobbling edges, dark jagged rock beyond
+    wob = (value_noise(7, 50, 2, wrap=True) - 0.5) * 140
+    bank = np.abs(BX) > 470 + wob
+    rock_e, rock_i = voronoi_wrap(8, 120)
+    rock = np.where((rock_i % 3 == 0)[..., None], rgb("#2a1e1c"), np.where((rock_i % 3 == 1)[..., None], rgb("#33241f"), rgb("#3a2a26")))
+    img[bank] = rock[bank]
+    img[bank & (rock_e < 1.2)] = rgb("#140c0c")
+    lip = bank & ~(np.abs(BX) > 470 + wob + 10)
+    img[lip] = rgb("#1c1214")
+    glow = ~bank & (np.abs(BX) > 470 + wob - 12)
+    img[glow] = rgb("#ffb050")
+    cones = []
+    for k, (bx, by, r) in enumerate(((-620, -420, 46), (640, 120, 50), (-640, 470, 40))):
+        volcano_cone(img, bx, by, r, 50 + k)
+        cones.append({"at": [bx, by], "r": r * 2})
+    # burnt trees on the banks: dark trunks with branches, seen from above
+    for k in range(10):
+        side = rng.choice([-1, 1])
+        bx, by = side * rng.uniform(560, 720), rng.uniform(-780, 780)
+        cx, cy = P(bx, by)
+        for a in rng.uniform(0, math.tau, 5):
+            for t in range(9):
+                x, y = int(cx + math.cos(a) * t), int(cy + math.sin(a) * t) % H
+                if 0 <= x < W:
+                    img[y, x] = rgb("#140c0c")
+        img[int(cy) % H, int(cx)] = rgb("#ff7a1e")
+    speckle(img, 3, 600, rgb("#ffe08a"))
+    save("fire", img, suffix="_scroll")
+    use_grid(GROUND_H)
+    return {"cones": cones}
+
+
 def fire():
-    """Volcano valley (Chronicle 2026-12-24, matches the ink campaign map):
-    a basalt arena between two lava rivers, volcano cones smoking in the
-    outer corners, jagged rock beyond the rivers. Lava flow, crater glow and
-    smoke move in game (field_fx.gd)."""
+    """Magma raft (Chronicle 2026-12-24): the field is a broad basalt slab
+    sliding down a magma river from the volcano, heading up the screen.
+    Only the raft is drawn here; the river, its crusted plates, the dark
+    banks, volcano cones and burnt trees scroll past under it in game
+    (fire_scroll.png), with the lava churning round the raft, embers, ash
+    and smoke."""
     edge, idx = voronoi(1, 220)
     rng = np.random.default_rng(2)
     tone = rng.choice([0, 1, 2], 220)
@@ -190,33 +267,23 @@ def fire():
         img[tone[idx] == k] = base[k]
     img[edge < 1.1] = rgb("#22171a")
     hot = rng.random(220) < 0.12
-    img[(edge < 0.8) & hot[idx] & (np.abs(BX) > 120)] = rgb("#d05424")
+    img[(edge < 0.8) & hot[idx] & (np.abs(BX) > 160)] = rgb("#d05424")
     ash = value_noise(5, 30, 2) > 0.66
     img[ash & (edge > 2)] = img[ash & (edge > 2)] * 0.8 + rgb("#6e625a") * 0.2
-    # Beyond the rivers: rough, darker, broken rock.
-    rough = value_noise(6, 14, 2)
-    far = np.abs(BX) > 380 + (value_noise(8, 20, 2) - 0.5) * 80
-    img[far] = img[far] * 0.78
-    img[far & (rough > 0.62)] = rgb("#2a1e1c")
-    img[far & (rough > 0.62) & (np.roll(rough, 2, 0) <= 0.62)] = rgb("#6a4a3c")
-    FX["fire"] = {"rivers": [], "cones": []}
-    for k, cxb in enumerate((-360, 360)):
-        line, cx, w = lava_river(img, cxb, 7 + k * 5)
-        FX["fire"]["rivers"].append({"line": line, "w": 30.0})
-        # flat stone ledges across the river
-        for by in (-560, -120, 520, 760):
-            row = int((by - Y0) / 2)
-            c = cx[row, int((cxb - X0) / 2)]
-            ys, ye = row - 4, row + 4
-            img[ys:ye, int(c - 24):int(c + 24)] = rgb("#5a4438")
-            img[ys:ys + 1, int(c - 24):int(c + 24)] = rgb("#7a5c48")
-            img[ye - 1:ye, int(c - 24):int(c + 24)] = rgb("#22161a")
-    for k, (bx, by, r) in enumerate(((-500, -330, 46), (520, -470, 40), (-540, 420, 42), (500, 330, 44), (-470, 820, 30), (600, 820, 30))):
-        volcano_cone(img, bx, by, r, 50 + k)
-        FX["fire"]["cones"].append({"at": [bx, by], "r": r * 2})
-    speckle(img, 3, 900, rgb("#ffb050"))
-    speckle(img, 4, 1200, rgb("#5a4440"))
-    save("fire", img)
+    raft = raft_mask()
+    rim = raft & ~raft_mask(-14)
+    img[rim] = rgb("#2a1e1c")
+    img[rim & ~raft_mask(-6)] = rgb("#1c1214")
+    img[rim & (value_noise(10, 4, 1) > 0.7)] = rgb("#5a4438")
+    # glowing seams where the raft's underside is heated
+    seam = rim & (value_noise(11, 3, 1) > 0.78)
+    img[seam] = rgb("#ff7a1e")
+    # top lip catches the light
+    img[raft & ~np.roll(raft, 3, 0)] = rgb("#6a4a3c")
+    speckle(img, 3, 500, rgb("#ffb050"))
+    speckle(img, 4, 900, rgb("#5a4440"))
+    FX["fire"] = lava_tile()
+    save("fire", img, raft)
 
 
 # ---------------------------------------------------------------- shared helpers
@@ -603,23 +670,98 @@ def earth():
 
 
 # ---------------------------------------------------------------- thunder
-def thunder():
-    """Thunder temple ruins (Chronicle 2026-12-24): the cracked plaza of a
-    ruined thunder temple floating in a dark storm. Grey flagstones with
-    crumbling edges, a gold lightning-bolt emblem in the middle strip, two
-    torn-down tower stumps, a broken temple front on the left edge.
-    Lightning, cloud crackles, rain and emblem glow move in game."""
-    n = value_noise(41, 34, 3)
+def storm_tile():
+    """Night storm clouds that tile top to bottom; field_fx.gd scrolls them
+    down under the flying temple platform. Remains of the thunder temple
+    ride on cloud banks and drift past: torn tower stumps, a broken arch,
+    fallen columns and loose blocks."""
+    use_grid(SCROLL_H)
+    n = value_noise(41, 40, 3, wrap=True)
     img = bands(n, [rgb("#16162c"), rgb("#1e1e3c"), rgb("#28284a"), rgb("#34325a")], [0.4, 0.52, 0.64])
-    rim = (n > 0.64) & (np.roll(n, 3, axis=0) <= 0.64)
-    img[rim] = rgb("#4a4672")
+    img[(n > 0.64) & (np.roll(n, 3, axis=0) <= 0.64)] = rgb("#4a4672")
+    img[(n > 0.7) & (np.roll(n, 3, axis=0) <= 0.7)] = rgb("#6a6496")
+    rng = np.random.default_rng(46)
+    ruins = []
+
+    def cloud_bank(bx, by, rx, ry, seed):
+        m = blob(bx, by, rx, ry, seed, 0.3)
+        img[m] = rgb("#4a4672")
+        img[m & ~np.roll(m, 3, 0)] = rgb("#8a84b4")
+        img[m & ~np.roll(m, -3, 0)] = rgb("#34325a")
+        return m
+
+    def stone(m, lit=True):
+        img[m] = rgb("#a8a294")
+        if lit:
+            img[m & ~np.roll(m, 2, 0)] = rgb("#d8d2c4")
+        img[m & ~np.roll(m, -2, 0)] = rgb("#6c6a7c")
+
+    # a torn tower stump on a cloud bank (left, high)
+    cloud_bank(-560, -480, 220, 120, 1)
+    cx, cy = P(-560, -500)
+    d = np.hypot(xx - cx, yy - cy)
+    a = np.arctan2(yy - cy, xx - cx)
+    jag = 20 + np.sin(a * 7) * 3 + np.sin(a * 13) * 1.5
+    img[d < jag + 1] = rgb("#281a16")
+    stone(d < jag)
+    img[d < jag * 0.45] = rgb("#3a3848")
+    img[d < jag * 0.22] = rgb("#e6b43c")
+    ruins.append([-560, -500])
+    # a broken arch on a cloud bank (right, middle)
+    cloud_bank(600, 60, 240, 120, 2)
+    for sx in (-1, 1):
+        cx, cy = P(600 + sx * 50, 50)
+        stone((np.abs(xx - cx) < 7) & (np.abs(yy - cy) < 7))
+    cx, cy = P(575, 50)
+    stone((np.abs(xx - cx) < 20) & (np.abs(yy - cy) < 4))
+    img[(np.abs(xx - cx) < 2) & (np.abs(yy - cy) < 2)] = rgb("#e6b43c")
+    # fallen column drums and loose blocks on a low bank (left, low)
+    cloud_bank(-600, 420, 200, 110, 3)
+    for k in range(3):
+        cx, cy = P(-640 + k * 40, 400 + k * 14)
+        stone(np.hypot((xx - cx) / 9, (yy - cy) / 5) < 1)
+    # loose blocks drifting in the open storm
+    for k in range(14):
+        bx, by = rng.choice([-1, 1]) * rng.uniform(470, 760), rng.uniform(-780, 780)
+        cx, cy = P(bx, by)
+        sz = rng.uniform(3, 7)
+        stone((np.abs(xx - cx) < sz) & (np.abs(yy - cy) < sz * 0.7))
+    speckle(img, 45, 300, rgb("#9aa0d8"))
+    save("thunder", img, suffix="_scroll")
+    use_grid(GROUND_H)
+    return {"ruins": ruins}
+
+
+def thunder():
+    """Flying temple platform (Chronicle 2026-12-24): the field is the
+    cracked plaza of the thunder temple, torn loose and flying up through
+    the storm on its own power, like the Wind airship. Grey flagstones with
+    crumbling edges over a thick rock underside, a gold lightning-bolt
+    emblem in the middle strip, two torn-down tower stumps, a broken temple
+    front on the left edge. Only the platform is drawn here; the storm
+    clouds and the temple remains on them scroll past under it in game
+    (thunder_scroll.png), with lightning, crackles, rain and the emblem
+    glowing."""
+    img = np.zeros((H, W, 3), np.float32)
     edge_noise = value_noise(43, 7, 3) * 60
     fx = np.abs(BX) - np.where(BX < 0, 385, 340) - edge_noise * 0.6
     fy = np.maximum(BY - (430 + edge_noise * 1.5), -(BY + 370 + edge_noise * 1.5))
     floor = (fx < 0) & (fy < 0)
-    underside = ~floor & np.roll(floor, 9, axis=0) & (fx < 0)
-    img[underside] = rgb("#1a1828")
-    img[underside & np.roll(floor, 3, axis=0)] = rgb("#4a4858")
+    # thick rock underside showing below the plaza's lower edge
+    underside = ~floor & np.roll(floor, 16, axis=0) & (fx < 0)
+    img[underside] = rgb("#3a3848")
+    img[underside & np.roll(floor, 4, axis=0)] = rgb("#5a5870")
+    img[underside & ~np.roll(floor, 12, axis=0)] = rgb("#24223a")
+    strata = underside & (np.sin(yy * 0.9 + xx * 0.05) > 0.7)
+    img[strata] = rgb("#2e2c44")
+    # gold rune lamps set in the underside keep it aloft
+    for lbx in (-240, -80, 80, 240):
+        lx = (lbx - X0) / 2
+        col = underside & (np.abs(xx - lx) < 3)
+        if col.any():
+            ly = np.nonzero(col.any(1))[0].mean()
+            img[(np.abs(xx - lx) < 3) & (np.abs(yy - ly) < 3) & underside] = rgb("#e6b43c")
+            img[(np.abs(xx - lx) < 1.5) & (np.abs(yy - ly) < 1.5) & underside] = rgb("#ffe650")
     # flagstones: staggered courses of slabs
     row = (yy // 18).astype(int)
     shift = (row % 2) * 11
@@ -634,7 +776,7 @@ def thunder():
     lit = floor & (((yy % 18) >= 1) & ((yy % 18) < 2))
     img[lit] = rgb("#86849a")
     holes = floor & (rng.random((H // 18 + 2, W // 22 + 3)) < 0.12)[row, colk] & ((fx > -30) | (fy > -40))
-    img[holes] = rgb("#1a1828")
+    floor_solid = floor & ~holes
     for _ in range(46):
         x, y = rng.uniform(0, W), rng.uniform(0, H)
         for step in range(rng.integers(10, 30)):
@@ -702,8 +844,8 @@ def thunder():
     img[ped] = rgb("#c4beb0")
     img[ped & (np.roll(ped, 1, 1) == False)] = rgb("#d8d2c4")
     img[(np.abs(xx - cx + 1) < 2) & (np.abs(yy - cy + 2) < 4)] = rgb("#e6b43c")
-    speckle(img, 45, 350, rgb("#9aa0d8"))
-    save("thunder", img)
+    FX["thunder"] = storm_tile()
+    save("thunder", img, floor_solid | underside)
 
 
 # ---------------------------------------------------------------- slot tiles
