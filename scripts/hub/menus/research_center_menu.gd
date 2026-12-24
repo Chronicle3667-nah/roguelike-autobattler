@@ -82,11 +82,16 @@ static func build(panel: AreaPanel) -> void:
 	scroll.custom_minimum_size.y = GRID_HEIGHT
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left.add_child(scroll)
-	var grid := HFlowContainer.new()
+	# Four columns stretched to the box width (Chronicle 2026-12-24).
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override(&"h_separation", 6)
+	grid.add_theme_constant_override(&"v_separation", 6)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(grid)
 	for monster in monsters:
 		var card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(card)
 		if not seen.has(monster):
 			card.set_unknown(monster)
