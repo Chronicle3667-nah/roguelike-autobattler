@@ -64,7 +64,7 @@ func _sign(button: Button) -> void:
 
 ## Run and Interact: round buttons with an icon and a small name under
 ## them. "wood" = carved like the arrows, "brass" = brass-rimmed medallion.
-static var medallion_style := "wood"
+static var medallion_style := "brass"
 
 
 func _medallion(button: Button, id: String, caption: String) -> void:
