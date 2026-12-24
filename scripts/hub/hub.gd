@@ -318,7 +318,7 @@ func _enter_room(block: StreetBlock) -> void:
 	_room.setup(block.area_id, block.display_name)
 	_room.show()
 	_set_street_visible(false)
-	_summoner.position = _room.position + Vector2(_room.door_x, 0)
+	_summoner.position = _room.position + Vector2(_room.door_x, HubStreet.WALK_Y)
 	_summoner.min_x = _room.position.x + 40.0
 	_summoner.max_x = _room.position.x + _room.width - 40.0
 	_area_label.text = block.display_name
