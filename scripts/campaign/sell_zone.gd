@@ -40,18 +40,26 @@ var _prompt_label: Label
 func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	custom_minimum_size = Vector2(0, 120)
-	var style := StyleBoxEmpty.new()
-	style.set_content_margin_all(10)
+	# A wooden sell crate with a coin slot (Chronicle 2026-12-24).
+	var style := StyleBoxTexture.new()
+	style.texture = load("res://Sprites/UI/shop/crate.png")
+	style.set_texture_margin_all(16.0)
+	style.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	style.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	style.set_content_margin_all(16)
+	style.content_margin_top = 34
 	add_theme_stylebox_override(&"panel", style)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
 	_hint = Label.new()
-	_hint.text = "SELL — drag a monster, gear or item here"
+	_hint.text = "SELL: drag a monster, gear or item here"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.add_theme_color_override(&"font_color", COLOR)
+	_hint.add_theme_color_override(&"font_color", Color("#fae8b4"))
+	_hint.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.7))
+	_hint.add_theme_constant_override(&"outline_size", 4)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_hint)
 	_tiles = HFlowContainer.new()
@@ -71,7 +79,9 @@ func _ready() -> void:
 	_prompt_label = Label.new()
 	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt_label.add_theme_font_size_override(&"font_size", 16)
-	_prompt_label.add_theme_color_override(&"font_color", Color("#f2c14e"))
+	_prompt_label.add_theme_color_override(&"font_color", Color("#ffd866"))
+	_prompt_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.8))
+	_prompt_label.add_theme_constant_override(&"outline_size", 4)
 	_prompt.add_child(_prompt_label)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -208,12 +218,13 @@ func _tile(tooltip: String) -> Button:
 
 
 func _draw() -> void:
-	var rect := Rect2(Vector2.ONE, size - Vector2.ONE * 2.0)
+	# The coin slot on the lid, lit gold while something can be dropped in.
+	var slot := Rect2(size.x / 2.0 - 36.0, 12.0, 72.0, 10.0)
 	if _hovering:
-		draw_rect(rect, Color(COLOR, 0.15))
-	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
-	for i in 4:
-		_dashed(corners[i], corners[(i + 1) % 4])
+		draw_rect(slot.grow(6), Color(1.0, 0.8, 0.3, 0.25))
+		draw_rect(slot.grow(3), Color(1.0, 0.85, 0.4, 0.45))
+	draw_rect(slot.grow(2), Color("#231814"))
+	draw_rect(slot, Color("#ffd866") if _hovering else Color("#120c0a"))
 
 
 func _dashed(from: Vector2, to: Vector2) -> void:

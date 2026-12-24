@@ -121,7 +121,7 @@ func set_gear(piece: GearData, price_text := "") -> void:
 ## Items (healing, mutation) on the same card kit (Chronicle 2026-12-23): the
 ## item on its medallion (green healing, purple mutation), its name and
 ## what it does under it.
-func set_item(item: ItemData) -> void:
+func set_item(item: ItemData, price_text := "") -> void:
 	monster = null
 	gear = null
 	disabled = false
@@ -137,7 +137,8 @@ func set_item(item: ItemData) -> void:
 	_gear_stats.text = "[center]%s[/center]" % Readable.on_parchment(Readable.format(item.description))
 	_show_traits(null)
 	_stars_pill.visible = false
-	_price_label.visible = false
+	GoldText.apply(_price_label, price_text)
+	_price_label.visible = price_text != ""
 	RichTip.set_tip(self, "[b]%s[/b]\n%s" % [item.display_name, Readable.format(item.description)])
 	_fit_height()
 
