@@ -140,10 +140,38 @@ func _draw_ink() -> void:
 				var ruins := "Ruins"
 				var ruins_width := font.get_string_size(ruins, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size - 2).x
 				draw_string(font, Vector2(rect.get_center().x - ruins_width / 2.0, y + text_size), ruins, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size - 2, Color("#8a2a22"))
+	_draw_ink_dock(ground)
 	if player_x >= 0.0:
 		var pin_size := Vector2(PIN.get_size()) * (1.0 if show_names else 0.5)
 		var tip := Vector2(player_x * _scale(), ground + 1)
 		draw_texture_rect(PIN, Rect2((tip - Vector2(pin_size.x / 2.0, pin_size.y - 1)).round(), pin_size), false)
+
+
+## The sea dock at the street's end: a pier on posts, a bench, waves.
+func _draw_ink_dock(ground: float) -> void:
+	var from := layout.dock_start() * _scale()
+	var to := size.x
+	var faint := Color(INK, 0.55)
+	# erase the street line over the water with paper, then the pier deck
+	draw_rect(Rect2(from + 2, ground - 1, to - from, 4), Color("#f0e2bf"))
+	draw_line(Vector2(from + 4, ground - 2), Vector2(to - 2, ground - 2), INK, 2.0)
+	var post := from + 10.0
+	while post < to - 2:
+		draw_line(Vector2(post, ground - 2), Vector2(post, ground + 4), INK, 1.0)
+		post += maxf(6.0, (to - from) / 6.0)
+	var bench := (layout.dock_start() + HubStreet.BENCH_X) * _scale()
+	draw_line(Vector2(bench - 4, ground - 5), Vector2(bench + 4, ground - 5), INK, 1.0)
+	# little waves
+	var wave := from + 6.0
+	while wave < to - 4:
+		draw_arc(Vector2(wave, ground + 3), 2.0, PI, TAU, 4, faint, 1.0)
+		wave += 8.0
+	if show_names:
+		var font := get_theme_default_font()
+		var text_size := TextScale.size(12)
+		var label := "Sea dock"
+		var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x
+		draw_string(font, Vector2((from + to) / 2.0 - width / 2.0, ground + 6.0 + text_size), label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, INK)
 
 
 func _dashed(rect: Rect2, color: Color) -> void:

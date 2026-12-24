@@ -39,6 +39,8 @@ var _look := 0.0
 var _touch: TouchControls
 ## Indoor minimap: the room's stations (replaces the street strip indoors).
 var _room_strip: RoomStrip
+## The sea around the dock, behind the street.
+var _dock_sea: DockSea
 
 @onready var _street: HubStreet = %Street
 @onready var _backdrop: Node2D = %Backdrop
@@ -83,6 +85,10 @@ func _ready() -> void:
 	%MapClose.pressed.connect(_toggle_map)
 	_map.hide()
 	_fade.color.a = 0.0
+	_dock_sea = DockSea.new()
+	_dock_sea.start_x = _layout.dock_start()
+	_backdrop.add_child(_dock_sea)
+	_apply_mood()
 	# GDD: spawn right in front of the Gate.
 	_summoner.position = Vector2(_layout.center_of(_layout.place(MetaProgress.AREA_GATE)), 0)
 	_enter_street()
@@ -111,6 +117,9 @@ func _process(delta: float) -> void:
 		_room_strip.player_x = _summoner.position.x - _room.position.x
 		_room_strip.queue_redraw()
 		_room.set_scroll(_camera.position.x - _room.position.x - get_viewport_rect().size.x / 2.0)
+	# The street's foreground props fade out over the sea dock.
+	var screen_right := _camera.position.x + get_viewport_rect().size.x / 2.0
+	$Foreground/Fore.modulate.a = clampf((_layout.dock_start() + 240.0 - screen_right) / 400.0, 0.0, 1.0)
 	if _room == null:
 		_area_label.text = _street.area_name_at(_summoner.position.x)
 		_check_rebuilds()
@@ -182,6 +191,8 @@ func _interact() -> void:
 		&"sign":
 			var block: StreetBlock = _target.front.block
 			_hint_label.text = "%s is in ruins. Rebuild it at the Builder House for ✦ %d Essence." % [block.display_name, MetaProgress.next_area_cost()]
+		&"dock":
+			_sit_on_bench()
 		&"station":
 			var area_id: StringName = _target.menu if _target.has("menu") else _target.front.block.area_id
 			_open_menu(area_id, _target.get("arg"))
@@ -217,6 +228,37 @@ func _fade_then(action: Callable) -> void:
 	tween.tween_property(_fade, "color:a", 1.0, FADE_SECONDS)
 	tween.tween_callback(action)
 	tween.tween_property(_fade, "color:a", 0.0, FADE_SECONDS)
+
+
+## The dock bench (Chronicle 2026-12-24): sit down and let the time of day
+## change.
+func _sit_on_bench() -> void:
+	_summoner.position.x = _street.bench_x()
+	_summoner.sitting = true
+	_prompt.hide()
+	var options := PackedStringArray()
+	for mood in VillageMood.ORDER:
+		options.append(VillageMood.NAMES[mood] + (" (now)" if mood == VillageMood.current() else ""))
+	options.append("Stand up")
+	var pick := await _choice_dialog.ask("Watch the sea", "Sit a while and let the time pass. When should the village wake up?", options)
+	if pick < 0 or pick >= VillageMood.ORDER.size() or VillageMood.ORDER[pick] == VillageMood.current():
+		return
+	MetaProgress.village_mood = VillageMood.ORDER[pick]
+	MetaProgress.save_progress()
+	_fade_then(_apply_mood)
+
+
+## Time of day: the far picture, the dock's sea, the lamps and a tint over
+## everything else.
+func _apply_mood() -> void:
+	var tint: Color = VillageMood.TINT[VillageMood.current()]
+	for layer in [$Backdrop/Far/FarLayer, $Backdrop/Mid/MidLayer, $Foreground/Fore/ForeLayer]:
+		layer.apply_mood()
+	$Backdrop/Mid/MidLayer.modulate = tint
+	$Foreground/Fore/ForeLayer.self_modulate = tint
+	_street.modulate = tint
+	_summoner.modulate = tint
+	_dock_sea.queue_redraw()
 
 
 ## Builder House village model: what is built and what is left.

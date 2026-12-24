@@ -4,9 +4,16 @@ extends Node2D
 ## StreetLayout, west to east, on the ground line y 0, draws the road, and
 ## sends a few villagers walking past the NPC houses.
 
-const ROAD := Color(0.42, 0.35, 0.27)
-const ROAD_EDGE := Color(0.3, 0.24, 0.18)
 const ROAD_DEPTH := 400.0
+const ROAD := preload("res://Sprites/Village/backdrop/road.png")
+const ROAD_EDGE := preload("res://Sprites/Village/backdrop/road_edge.png")
+const DOCK := preload("res://Sprites/Village/backdrop/dock.png")
+## The dock picture's top-left, from the dock's start (its deck is at y 0).
+const DOCK_OFFSET := Vector2(0, -60)
+## The bench on the dock, from the dock's start.
+const BENCH_X := 430.0
+## The stone landing at the start of the dock (the road ends on it).
+const LANDING := 44.0
 const VILLAGERS := 2
 
 @export var layout: StreetLayout
@@ -15,6 +22,8 @@ var fronts: Array[StreetFront] = []
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	var spans := layout.spans()
 	for i in layout.blocks.size():
 		var front := StreetFront.new()
@@ -47,12 +56,19 @@ func area_name_at(x: float) -> String:
 	for front in fronts:
 		if absf(front.position.x - x) <= front.block.size.x / 2.0 + layout.gap / 2.0:
 			return front.block.display_name if front.block.is_place() else "Village"
+	if x > layout.dock_start():
+		return "Sea dock"
 	return "Village"
 
 
-## Interact targets of every front.
+## The bench at the end of the sea dock (world x).
+func bench_x() -> float:
+	return layout.dock_start() + BENCH_X
+
+
+## Interact targets of every front, and the dock bench.
 func targets() -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
+	var result: Array[Dictionary] = [{"x": bench_x(), "top": -70.0, "label": "Sit and watch the sea", "id": &"dock", "reach": 70.0}]
 	for front in fronts:
 		for target in front.targets():
 			target["front"] = front
@@ -60,14 +76,10 @@ func targets() -> Array[Dictionary]:
 	return result
 
 
+## Cobbled road up to the dock's stone landing, then the dock itself (the
+## sea around it is DockSea, behind the street).
 func _draw() -> void:
-	var total := length()
-	draw_rect(Rect2(-1000, 0, total + 2000, ROAD_DEPTH), ROAD)
-	draw_rect(Rect2(-1000, 0, total + 2000, 8), ROAD_EDGE)
-	# Cobbles.
-	var x := -1000.0
-	var row := 0
-	while x < total + 1000:
-		draw_rect(Rect2(x, 26 + (row % 2) * 30, 36, 12), ROAD.lightened(0.08))
-		x += 70.0
-		row += 1
+	var road_end := layout.dock_start() + LANDING
+	draw_texture_rect(ROAD, Rect2(-1024, 0, road_end + 1024, ROAD_DEPTH), true)
+	draw_texture_rect(ROAD_EDGE, Rect2(-1024, 0, road_end + 1024, ROAD_EDGE.get_height()), true)
+	draw_texture(DOCK, Vector2(layout.dock_start(), 0) + DOCK_OFFSET)

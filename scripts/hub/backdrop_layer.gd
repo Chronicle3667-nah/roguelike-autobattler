@@ -2,66 +2,69 @@ class_name BackdropLayer
 extends Node2D
 ## One parallax layer behind (or in front of) the hub street (GDD Hub page,
 ## camera and layers). Draws one tile of `TILE` width; its Parallax2D parent
-## repeats it. Placeholder shapes until art exists.
+## repeats it. Art: tools/make_village_backdrop.py (2x pixels). The far
+## layer swaps its picture with the time of day (VillageMood); the hub tints
+## the others.
 
 enum Kind { FAR, MID, FOREGROUND }
 
 const TILE := 1280.0
+const DIR := "res://Sprites/Village/backdrop/"
+const MID := preload("res://Sprites/Village/backdrop/mid.png")
+const LAMP := preload("res://Sprites/Village/backdrop/lamp.png")
+const CRATE := preload("res://Sprites/Village/backdrop/crate.png")
+const BARREL := preload("res://Sprites/Village/backdrop/barrel.png")
+const GLOW := preload("res://Sprites/Village/backdrop/glow.png")
+const LAMPS_X: Array[float] = [150.0, 820.0]
 
 @export var kind: Kind = Kind.FAR
+
+var _far: Texture2D
+## Lamp glows (foreground only), additive and never tinted.
+var _glows: Array[Sprite2D] = []
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if kind == Kind.FOREGROUND:
+		var additive := CanvasItemMaterial.new()
+		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		for x in LAMPS_X:
+			var glow := Sprite2D.new()
+			glow.texture = GLOW
+			glow.material = additive
+			glow.position = Vector2(x, -114)
+			glow.scale = Vector2(1.6, 1.6)
+			add_child(glow)
+			_glows.append(glow)
+	apply_mood()
+
+
+func apply_mood() -> void:
+	var mood := VillageMood.current()
+	if kind == Kind.FAR:
+		_far = load(DIR + "far_%s.png" % mood)
+	for glow in _glows:
+		glow.modulate.a = VillageMood.LAMPS[mood]
+		glow.visible = glow.modulate.a > 0.0
+	queue_redraw()
 
 
 func _draw() -> void:
 	match kind:
 		Kind.FAR:
-			_draw_far()
+			if _far:
+				draw_texture(_far, Vector2(0, -1000))
 		Kind.MID:
-			_draw_mid()
+			draw_texture(MID, Vector2(0, -320))
 		Kind.FOREGROUND:
 			_draw_foreground()
 
 
-## Far: hills, the lake with the lighthouse and the fishing hut.
-func _draw_far() -> void:
-	draw_rect(Rect2(0, -1000, TILE, 640), Color(0.45, 0.62, 0.78))
-	draw_rect(Rect2(0, -360, TILE, 210), Color(0.62, 0.74, 0.8))
-	var hills := PackedVector2Array([Vector2(0, -260)])
-	for i in 9:
-		hills.append(Vector2(TILE * i / 8.0, -300 - (120 if i % 2 == 1 else 40)))
-	hills.append(Vector2(TILE, -260))
-	hills.append(Vector2(TILE, -150))
-	hills.append(Vector2(0, -150))
-	draw_colored_polygon(hills, Color(0.5, 0.62, 0.55))
-	draw_rect(Rect2(0, -230, TILE, 90), Color(0.33, 0.52, 0.7))
-	# Lighthouse and fishing hut on the far shore.
-	draw_rect(Rect2(880, -360, 26, 130), Color(0.92, 0.89, 0.82))
-	draw_rect(Rect2(876, -372, 34, 14), Color(0.75, 0.25, 0.22))
-	draw_circle(Vector2(893, -378), 7.0, Color(1, 0.9, 0.5))
-	draw_rect(Rect2(260, -262, 70, 40), Color(0.45, 0.33, 0.22))
-	draw_colored_polygon(PackedVector2Array([Vector2(252, -262), Vector2(295, -292), Vector2(338, -262)]), Color(0.35, 0.25, 0.18))
-	draw_rect(Rect2(330, -236, 60, 6), Color(0.45, 0.33, 0.22))
-
-
-## Mid: trees and fences.
-func _draw_mid() -> void:
-	for i in 7:
-		var x := 90.0 + i * 180.0 + (i % 3) * 25.0
-		draw_rect(Rect2(x - 7, -130, 14, 80), Color(0.33, 0.24, 0.16))
-		draw_circle(Vector2(x, -150), 46.0 + (i % 2) * 12.0, Color(0.27, 0.45, 0.3))
-	for i in 32:
-		draw_rect(Rect2(i * 40.0, -78, 6, 40), Color(0.5, 0.38, 0.24))
-	draw_rect(Rect2(0, -70, TILE, 5), Color(0.5, 0.38, 0.24))
-	draw_rect(Rect2(0, -52, TILE, 5), Color(0.5, 0.38, 0.24))
-	draw_rect(Rect2(0, -40, TILE, 40), Color(0.3, 0.42, 0.26))
-
-
-## Foreground props: lamps and crates in front of the street.
+## Foreground props: lamps, crates and a barrel in front of the street.
 func _draw_foreground() -> void:
-	for x in [150.0, 820.0]:
-		draw_rect(Rect2(x - 4, -130, 8, 230), Color(0.15, 0.13, 0.12))
-		draw_rect(Rect2(x - 14, -150, 28, 26), Color(0.2, 0.17, 0.15))
-		draw_rect(Rect2(x - 9, -146, 18, 18), Color(1, 0.82, 0.45))
+	for x in LAMPS_X:
+		draw_texture(LAMP, Vector2(x - LAMP.get_width() / 2.0, -156))
 	for x in [470.0, 1100.0]:
-		draw_rect(Rect2(x, 40, 54, 48), Color(0.52, 0.38, 0.22))
-		draw_rect(Rect2(x, 40, 54, 48), Color(0, 0, 0, 0.45), false, 3.0)
-		draw_line(Vector2(x, 40), Vector2(x + 54, 88), Color(0, 0, 0, 0.35), 3.0)
+		draw_texture(CRATE, Vector2(x, 40))
+	draw_texture(BARREL, Vector2(530, 44))

@@ -20,12 +20,15 @@ var facing := 1.0
 var speed := 0.0
 
 var _step := 0.0
+## Sitting on the dock bench; stands up on the next step.
+var sitting := false
 
 
 func _process(delta: float) -> void:
 	var direction := Input.get_axis(&"move_left", &"move_right") if can_move else 0.0
 	speed = direction * (RUN_SPEED if Input.is_action_pressed(&"run") else WALK_SPEED)
 	if direction != 0.0:
+		sitting = false
 		facing = signf(direction)
 		_step += delta * absf(speed) * 0.12
 	else:
@@ -35,6 +38,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if sitting:
+		_draw_sitting()
+		return
 	var bob := absf(sin(_step)) * 3.0
 	var leg := sin(_step) * 6.0
 	# Legs, robe, hood, staff (faces the walking direction).
@@ -46,3 +52,13 @@ func _draw() -> void:
 	draw_circle(Vector2(4 * facing, -52 - bob), 2.0, Color(0.1, 0.1, 0.15))
 	draw_line(Vector2(18 * facing, -4), Vector2(18 * facing, -58 - bob), Color(0.5, 0.36, 0.2), 3.0)
 	draw_circle(Vector2(18 * facing, -60 - bob), 5.0, Color(0.7, 0.65, 1.0))
+
+
+## Seated on the bench, back to the viewer, looking out to sea.
+func _draw_sitting() -> void:
+	var seat := -18.0
+	draw_colored_polygon(PackedVector2Array([Vector2(-16, seat), Vector2(16, seat), Vector2(9, seat - 30), Vector2(-9, seat - 30)]), Color(0.45, 0.3, 0.7))
+	draw_circle(Vector2(0, seat - 36), 11.0, Color(0.38, 0.24, 0.6))
+	draw_colored_polygon(PackedVector2Array([Vector2(-13, seat - 34), Vector2(0, seat - 52), Vector2(13, seat - 34)]), Color(0.38, 0.24, 0.6))
+	draw_line(Vector2(20, seat + 14), Vector2(26, seat - 44), Color(0.5, 0.36, 0.2), 3.0)
+	draw_circle(Vector2(26, seat - 46), 5.0, Color(0.7, 0.65, 1.0))

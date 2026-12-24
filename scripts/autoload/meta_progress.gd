@@ -48,6 +48,8 @@ var ascension_level := 0
 var codex_milestones_claimed := 0
 ## Built hub areas whose rebuild animation has played on the street.
 var rebuilt_shown: Array[StringName] = STARTING_AREAS.duplicate()
+## Village time of day, picked on the sea dock bench (VillageMood).
+var village_mood: StringName = &"afternoon"
 ## Codex milestone messages not yet shown (added to the run summary).
 var codex_notes: PackedStringArray = []
 
@@ -309,6 +311,7 @@ func save_progress() -> void:
 	config.set_value("meta", "ascension_level", ascension_level)
 	config.set_value("meta", "codex_milestones_claimed", codex_milestones_claimed)
 	config.set_value("meta", "rebuilt_shown", rebuilt_shown)
+	config.set_value("meta", "village_mood", village_mood)
 	config.save(SAVE_PATH)
 
 
@@ -333,3 +336,4 @@ func load_progress() -> void:
 	codex_milestones_claimed = config.get_value("meta", "codex_milestones_claimed", 0)
 	# Saves from before the street hub: areas built back then need no animation.
 	rebuilt_shown.assign(config.get_value("meta", "rebuilt_shown", unlocked_areas))
+	village_mood = config.get_value("meta", "village_mood", &"afternoon")

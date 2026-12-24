@@ -8,6 +8,8 @@ extends Resource
 @export var gap := 60.0
 ## Empty street before the first and after the last front.
 @export var margin := 260.0
+## The sea dock past the last front (Chronicle 2026-12-24), in world pixels.
+@export var dock_length := 640.0
 
 
 ## Left and right edge of every block, in street order.
@@ -20,8 +22,13 @@ func spans() -> Array[Vector2]:
 	return result
 
 
-## Total street length, margins included.
+## Total street length, margins and the dock included.
 func length() -> float:
+	return dock_start() + dock_length
+
+
+## Where the cobbled street ends and the sea dock starts.
+func dock_start() -> float:
 	var total := margin * 2.0 - gap
 	for block in blocks:
 		total += block.size.x + gap
