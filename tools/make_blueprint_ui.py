@@ -68,18 +68,19 @@ def pin():
 def hammer():
     im = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
     px = im.load()
+    # Upright: head across the top, handle straight down (Chronicle 2026-12-24).
     rows = [
         "............",
-        "..KKKKKK....",
-        ".KSSSSSSK...",
-        ".KSLLLLSK...",
-        "..KKKKWK....",
-        ".....KWK....",
-        "....KWK.....",
-        "...KWK......",
-        "..KWK.......",
-        ".KWK........",
-        ".KK.........",
+        ".KKKKKKKKKK.",
+        ".KLLLLLLLSK.",
+        ".KSSSSSSSSK.",
+        ".KKKKKKKKKK.",
+        "....KWWK....",
+        "....KWWK....",
+        "....KWWK....",
+        "....KWWK....",
+        "....KWWK....",
+        "....KKKK....",
         "............",
     ]
     pal = {"K": INK, "S": (150, 150, 162, 255), "L": (210, 210, 220, 255), "W": (176, 126, 76, 255)}
@@ -131,11 +132,4 @@ def card():
         save(im, "card_%s.png" % state)
 
 
-def big_hammer():
-    # The hammer icon at 3x for the Rebuild button.
-    im = Image.open(os.path.join(OUT, "hammer.png"))
-    im.resize((im.width * 3 // 2, im.height * 3 // 2), Image.NEAREST).save(os.path.join(OUT, "hammer_big.png"))
-
-
 card()
-big_hammer()

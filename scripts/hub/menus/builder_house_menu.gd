@@ -2,7 +2,7 @@ class_name BuilderHouseMenu
 extends RefCounted
 ## Builder House blueprint table (GDD Hub page): the village places from
 ## the shared StreetLayout as building cards (ruins while locked); picking a
-## card shows its function and cost with a Rebuild hammer.
+## card shows its function and cost with the Rebuild button.
 ## GDD: each area costs more than the last (5, 8, 12, 15 in unlock order).
 
 const DETAIL_WIDTH := 300.0
@@ -214,13 +214,10 @@ static func _detail(panel: AreaPanel, right: VBoxContainer) -> void:
 	JournalTheme.ink_colors(order)
 	if unlocked:
 		return
-	# A hammer icon button (Chronicle 2026-12-24); the cost is on the order.
 	var button := Button.new()
-	button.icon = load("res://Sprites/UI/blueprint/hammer_big.png")
-	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	button.custom_minimum_size = Vector2(72, 60)
-	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button.tooltip_text = "Rebuild %s for %d Essence" % [area.display_name, cost]
+	button.text = "Rebuild · %d" % cost
+	button.icon = load("res://Sprites/UI/blueprint/hammer.png")
+	button.custom_minimum_size = Vector2(0, 44)
 	button.focus_mode = Control.FOCUS_NONE
 	_plank(button)
 	button.disabled = MetaProgress.essence < cost
