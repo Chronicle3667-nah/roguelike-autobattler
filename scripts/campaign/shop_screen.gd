@@ -10,7 +10,8 @@ extends Control
 ## gear piece you don't need, then one prompt sells them all (or Cancel).
 
 const MONSTER_CARD_SCENE := preload("res://scenes/ui/monster_card.tscn")
-const MONSTER_OFFERS := 5
+## 8 offers fill the counter in two rows of 4 (Chronicle 2026-12-24; was 5).
+const MONSTER_OFFERS := 8
 const GEAR_OFFERS := 3
 ## Sometimes (balance.shop_item_chance) one gear offer slot holds a
 ## mutation item instead: Twist Serum or Graft Stone, 50/50.
