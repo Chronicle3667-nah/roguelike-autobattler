@@ -26,12 +26,21 @@ var _glow: Sprite2D
 var _mid: Texture2D
 var _road: Texture2D
 var _sign: Texture2D
+## Art pack: the beach, pier and sign, lit by the hub shader (the sky is not).
+var _lit: Node2D
+var _pool: Sprite2D
+var _frame := -1
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	VillageArt.warm()
+	_lit = Node2D.new()
+	_lit.draw.connect(_draw_lit)
+	add_child(_lit)
+	_pool = HubLighting.pool(Vector2(PIER_X + 612, 76), Color(1.0, 0.78, 0.36, 0.38))
+	add_child(_pool)
 	_glow = Sprite2D.new()
 	var additive := CanvasItemMaterial.new()
 	additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -49,6 +58,10 @@ func apply_mood() -> void:
 	_road = VillageArt.tex("road")
 	_sign = VillageArt.tex("village_sign")
 	_glow.texture = VillageArt.tex("glow")
+	var lit := HubLighting.on()
+	_lit.material = HubLighting.street(&"lit") if lit else null
+	_pool.visible = lit and mood == &"dusk"
+	_lit.queue_redraw()
 	_glow.modulate.a = VillageMood.LAMPS[VillageMood.current()]
 	_glow.visible = _glow.modulate.a > 0.0
 	queue_redraw()
@@ -64,6 +77,7 @@ func targets() -> Array[Dictionary]:
 func _process(delta: float) -> void:
 	_time += delta
 	queue_redraw()
+	_lit.queue_redraw()
 
 
 func _draw() -> void:
@@ -75,11 +89,6 @@ func _draw() -> void:
 	for x in [-1280.0, 0.0, 1280.0]:
 		draw_texture(_far, Vector2(x, -1000))
 	if VillageArt.use_pack():
-		# Beach, sea, meadow and the cobbles running into the sand, then
-		# the pier with its boat; both animated.
-		VillageArt.draw(self, "beach_backdrop", Vector2(0, -600), tint)
-		VillageArt.draw(self, "dock", Vector2(PIER_X, -120), tint)
-		draw_texture(_sign, Vector2(BACK_X - _sign.get_width() / 2.0, -_sign.get_height()), tint)
 		return
 	# The sea, from the lake's horizon down past the pier.
 	draw_rect(Rect2(-200, TOP, WIDTH + 1600, DEPTH - TOP), sea)
@@ -115,3 +124,16 @@ func _draw() -> void:
 	# The pier, the boat and the lantern.
 	draw_texture(VillageArt.tex("dock"), Vector2(PIER_X, -120), tint)
 	draw_texture(_sign, Vector2(BACK_X - _sign.get_width() / 2.0, -_sign.get_height()), tint)
+
+
+
+## Art pack: beach, sea, meadow and the cobbles running into the sand, then
+## the pier with its boat (both animated) and the signpost. Lit by the
+## shader for the time of day instead of a flat tint.
+func _draw_lit() -> void:
+	if not VillageArt.use_pack():
+		return
+	var tint: Color = Color.WHITE if HubLighting.on() else VillageMood.TINT[VillageMood.current()]
+	VillageArt.draw(_lit, "beach_backdrop", Vector2(0, -600), tint)
+	VillageArt.draw(_lit, "dock", Vector2(PIER_X, -120), tint)
+	_lit.draw_texture(_sign, Vector2(BACK_X - _sign.get_width() / 2.0, -_sign.get_height()), tint)

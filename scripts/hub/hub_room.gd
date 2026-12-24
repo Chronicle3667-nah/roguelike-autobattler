@@ -87,6 +87,11 @@ var _back: Node2D
 var _specimen: Sprite2D
 ## In front of the specimen: the display case's glass.
 var _front: Node2D
+## Art pack layers: cast shadows on the floor, the furniture (lit by the
+## room shader), light pools on the floor.
+var _shadows: Node2D
+var _furniture: Node2D
+var _pools: Node2D
 var _frame := -1
 ## Loaded once, before drawing (a texture first loaded while drawing comes
 ## out as a white box in the Compatibility renderer).
@@ -100,6 +105,14 @@ func _ready() -> void:
 	_back.show_behind_parent = true
 	_back.draw.connect(_draw_back)
 	add_child(_back)
+	_shadows = Node2D.new()
+	_shadows.draw.connect(_draw_shadows)
+	add_child(_shadows)
+	_furniture = Node2D.new()
+	_furniture.draw.connect(_draw_furniture)
+	add_child(_furniture)
+	_pools = Node2D.new()
+	add_child(_pools)
 	_front = Node2D.new()
 	_front.z_index = 1
 	_front.draw.connect(_draw_front)
@@ -139,7 +152,7 @@ func _art_at(canvas: CanvasItem, name: String, x: float, lift := 0.0, part := 1.
 func _process(_delta: float) -> void:
 	if _use_art() and VillageArt.frame() != _frame:
 		_frame = VillageArt.frame()
-		queue_redraw()
+		_furniture.queue_redraw()
 		_back.queue_redraw()
 
 
@@ -176,10 +189,7 @@ func setup(id: StringName, title: String) -> void:
 			# Statues are decoration; the monolith opens the leader menu.
 			stations.append({"x": MONOLITH_X, "label": "Monolith: leaders", "menu": id})
 			_make_statues()
-	queue_redraw()
-	if _back:
-		_back.queue_redraw()
-		_front.queue_redraw()
+	refresh()
 
 
 ## Redraws every layer (after the art set or the time of day changes).
@@ -187,6 +197,40 @@ func refresh() -> void:
 	queue_redraw()
 	_back.queue_redraw()
 	_front.queue_redraw()
+	_furniture.queue_redraw()
+	_shadows.queue_redraw()
+	_apply_lighting()
+
+
+## Art pack: the room's shaders and floor light pools (HubLighting).
+func _apply_lighting() -> void:
+	var on := HubLighting.on() and _art_room() != ""
+	_back.material = HubLighting.room(&"wall", area_id) if on else null
+	_furniture.material = HubLighting.room(&"furniture", area_id) if on else null
+	_shadows.material = HubLighting.room(&"shadow", area_id) if on else null
+	_shadows.visible = on
+	for pool in _pools.get_children():
+		pool.queue_free()
+	if not on:
+		return
+	var warm := Color(1.0, 0.78, 0.36, 0.30)
+	match area_id:
+		MetaProgress.AREA_BUILDER_HOUSE:
+			_pools.add_child(HubLighting.pool(Vector2(560 + 88, 12), warm))
+		MetaProgress.AREA_LIBRARY:
+			for x in [240.0 - 106.0, 1440.0 + 48.0, 2440.0]:
+				_pools.add_child(HubLighting.pool(Vector2(x, 8), warm))
+		MetaProgress.AREA_RESEARCH_CENTER:
+			if not MetaProgress.seen_monsters.is_empty():
+				_pools.add_child(HubLighting.pool(Vector2(320, 10), Color(0.4, 0.9, 0.6, 0.28)))
+			_pools.add_child(HubLighting.pool(Vector2(800 + 46, 10), Color(0.47, 0.88, 0.91, 0.30)))
+		MetaProgress.AREA_SUMMONER_ALTAR:
+			var violet := Color(0.74, 0.42, 1.0, 0.42)
+			_pools.add_child(HubLighting.pool(Vector2(MONOLITH_X, 12), violet))
+			_pools.add_child(HubLighting.pool(Vector2(MONOLITH_X, -216), violet, Vector2(1.6, 1.6)))
+			for i in _statues.size():
+				if MetaProgress.selected_leader == _statue_leaders[i].id and _shown_unlocked.get(_statue_leaders[i].id, false):
+					_pools.add_child(HubLighting.pool(Vector2(STATUE_XS[i], 8), Color(1.0, 0.82, 0.34, 0.36)))
 
 
 ## Back wall offset for the camera's room x (its left edge, 0 at the west
@@ -256,14 +300,17 @@ func refresh_statues() -> void:
 			var tween := create_tween()
 			tween.tween_method(func(value: float) -> void:
 				_beam = value
-				queue_redraw(), 0.0, 1.0, 0.8)
+				queue_redraw()
+				_front.queue_redraw(), 0.0, 1.0, 0.8)
 			tween.tween_callback(func() -> void:
 				_shown_unlocked[leader.id] = true
-				_style_statue(i))
+				_style_statue(i)
+				refresh())
 			tween.tween_method(func(value: float) -> void:
 				_beam = value
-				queue_redraw(), 1.0, 0.0, 0.7)
-	queue_redraw()
+				queue_redraw()
+				_front.queue_redraw(), 1.0, 0.0, 0.7)
+	refresh()
 
 
 ## Room name for the art pack's file names.
@@ -521,54 +568,59 @@ func _draw_altar() -> void:
 ## The art pack's room: floor band, the door (on the room, so it stays with
 ## the Leave prompt while the wall scrolls behind) and the furniture.
 func _draw_art() -> void:
-	var room := _art_room()
-	draw_texture_rect(_art[room + "_floor"], Rect2(0, 0, width, HEIGHT - FLOOR_Y), true)
-	_art_at(self, room + "_door", door_x)
+	draw_texture_rect(_art[_art_room() + "_floor"], Rect2(0, 0, width, HEIGHT - FLOOR_Y), true)
+
+
+## Art pack furniture: everything standing on the floor, the door included.
+func _draw_furniture() -> void:
+	if not _use_art() or _art_room() == "":
+		return
+	_art_at(_furniture, _art_room() + "_door", door_x)
 	match area_id:
 		MetaProgress.AREA_BUILDER_HOUSE:
-			_art_at(self, "builder_lumber", 240.0)
-			_art_at(self, "builder_blueprint_table", 560.0)
-			_art_at(self, "builder_tool_rack", 1720.0)
+			_art_at(_furniture, "builder_lumber", 240.0)
+			_art_at(_furniture, "builder_blueprint_table", 560.0)
+			_art_at(_furniture, "builder_tool_rack", 1720.0)
 			# Village model: the base, then each landmark built or in ruins
 			# (48 x 48 cells: one column per place, row 0 built, row 1 ruined).
 			var model := 1330.0
-			_art_at(self, "builder_village_model_base", model)
+			_art_at(_furniture, "builder_village_model_base", model)
 			var minis: Texture2D = _art["builder_village_minis"]
 			var areas := _model_areas()
 			for i in areas.size():
 				var row := 0 if MetaProgress.has_area(areas[i]) else 1
-				draw_texture_rect_region(minis, Rect2(model - 200 + 24 + i * 50, -150 + 8, 48, 48), Rect2(i * 48, row * 48, 48, 48))
+				_furniture.draw_texture_rect_region(minis, Rect2(model - 200 + 24 + i * 50, -150 + 8, 48, 48), Rect2(i * 48, row * 48, 48, 48))
 		MetaProgress.AREA_LIBRARY:
-			_art_at(self, "library_reading_nook", 240.0)
+			_art_at(_furniture, "library_reading_nook", 240.0)
 			var shelves := {MetaProgress.PERK_EXTRA_LIFE: "life", MetaProgress.PERK_FORGE_CAPACITY: "capacity", MetaProgress.PERK_MUTATION_REROLL: "rerolls", MetaProgress.PERK_FAIR_PRICE: "gold", MetaProgress.PERK_ESSENCE_BONUS: "essence"}
 			for station in stations:
 				var arg: Variant = station.get("arg")
 				if shelves.has(arg):
-					_art_at(self, "library_shelf_" + shelves[arg], station.x)
-			_art_at(self, "library_librarian_table", 1440.0)
-			_art_at(self, "library_candle_desk", 2440.0)
+					_art_at(_furniture, "library_shelf_" + shelves[arg], station.x)
+			_art_at(_furniture, "library_librarian_table", 1440.0)
+			_art_at(_furniture, "library_candle_desk", 2440.0)
 		MetaProgress.AREA_RESEARCH_CENTER:
 			# Specimen jars: six, filling one by one as more monsters are seen.
 			var seen := float(MetaProgress.seen_monsters.size())
 			var total := float(maxi(1, GameData.monsters.size()))
 			var full := clampi(ceili(seen / total * 6.0), 0, 6)
-			_art_at(self, "research_specimen_jars_empty", 320.0)
+			_art_at(_furniture, "research_specimen_jars_empty", 320.0)
 			if full > 0:
-				_art_at(self, "research_specimen_jars_full", 320.0, 0.0, full / 6.0)
-			_art_at(self, "research_display_case_back", 545.0)
-			_art_at(self, "research_desk", 800.0)
-			_art_at(self, "research_codex_shelves", 1500.0)
+				_art_at(_furniture, "research_specimen_jars_full", 320.0, 0.0, full / 6.0)
+			_art_at(_furniture, "research_display_case_back", 545.0)
+			_art_at(_furniture, "research_desk", 800.0)
+			_art_at(_furniture, "research_codex_shelves", 1500.0)
 			# Milestone board: one lamp per element, lit when its codex is complete.
 			var board := Vector2(1880, -330)
-			draw_texture(_art["research_milestone_board"], board)
+			_furniture.draw_texture(_art["research_milestone_board"], board)
 			var lamps: Texture2D = _art["research_milestone_lamps_lit"]
 			for i in BOARD_LAMPS_X.size():
 				if _element_complete(i):
-					draw_texture_rect_region(lamps, Rect2(board + Vector2(BOARD_LAMPS_X[i] - 20, 88 - 20), Vector2(40, 40)), Rect2(i * 40, 0, 40, 40))
+					_furniture.draw_texture_rect_region(lamps, Rect2(board + Vector2(BOARD_LAMPS_X[i] - 20, 88 - 20), Vector2(40, 40)), Rect2(i * 40, 0, 40, 40))
 		MetaProgress.AREA_SUMMONER_ALTAR:
-			_art_at(self, "altar_alcove_tablet", 210.0)
-			_art_at(self, "altar_alcove_empty", 2450.0)
-			_art_at(self, "altar_monolith", MONOLITH_X)
+			_art_at(_furniture, "altar_alcove_tablet", 210.0)
+			_art_at(_furniture, "altar_alcove_empty", 2450.0)
+			_art_at(_furniture, "altar_monolith", MONOLITH_X)
 			# Pedestals: dark while the leader is locked, its element once
 			# unlocked, and glowing (animated) for the selected leader.
 			for i in _statues.size():
@@ -579,19 +631,48 @@ func _draw_art() -> void:
 					pedestal = "altar_pedestal_" + element
 					if MetaProgress.selected_leader == leader.id:
 						pedestal += "_selected"
-				_art_at(self, pedestal, STATUE_XS[i])
-			_draw_beam()
+				_art_at(_furniture, pedestal, STATUE_XS[i])
 
 
 ## The display case's glass, in front of the monster standing in it.
 func _draw_front() -> void:
 	if _use_art() and area_id == MetaProgress.AREA_RESEARCH_CENTER:
 		_art_at(_front, "research_display_case_glass", 545.0)
+	if _use_art():
+		_draw_beam(_front)
 
 
 ## Unlock cutscene: a beam of light shines down on the statue.
-func _draw_beam() -> void:
+func _draw_beam(canvas: CanvasItem) -> void:
 	if _beam > 0.0:
 		var beam_width := 90.0 * _beam + 20.0
-		draw_rect(Rect2(_beam_to.x - beam_width / 2.0, -FLOOR_Y, beam_width, FLOOR_Y - 90.0), Color(1.0, 0.95, 0.75, 0.55 * _beam))
-		draw_circle(_beam_to, 80.0 * _beam, Color(1.0, 0.95, 0.8, 0.5 * _beam))
+		canvas.draw_rect(Rect2(_beam_to.x - beam_width / 2.0, -FLOOR_Y, beam_width, FLOOR_Y - 90.0), Color(1.0, 0.95, 0.75, 0.55 * _beam))
+		canvas.draw_circle(_beam_to, 80.0 * _beam, Color(1.0, 0.95, 0.8, 0.5 * _beam))
+
+
+## Art pack: the still pictures of the furniture standing on the floor, by x
+## (for their cast shadows).
+func _pieces() -> Array:
+	var room := _art_room()
+	var result := [[room + "_door", door_x]]
+	match area_id:
+		MetaProgress.AREA_BUILDER_HOUSE:
+			result.append_array([["builder_lumber", 240.0], ["builder_blueprint_table", 560.0], ["builder_village_model_base", 1330.0], ["builder_tool_rack", 1720.0]])
+		MetaProgress.AREA_LIBRARY:
+			result.append_array([["library_reading_nook", 240.0], ["library_librarian_table", 1440.0], ["library_candle_desk", 2440.0]])
+			for x in [720.0, 1000.0, 1760.0, 1990.0, 2220.0]:
+				result.append(["library_shelf_life", x])
+		MetaProgress.AREA_RESEARCH_CENTER:
+			result.append_array([["research_specimen_jars_empty", 320.0], ["research_display_case_back", 545.0], ["research_desk", 800.0], ["research_codex_shelves", 1500.0], ["research_milestone_board", 1980.0]])
+		MetaProgress.AREA_SUMMONER_ALTAR:
+			result.append_array([["altar_alcove_tablet", 210.0], ["altar_monolith", MONOLITH_X], ["altar_alcove_empty", 2450.0]])
+			for x in STATUE_XS.slice(0, _statues.size()):
+				result.append(["altar_pedestal", x])
+	return result
+
+
+func _draw_shadows() -> void:
+	if not _use_art() or _art_room() == "":
+		return
+	for piece in _pieces():
+		HubLighting.draw_shadow(_shadows, _art.get(piece[0]), Vector2(piece[1], 0), HubLighting.SHADOW_ROOM)

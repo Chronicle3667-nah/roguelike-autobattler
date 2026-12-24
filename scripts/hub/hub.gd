@@ -43,6 +43,10 @@ var _touch: TouchControls
 var _room_strip: RoomStrip
 ## The sea shore, its own little place past the street's east end.
 var _shore: SeaShore
+## Art pack: a soft colour wash and vignette over the whole picture, under
+## the HUD (HubLighting).
+var _grade: ColorRect
+var _room_grades := {}
 
 @onready var _street: HubStreet = %Street
 @onready var _backdrop: Node2D = %Backdrop
@@ -87,6 +91,14 @@ func _ready() -> void:
 	%MapClose.pressed.connect(_toggle_map)
 	_map.hide()
 	_fade.color.a = 0.0
+	var grade_layer := CanvasLayer.new()
+	grade_layer.layer = $UI.layer
+	add_child(grade_layer)
+	move_child(grade_layer, $UI.get_index())
+	_grade = ColorRect.new()
+	_grade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grade_layer.add_child(_grade)
 	_apply_mood()
 	# The far picture repeats every 1280 px and has the sun in its middle.
 	# Over the whole street it drifts by a fifth of the walk, so shift it
@@ -130,6 +142,7 @@ func _process(delta: float) -> void:
 		_area_label.text = _street.area_name_at(_summoner.position.x)
 		_check_rebuilds()
 	_update_target()
+	_update_grade()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -272,10 +285,23 @@ func _apply_mood() -> void:
 	var tint: Color = VillageMood.TINT[VillageMood.current()]
 	for layer in [$Backdrop/Far/FarLayer, $Backdrop/Mid/MidLayer, $Foreground/Fore/ForeLayer]:
 		layer.apply_mood()
-	$Backdrop/Mid/MidLayer.modulate = tint
-	$Foreground/Fore/ForeLayer.self_modulate = tint
-	_street.modulate = tint
+	# Art pack: shaders light everything for the time of day (the summoner
+	# and villagers keep the tint); the hand-drawn set is tinted flat.
+	var lit := HubLighting.on()
+	var mid: CanvasItem = $Backdrop/Mid/MidLayer
+	var fore: CanvasItem = $Foreground/Fore/ForeLayer
+	mid.modulate = Color.WHITE if lit else tint
+	mid.material = HubLighting.street(&"mid") if lit else null
+	fore.self_modulate = Color.WHITE if lit else tint
+	fore.material = HubLighting.street(&"lit") if lit else null
+	_street.modulate = Color.WHITE if lit else tint
+	for child in _street.get_children():
+		if child is Villager:
+			child.modulate = tint if lit else Color.WHITE
+	_street.apply_lighting()
 	_summoner.modulate = tint
+	_room_grades.clear()
+	_update_grade()
 	if _shore:
 		_shore.apply_mood()
 	if _room:
@@ -562,3 +588,16 @@ func _update_labels() -> void:
 	# GDD: first visit, the guide sends the player to pick a free leader.
 	_guide_label.visible = not MetaProgress.has_starting_leader()
 	_guide_label.text = "Walk east to the Summoner Altar hall, enter it and %s at the monolith to pick your free first leader." % ("tap Interact" if _touch else "press F")
+
+
+## The colour wash: the street's (time of day) or the room's.
+func _update_grade() -> void:
+	_grade.visible = HubLighting.on()
+	if not _grade.visible:
+		return
+	if _room:
+		if not _room_grades.has(_room.area_id):
+			_room_grades[_room.area_id] = HubLighting.room(&"grade", _room.area_id)
+		_grade.material = _room_grades[_room.area_id]
+	else:
+		_grade.material = HubLighting.street(&"grade")

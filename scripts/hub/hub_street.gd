@@ -12,15 +12,36 @@ const VILLAGERS := 2
 ## of the buildings (Chronicle 2026-12-24).
 const WALK_Y := 60.0
 
+## Light pools on the road in front of glowing buildings (art pack, see
+## HubLighting): building art, colour at dusk, and its strength in the
+## afternoon (0: dusk only). Plus a violet aura around the Altar's crystal.
+const POOLS := {
+	&"builder_house": [Color(1.0, 0.78, 0.36), 0.24, 0.0],
+	&"library": [Color(1.0, 0.78, 0.36), 0.24, 0.0],
+	&"research_center": [Color(0.47, 0.88, 0.91), 0.22, 0.0],
+	&"summoning_gate": [Color(0.96, 0.28, 0.19), 0.44, 0.16],
+	&"summoner_altar": [Color(0.68, 0.38, 0.98), 0.36, 0.0],
+	&"blacksmith": [Color(1.0, 0.54, 0.17), 0.44, 0.20],
+	&"shop": [Color(1.0, 0.78, 0.35), 0.30, 0.0],
+}
+const LAMP_POOL := Color(1.0, 0.75, 0.33, 0.40)
+
 @export var layout: StreetLayout
 
 var fronts: Array[StreetFront] = []
+## Cast shadows, under the fronts; light pools, over the road.
+var _shadows: Node2D
+var _pools: Node2D
+var _kerb: Node2D
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	VillageArt.warm()
+	_shadows = Node2D.new()
+	_shadows.draw.connect(_draw_shadows)
+	add_child(_shadows)
 	var spans := layout.spans()
 	for i in layout.blocks.size():
 		var front := StreetFront.new()
@@ -36,11 +57,62 @@ func _ready() -> void:
 		villager.position.y = WALK_Y + 6.0
 		add_child(villager)
 	# Crates and barrels against the kerb, behind the walkers.
-	var props := Node2D.new()
-	props.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	props.draw.connect(_draw_kerb_props.bind(props))
-	add_child(props)
-	move_child(props, fronts.size())
+	_kerb = Node2D.new()
+	_kerb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_kerb.draw.connect(_draw_kerb_props.bind(_kerb))
+	add_child(_kerb)
+	move_child(_kerb, fronts.size() + 1)
+	_pools = Node2D.new()
+	add_child(_pools)
+	move_child(_pools, fronts.size() + 2)
+	MetaProgress.changed.connect(apply_lighting)
+
+
+## Shaders, shadows and light pools for the time of day (art pack only).
+func apply_lighting() -> void:
+	var on := HubLighting.on()
+	material = HubLighting.street(&"lit_flat") if on else null
+	_kerb.material = HubLighting.street(&"lit") if on else null
+	_shadows.material = HubLighting.street(&"shadow") if on else null
+	_shadows.visible = on
+	for front in fronts:
+		front.material = HubLighting.street(&"lit") if on and front.is_unlocked() else null
+	for pool in _pools.get_children():
+		pool.queue_free()
+	if on:
+		var dusk := VillageMood.current() == &"dusk"
+		var afternoon := VillageMood.current() == &"afternoon"
+		for x in lamps_x():
+			if dusk:
+				_pools.add_child(HubLighting.pool(Vector2(x, 104), LAMP_POOL))
+		for front in fronts:
+			if not POOLS.has(front.block.art) or not front.is_unlocked():
+				continue
+			var spec: Array = POOLS[front.block.art]
+			var strength: float = spec[1] if dusk else (spec[2] if afternoon else 0.0)
+			if strength <= 0.0:
+				continue
+			_pools.add_child(HubLighting.pool(Vector2(front.position.x, 12), Color(spec[0], strength)))
+			if front.block.art == &"summoner_altar":
+				_pools.add_child(HubLighting.pool(Vector2(front.position.x, -404), Color(spec[0], strength), Vector2(1.4, 1.4)))
+	_shadows.queue_redraw()
+
+
+## Cast shadows of the built fronts, the lamps, the crates and the sign.
+func _draw_shadows() -> void:
+	for front in fronts:
+		if front.is_unlocked():
+			HubLighting.draw_shadow(_shadows, VillageArt.pack(front.block.art), Vector2(front.position.x, 0), HubLighting.building_shadow())
+	var lamp := VillageArt.pack("lamp")
+	for x in lamps_x():
+		HubLighting.draw_shadow(_shadows, lamp, Vector2(x, 100), HubLighting.SHADOW_LAMP)
+	var spans := layout.spans()
+	for i in range(1, spans.size() - 1, 4):
+		var x := spans[i].y + layout.gap / 2.0
+		var crate := VillageArt.pack("crate")
+		HubLighting.draw_shadow(_shadows, crate, Vector2(x - crate.get_width() / 2.0 + 6.0, 16), HubLighting.SHADOW_CRATE)
+		HubLighting.draw_shadow(_shadows, VillageArt.pack("barrel"), Vector2(x + 8.0 + 18.0, 16), HubLighting.SHADOW_CRATE)
+	HubLighting.draw_shadow(_shadows, VillageArt.pack("shore_sign"), Vector2(shore_sign_x(), 0), HubLighting.SHADOW_SIGN)
 
 
 ## Street lamps: in every other gap between two buildings, so never in
