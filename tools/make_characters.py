@@ -1,7 +1,7 @@
 """Hub characters, drawn by hand in code (Chronicle 2026-12-24).
 
-The summoner (player): hooded robe, a summoner tome tucked at the waist, a
-backpack on the back. About 32 art px tall in a 48 x 48 frame.
+The summoner (player): a short blue hooded robe and a summoner tome tucked
+at the waist (Chronicle 2026-12-24: blue, knee length, no backpack). About 32 art px tall in a 48 x 48 frame.
 The three indoor NPCs from the Indoor NPCs reference sheet: Builder,
 Librarian, Scholar, about 36 px tall in 48 x 48 frames.
 
@@ -80,13 +80,14 @@ def strip(frames, name):
 # The summoner
 # ======================================================================
 SUMMONER = {
-    "H": "#33244f", "h": "#4e3780", "l": "#6c51a8", "L": "#8f76c8",   # robe ramp
+    "H": "#1e3256", "h": "#2e4f86", "l": "#4672b4", "L": "#72a0d8",   # blue robe ramp
     "s": "#f0c8a0", "S": "#c89870", "e": "#281a16",                     # face
     "b": "#8a5c36", "B": "#5a3a24", "c": "#b07c4c",                     # backpack leather
     "r": "#4c7840", "R": "#36592e",                                     # bedroll
     "k": "#3e2618", "y": "#ffc860", "Y": "#c8963c",                     # belt, gold
     "t": "#a83a2c", "T": "#7a2a20", "p": "#f2ebda", "g": "#9ef0ff",     # tome
     "f": "#3e2618", "F": "#5a3a24",                                     # boots
+    "u": "#4a3a30", "U": "#33281f",                                     # trousers
 }
 
 # Hood and face, facing right (13 x 11).
@@ -118,18 +119,13 @@ S_ROBE = [
     " HHHhhhllhhhhh ",
     " HHHhhhllhhhhh ",
     " HHHhhhllhhhhh ",
-    " HHHhhhllhhhhh ",
-    "HHHHhhhllhhhhh ",
-    "HHHHhhhllhhhhh ",
     "HHHHhhhllhhhhhh",
-    "HHHHhhhllhhhhhh",
-    "HHHHhhhlllhhhhh",
     "HHHHhhhlllhhhhh",
     "HHHHHhhhllhhhhh",
-    "HHHHHhhhlhhhhhh",
-    "HHHHHHhhhhhhhhh",
     " HHHHHHHhhhhhH ",
 ]
+# Legs below the knee-length robe (one leg, 3 wide).
+S_LEG = ["uU", "uU", "uU", "uU", "uU", "uU", "uU"]
 # The front arm: sleeve and hand hanging at the side (5 x 8).
 S_ARM = [
     "hll  ",
@@ -181,24 +177,18 @@ def summoner_frame(bob=0, step=None, blink=False, glow=False, sway=0, pack=0, he
     fr = Frame()
     X0, TOP = 17, 15            # hood origin; feet end on row 47
     hy = TOP + bob
-    # Feet (behind the hem).
-    if step is None:
-        fr.grid(S_FOOT, SUMMONER, X0 + 2, 46)
-        fr.grid(S_FOOT, SUMMONER, X0 + 7, 46)
-    else:
-        bdx, fdx, bl, fl = step
-        fr.grid(S_FOOT, SUMMONER, X0 + 2 + bdx, 46 - bl)
-        fr.grid(S_FOOT, SUMMONER, X0 + 7 + fdx, 46 - fl)
+    # Legs and boots under the knee-length robe.
+    bdx, fdx, bl, fl = step if step is not None else (0, 0, 0, 0)
+    for lx, ly in ((X0 + 3 + bdx, bl), (X0 + 7 + fdx, fl)):
+        leg_top = hy + 10 + len(S_ROBE) - 2
+        rows = max(0, 46 - ly - leg_top)
+        fr.grid(S_LEG[:rows], SUMMONER, lx, leg_top)
+        fr.grid(S_FOOT, SUMMONER, lx - 1, 46 - ly)
     # Robe, then the hem sways a pixel when walking.
     # The hem swings a pixel toward the leading foot when walking.
     fr.grid(S_ROBE[:-6], SUMMONER, X0 - 2, hy + 10)
     fr.grid(S_ROBE[-6:-3], SUMMONER, X0 - 2 + (hem + 1) // 2 if hem > 0 else X0 - 2 + hem // 2, hy + 10 + len(S_ROBE) - 6)
     fr.grid(S_ROBE[-3:], SUMMONER, X0 - 2 + hem, hy + 10 + len(S_ROBE) - 3)
-    # Backpack on the back.
-    fr.grid(S_PACK, SUMMONER, X0 - 7, hy + 7 + pack)
-    # Strap over the shoulder.
-    fr.dot(X0 + 1, hy + 11, "#5a3a24")
-    fr.dot(X0 + 2, hy + 12, "#5a3a24")
     # Hood on top.
     fr.grid(S_HOOD_BLINK if blink else S_HOOD, SUMMONER, X0, hy)
     # Tome at the front hip, under the belt line.
@@ -250,10 +240,6 @@ def summoner_sit_frame(bob=0):
     fr = Frame()
     fr.grid(S_SIT_BODY, SUMMONER, 16, 30 + bob)
     fr.grid(S_SIT_HOOD, SUMMONER, 17, 22 + bob)
-    fr.grid(S_SIT_PACK, SUMMONER, 19, 28 + bob)
-    # Straps over both shoulders.
-    for x in (19, 27):
-        fr.dot(x, 29 + bob, "#5a3a24")
     return fr
 
 
