@@ -134,6 +134,7 @@ func _process(delta: float) -> void:
 	_minimap.queue_redraw()
 	if _room:
 		_room_strip.player_x = _summoner.position.x - _room.position.x
+		_room.player_x = _room_strip.player_x
 		_room_strip.queue_redraw()
 		_room.set_scroll(_camera.position.x - _room.position.x - get_viewport_rect().size.x / 2.0)
 	if _at_shore():
@@ -225,6 +226,11 @@ func _interact() -> void:
 		&"dock":
 			_sit_on_bench()
 		&"station":
+			# A keeper turns, talks, and (if they run the room) opens its menu.
+			if _target.get("talk", false) and _room and _room.npc:
+				_room.npc.talk()
+				if not _target.has("menu"):
+					return
 			var area_id: StringName = _target.menu if _target.has("menu") else _target.front.block.area_id
 			_open_menu(area_id, _target.get("arg"))
 

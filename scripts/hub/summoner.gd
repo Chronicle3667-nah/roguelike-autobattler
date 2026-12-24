@@ -2,7 +2,7 @@ class_name Summoner
 extends Node2D
 ## The player's summoner on the side-view hub street (GDD Controls): A / D or
 ## ← / → to walk, hold Shift to run, no jumping. Stands on the ground line
-## (y of its position). Placeholder figure until the 32x32 sprite exists.
+## (y of its position). Sprite: hooded robe, tome at the waist, backpack.
 
 ## Hub speeds (Chronicle, 2026-12-18: faster than the first 90 / 180).
 const WALK_SPEED := 130.0
@@ -37,28 +37,38 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Sprite strips (tools/make_characters.py): 48 x 48 art px frames shown
+## at 2x, feet on the bottom row, facing right.
+const ART := "res://Sprites/Characters/"
+const SCALE := 2.0
+const IDLE_FPS := 8.0
+static var _idle: Texture2D
+static var _walk: Texture2D
+static var _sit: Texture2D
+var _time := 0.0
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if _idle == null:
+		_idle = load(ART + "summoner_idle.png")
+		_walk = load(ART + "summoner_walk.png")
+		_sit = load(ART + "summoner_sit.png")
+
+
 func _draw() -> void:
+	_time += get_process_delta_time()
+	var size := 48.0 * SCALE
+	# Soft floor shadow.
+	draw_set_transform(Vector2(0, -2), 0.0, Vector2(1.0, 0.28))
+	draw_circle(Vector2.ZERO, 22.0 if not sitting else 0.0, Color(0, 0, 0, 0.25))
+	draw_set_transform(Vector2.ZERO)
+	var sheet := _idle
+	var frame := int(_time * IDLE_FPS) % 6
 	if sitting:
-		_draw_sitting()
-		return
-	var bob := absf(sin(_step)) * 3.0
-	var leg := sin(_step) * 6.0
-	# Legs, robe, hood, staff (faces the walking direction).
-	draw_line(Vector2(-6, -16), Vector2(-6 + leg, 0), Color(0.22, 0.17, 0.3), 6.0)
-	draw_line(Vector2(6, -16), Vector2(6 - leg, 0), Color(0.22, 0.17, 0.3), 6.0)
-	draw_colored_polygon(PackedVector2Array([Vector2(-16, -14 - bob), Vector2(16, -14 - bob), Vector2(9, -46 - bob), Vector2(-9, -46 - bob)]), Color(0.45, 0.3, 0.7))
-	draw_circle(Vector2(0, -52 - bob), 11.0, Color(0.95, 0.82, 0.68))
-	draw_colored_polygon(PackedVector2Array([Vector2(-13, -50 - bob), Vector2(0, -HEIGHT - 4 - bob), Vector2(13, -50 - bob)]), Color(0.38, 0.24, 0.6))
-	draw_circle(Vector2(4 * facing, -52 - bob), 2.0, Color(0.1, 0.1, 0.15))
-	draw_line(Vector2(18 * facing, -4), Vector2(18 * facing, -58 - bob), Color(0.5, 0.36, 0.2), 3.0)
-	draw_circle(Vector2(18 * facing, -60 - bob), 5.0, Color(0.7, 0.65, 1.0))
-
-
-## Seated on the bench, back to the viewer, looking out to sea.
-func _draw_sitting() -> void:
-	var seat := -18.0
-	draw_colored_polygon(PackedVector2Array([Vector2(-16, seat), Vector2(16, seat), Vector2(9, seat - 30), Vector2(-9, seat - 30)]), Color(0.45, 0.3, 0.7))
-	draw_circle(Vector2(0, seat - 36), 11.0, Color(0.38, 0.24, 0.6))
-	draw_colored_polygon(PackedVector2Array([Vector2(-13, seat - 34), Vector2(0, seat - 52), Vector2(13, seat - 34)]), Color(0.38, 0.24, 0.6))
-	draw_line(Vector2(20, seat + 14), Vector2(26, seat - 44), Color(0.5, 0.36, 0.2), 3.0)
-	draw_circle(Vector2(26, seat - 46), 5.0, Color(0.7, 0.65, 1.0))
+		sheet = _sit
+	elif speed != 0.0:
+		# The walk strip has 8 frames; _step advances with distance walked.
+		sheet = _walk
+		frame = int(_step * 8.0 / TAU) % 8
+	draw_texture_rect_region(sheet, Rect2(Vector2(-size / 2.0 * facing, -size), Vector2(size * facing, size)), Rect2(48.0 * frame, 0, 48, 48))

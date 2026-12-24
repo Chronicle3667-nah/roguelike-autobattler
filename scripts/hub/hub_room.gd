@@ -93,6 +93,22 @@ var _shadows: Node2D
 var _furniture: Node2D
 var _pools: Node2D
 var _frame := -1
+## The room's keeper (Indoor NPCs reference sheet), if it has one.
+var npc: HubNpc
+## The summoner's x in the room (the keeper turns to face them).
+var player_x := 0.0:
+	set(value):
+		player_x = value
+		if npc:
+			npc.player_x = value
+
+const SCHOLAR_LINES: PackedStringArray = [
+	"Every monster you meet ends up in a jar here. Figuratively. Mostly.",
+	"The milestone board lights up when you've seen a whole element. I've been staring at it for days.",
+	"Fire monsters warm the jars. Water ones fog the glass. Fascinating, both.",
+	"Bring me something new from the next run, would you?",
+	"I named that one in the case myself. Don't ask what.",
+]
 ## Loaded once, before drawing (a texture first loaded while drawing comes
 ## out as a white box in the Compatibility renderer).
 static var _art := {}
@@ -168,19 +184,28 @@ func setup(id: StringName, title: String) -> void:
 	if _specimen:
 		_specimen.queue_free()
 		_specimen = null
+	if npc:
+		npc.queue_free()
+		npc = null
 	match id:
 		MetaProgress.AREA_RESEARCH_CENTER:
 			stations.append({"x": 800.0, "label": "Research desk", "menu": id})
 			stations.append({"x": 1500.0, "label": "Codex shelves", "menu": id})
+			# The Scholar only chats; the desk stays the station.
+			_make_npc("scholar", "Scholar", 950.0, SCHOLAR_LINES)
+			stations.append({"x": 950.0, "label": "Talk to the Scholar", "talk": true})
 			_make_specimen()
 		MetaProgress.AREA_BUILDER_HOUSE:
-			stations.append({"x": 560.0, "label": "Blueprint table", "menu": id})
+			# The Builder is the station; the blueprint table is look-only.
+			_make_npc("builder", "Builder", 750.0)
+			stations.append({"x": 750.0, "label": "Talk to the Builder", "menu": id, "talk": true})
 			stations.append({"x": 1330.0, "label": "Village model", "menu": VILLAGE_MODEL})
 		MetaProgress.AREA_LIBRARY:
-			# GDD: the librarian's table by the door opens the full perk menu;
-			# the shelves (one per perk group) open their perk; the lectern in
-			# the west nook holds the icon legend.
-			stations.append({"x": 1440.0, "label": "Librarian's table", "menu": id, "arg": &""})
+			# GDD: the Librarian (beside their table by the door) opens the
+			# full perk menu; the shelves (one per perk group) open their
+			# perk; the lectern in the west nook holds the icon legend.
+			_make_npc("librarian", "Librarian", 1550.0)
+			stations.append({"x": 1550.0, "label": "Talk to the Librarian", "menu": id, "arg": &"", "talk": true})
 			var shelves := [[720.0, "Life", MetaProgress.PERK_EXTRA_LIFE], [1000.0, "Capacity", MetaProgress.PERK_FORGE_CAPACITY], [1760.0, "Rerolls", MetaProgress.PERK_MUTATION_REROLL], [1990.0, "Gold", MetaProgress.PERK_FAIR_PRICE], [2220.0, "Essence", MetaProgress.PERK_ESSENCE_BONUS]]
 			for shelf in shelves:
 				stations.append({"x": shelf[0], "label": "%s shelf" % shelf[1], "menu": id, "arg": shelf[2]})
@@ -190,6 +215,17 @@ func setup(id: StringName, title: String) -> void:
 			stations.append({"x": MONOLITH_X, "label": "Monolith: leaders", "menu": id})
 			_make_statues()
 	refresh()
+
+
+func _make_npc(id: String, title: String, x: float, flavour: PackedStringArray = []) -> void:
+	npc = HubNpc.new()
+	npc.setup(id, title, flavour)
+	# On the walking line, so the summoner meets them face to face.
+	npc.position = Vector2(x, HubStreet.WALK_Y - 6.0)
+	npc.player_x = player_x
+	# In front of the furniture, behind the front layer.
+	add_child(npc)
+	move_child(npc, _furniture.get_index() + 1)
 
 
 ## Redraws every layer (after the art set or the time of day changes).
@@ -209,6 +245,8 @@ func _apply_lighting() -> void:
 	_furniture.material = HubLighting.room(&"furniture", area_id) if on else null
 	_shadows.material = HubLighting.room(&"shadow", area_id) if on else null
 	_shadows.visible = on
+	if npc:
+		npc.material = _furniture.material
 	for pool in _pools.get_children():
 		pool.queue_free()
 	if not on:
