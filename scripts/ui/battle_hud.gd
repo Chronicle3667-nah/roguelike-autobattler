@@ -41,6 +41,9 @@ var _timer_text := ""
 ## tab on their screen edge that slides the panel away and back. The
 ## choice is kept for the next battle.
 const SLIDE_TIME := 0.18
+## The columns' horizontal offsets in battle_hud.tscn.
+const LEFT_OFFSETS := Vector2(8, 238)
+const RIGHT_OFFSETS := Vector2(-258, -8)
 var _left_tab: Button
 var _right_tab: Button
 var _left_hidden := false
@@ -77,7 +80,7 @@ func _ready() -> void:
 	_message_label.hide()
 	_left_tab = _make_side_tab(true)
 	_right_tab = _make_side_tab(false)
-	for node: Control in [self, $LeftColumn, $RightColumn, damage_meter]:
+	for node: Control in [$LeftColumn, $RightColumn, damage_meter]:
 		node.resized.connect(_place_columns, CONNECT_DEFERRED)
 	Engine.time_scale = GameSettings.default_speed
 	_update_speed_text()
@@ -157,19 +160,22 @@ func _toggle_side(left: bool) -> void:
 func _target_shift(left: bool) -> float:
 	if not _in_battle:
 		return 0.0
-	var column: Control = $LeftColumn if left else $RightColumn
 	if left:
-		return -(column.size.x + 8.0) if _left_hidden else 0.0
-	return column.size.x + 8.0 if _right_hidden else 0.0
+		return -(LEFT_OFFSETS.y + 2.0) if _left_hidden else 0.0
+	return -RIGHT_OFFSETS.x + 2.0 if _right_hidden else 0.0
 
 
 ## Puts the side columns at their slide offsets and the tabs against them.
+## Only the horizontal offsets move, so the columns keep the widths the
+## scene gives them (238 - 8 and -8 - -258) and their anchors.
 func _place_columns() -> void:
 	var left_col: Control = $LeftColumn
 	var right_col: Control = $RightColumn
-	left_col.position.x = 8.0 + _left_shift
-	right_col.position.x = size.x - 8.0 - right_col.size.x + _right_shift
-	if _left_tab == null:
+	left_col.offset_left = LEFT_OFFSETS.x + _left_shift
+	left_col.offset_right = LEFT_OFFSETS.y + _left_shift
+	right_col.offset_left = RIGHT_OFFSETS.x + _right_shift
+	right_col.offset_right = RIGHT_OFFSETS.y + _right_shift
+	if _left_tab == null or not _in_battle:
 		return
 	var left_panel: Control = left_col.get_node("SynergyPanel")
 	_left_tab.position = Vector2(left_col.position.x + left_col.size.x, left_col.position.y + minf(left_panel.size.y, 120.0) * 0.5 - 30.0)
