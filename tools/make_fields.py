@@ -3,7 +3,7 @@
 it covers board x -900..900, y -800..900 at half scale (900x850 px, shown
 at 2x). Slot marks are 26x26 (2x = the 52 px slot) and are drawn as insets
 in the ground (translucent), so the grid meshes with the field.
-  fire     magma canyon: canyon floor, cliff walls, magma oozing down them
+  fire     volcano valley: basalt between two lava rivers, volcano cones
   water    underwater: blue seabed, light ripples, coral and kelp
   wind     cloud top: cloud floor, sky gaps, wind streaks
   earth    crystal cave: dark rock, glowing crystal clusters
@@ -13,7 +13,7 @@ import os, math, json
 import numpy as np
 from PIL import Image
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "Sprites", "UI", "fields")
+OUT = os.environ.get("FIELDS_OUT") or os.path.join(os.path.dirname(__file__), "..", "Sprites", "UI", "fields")
 W, H = 900, 850
 X0, Y0 = -900, -800  # board coords of pixel (0, 0); 2 board units a pixel
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -95,11 +95,65 @@ def river_mask(cx, width, seed, wobble=18.0):
 
 
 # ---------------------------------------------------------------- fire
+def lava_river(img, cx_board, seed, width=12.0):
+    """A winding lava river down the whole ground at board x ~cx_board.
+    Returns its centre line (board coords, top to bottom) for field_fx."""
+    n = value_noise(seed, 50, 2)
+    cx = (cx_board - X0) / 2 + (np.sin(yy / 41.0 + seed) * 0.7 + (n - 0.5) * 1.2) * 14
+    d = np.abs(xx - cx)
+    w = width + np.sin(yy / 23.0 + seed) * 2.5 + (value_noise(seed + 1, 8, 2) - 0.5) * 5
+    crust = d < w + 3
+    img[crust] = rgb("#22161a")
+    img[d < w + 1.2] = rgb("#7a2a18")
+    img[d < w] = rgb("#c8401c")
+    img[d < w * 0.72] = rgb("#e8642a")
+    swirl = np.sin(yy * 0.35 + xx * 0.6 + seed) > 0.55
+    img[(d < w * 0.72) & swirl] = rgb("#ff8a32")
+    core = (d < w * 0.22) | ((d < w * 0.45) & (np.sin(yy * 0.21 + seed) > 0.8))
+    img[core] = rgb("#ffc860")
+    line = []
+    for py in range(0, H, 8):
+        line.append(bxy(cx[py, int(np.clip((cx_board - X0) / 2, 0, W - 1))], py))
+    return line, cx, w
+
+
+def volcano_cone(img, bx, by, r, seed):
+    """The top of a volcano cone seen from above: an uneven rocky base,
+    gullied slopes lit from the upper left, a bright rim and a glowing
+    crater, with a lava trickle winding down one side."""
+    rng = np.random.default_rng(seed)
+    cx, cy = (bx - X0) / 2, (by - Y0) / 2
+    ang = np.arctan2(yy - cy, xx - cx)
+    wob = 1 + 0.12 * np.sin(ang * 3 + seed) + 0.07 * np.sin(ang * 7 + seed * 2)
+    d = np.hypot(xx - cx, (yy - cy) * 1.1) / wob
+    cone = d < r
+    n = value_noise(seed + 100, 6, 2)
+    gully = (np.sin(ang * 9 + n * 5 + seed) > 0.55) & (d > r * 0.4)
+    lit = np.cos(ang - math.radians(-135))
+    slope = np.where((lit > 0.25)[..., None], rgb("#5e4234"), np.where((lit > -0.4)[..., None], rgb("#4a3229"), rgb("#33231e")))
+    img[cone] = slope[cone]
+    img[cone & gully] = (slope * 0.78)[cone & gully]
+    img[cone & (n > 0.7)] = rgb("#6e625a")
+    img[(d >= r) & (d < r + 1.5)] = rgb("#1c1214")
+    img[d < r * 0.4] = rgb("#8a5a40")
+    img[d < r * 0.33] = rgb("#2a1410")
+    img[d < r * 0.27] = rgb("#c8401c")
+    img[d < r * 0.17] = rgb("#ffb050")
+    # a lava trickle winding down from the rim
+    a0 = rng.uniform(0, math.tau)
+    for t in np.linspace(r * 0.3, r * 0.95, 60):
+        a = a0 + math.sin(t * 0.25) * 0.18
+        x, y = int(cx + math.cos(a) * t), int(cy + math.sin(a) * t / 1.1)
+        if 1 <= x < W - 1 and 1 <= y < H - 1:
+            img[y, x - 1:x + 1] = rgb("#e0602a")
+            img[y, x] = rgb("#ffb050")
+
+
 def fire():
-    """Magma canyon (Chronicle 2026-12-23): the field is the canyon floor,
-    cliff walls rise on both sides, magma oozes down the cliff faces and
-    pools at their feet. (The canyon leads to a volcano, which stays off
-    screen: Chronicle only gave it as context.)"""
+    """Volcano valley (Chronicle 2026-12-24, matches the ink campaign map):
+    a basalt arena between two lava rivers, volcano cones smoking in the
+    outer corners, jagged rock beyond the rivers. Lava flow, crater glow and
+    smoke move in game (field_fx.gd)."""
     edge, idx = voronoi(1, 220)
     rng = np.random.default_rng(2)
     tone = rng.choice([0, 1, 2], 220)
@@ -108,279 +162,464 @@ def fire():
     for k in range(3):
         img[tone[idx] == k] = base[k]
     img[edge < 1.1] = rgb("#22171a")
-    hot = rng.random(220) < 0.18
-    img[(edge < 0.8) & hot[idx]] = rgb("#d05424")
-    # canyon walls: the floor narrows toward the volcano (enemy end)
-    wobble = (value_noise(3, 10, 2) - 0.5) * 16
-    half = 296 + wobble
-    half = np.maximum(half, 70)
-    out = np.abs(BX) - half          # >0: cliff
-    face = (out > 0) & (out < 90)    # the cliff face we look down onto
-    top = out >= 90                  # plateau above the cliff
-    strata = (np.sin((np.abs(BX) - half) * 0.35 + BY * 0.02 + wobble * 0.2) > 0)
-    face_col = np.where(strata[..., None], rgb("#5a3a2c"), rgb("#4a2e24"))
-    img[face] = face_col[face]
-    lip = (out >= 84) & (out < 90)
-    img[lip] = rgb("#7a5038")
-    img[(out > 0) & (out < 4)] = rgb("#1e1416")      # shadow at the cliff foot
-    plateau = img * 0.62
-    img[top] = plateau[top]
-    # magma oozing down the faces: streams from the lip to the foot, then a pool
-    FX["fire"] = {"streams": []}
-    for _ in range(26):
-        side = rng.choice([-1, 1])
-        by = rng.uniform(-700, 880)
-        cy = (by - Y0) / 2
-        row = int(np.clip(cy, 0, H - 1))
-        h_here = half[row, W // 2]
-        cx_lip = (side * (h_here + 88) - X0) / 2
-        cx_foot = (side * (h_here - 2) - X0) / 2
-        wid = rng.uniform(1.5, 3.2)
-        for tt in np.linspace(0, 1, 60):
-            x = cx_lip + (cx_foot - cx_lip) * tt
-            y = cy + math.sin(tt * 6 + by) * 2 + tt * 6
-            w = wid * (0.7 + tt * 0.6)
-            ys, ye = int(y - w), int(y + w) + 1
-            xs, xe = int(x - 1), int(x + 2)
-            if 0 <= ys and ye < H and 0 <= xs and xe < W:
-                img[ys:ye, xs:xe] = rgb("#e0602a")
-                img[int(y), xs:xe] = rgb("#ffb050")
-        # pool at the foot
-        pr = rng.uniform(5, 11)
-        FX["fire"]["streams"].append({"lip": bxy(cx_lip, cy), "foot": bxy(cx_foot, cy + 6), "pool": bxy(cx_foot - side * pr * 0.6, cy + 6), "r": round(float(pr) * 2, 1), "w": round(float(wid) * 2, 1)})
-        pool = ((xx - cx_foot + side * pr * 0.6) ** 2 / pr ** 2 + (yy - cy - 6) ** 2 / (pr * 0.6) ** 2) < 1
-        img[pool] = rgb("#c8401c")
-        core = ((xx - cx_foot + side * pr * 0.6) ** 2 / (pr * 0.6) ** 2 + (yy - cy - 6) ** 2 / (pr * 0.32) ** 2) < 1
-        img[core] = rgb("#ffb050")
-    speckle(img, 3, 1200, rgb("#ffb050"))
+    hot = rng.random(220) < 0.12
+    img[(edge < 0.8) & hot[idx] & (np.abs(BX) > 120)] = rgb("#d05424")
+    ash = value_noise(5, 30, 2) > 0.66
+    img[ash & (edge > 2)] = img[ash & (edge > 2)] * 0.8 + rgb("#6e625a") * 0.2
+    # Beyond the rivers: rough, darker, broken rock.
+    rough = value_noise(6, 14, 2)
+    far = np.abs(BX) > 380 + (value_noise(8, 20, 2) - 0.5) * 80
+    img[far] = img[far] * 0.78
+    img[far & (rough > 0.62)] = rgb("#2a1e1c")
+    img[far & (rough > 0.62) & (np.roll(rough, 2, 0) <= 0.62)] = rgb("#6a4a3c")
+    FX["fire"] = {"rivers": [], "cones": []}
+    for k, cxb in enumerate((-360, 360)):
+        line, cx, w = lava_river(img, cxb, 7 + k * 5)
+        FX["fire"]["rivers"].append({"line": line, "w": 30.0})
+        # flat stone ledges across the river
+        for by in (-560, -120, 520, 760):
+            row = int((by - Y0) / 2)
+            c = cx[row, int((cxb - X0) / 2)]
+            ys, ye = row - 4, row + 4
+            img[ys:ye, int(c - 24):int(c + 24)] = rgb("#5a4438")
+            img[ys:ys + 1, int(c - 24):int(c + 24)] = rgb("#7a5c48")
+            img[ye - 1:ye, int(c - 24):int(c + 24)] = rgb("#22161a")
+    for k, (bx, by, r) in enumerate(((-500, -330, 46), (520, -470, 40), (-540, 420, 42), (500, 330, 44), (-470, 820, 30), (600, 820, 30))):
+        volcano_cone(img, bx, by, r, 50 + k)
+        FX["fire"]["cones"].append({"at": [bx, by], "r": r * 2})
+    speckle(img, 3, 900, rgb("#ffb050"))
     speckle(img, 4, 1200, rgb("#5a4440"))
     save("fire", img)
 
 
+# ---------------------------------------------------------------- shared helpers
+def P(bx, by):
+    """Board coords -> ground pixel coords."""
+    return (bx - X0) / 2, (by - Y0) / 2
+
+
+def blob(bx, by, rx, ry, seed, rough=0.18):
+    """A ragged oval mask around a board point (radii in board units)."""
+    cx, cy = P(bx, by)
+    ang = np.arctan2(yy - cy, xx - cx)
+    wob = 1 + rough * (np.sin(ang * 3 + seed) * 0.6 + np.sin(ang * 7 + seed * 1.7) * 0.4)
+    return np.hypot((xx - cx) / (rx / 2), (yy - cy) / (ry / 2)) < wob
+
+
+def puffy_clouds(img, seed, cell, cut, light, mid, shade):
+    """Rounded cloud masses with a lit top and a shaded underside."""
+    n = value_noise(seed, cell, 3)
+    c = n > cut
+    img[c] = mid
+    img[c & (np.roll(n, 3, axis=0) <= cut)] = light          # top edge lit
+    img[c & (np.roll(n, -3, axis=0) <= cut)] = shade         # bottom edge shaded
+    img[c & (n > cut + 0.1)] = light
+    return c
+
+
 # ---------------------------------------------------------------- water
 def water():
-    n = value_noise(11, 40, 3)
-    img = bands(n, [rgb("#123a5c"), rgb("#164466"), rgb("#1a4e72"), rgb("#1f5a80")], [0.42, 0.52, 0.62])
-    sand = value_noise(12, 70, 2)
-    seabed = sand > 0.5
-    img[seabed] = np.where((sand > 0.62)[seabed][:, None], rgb("#3a6a7e")[None], rgb("#2e5c74")[None])
-    # light ripples (caustics)
-    a = np.sin(xx * 0.11 + np.sin(yy * 0.07) * 2.2)
-    b = np.sin(yy * 0.13 + np.sin(xx * 0.05) * 2.6)
-    caustic = np.abs(a + b) < 0.12
-    img[caustic] = img[caustic] * 0.55 + rgb("#8ad8f0") * 0.45
-    # depth: darker far from the middle
-    dist = np.clip((np.abs(BX) - 300) / 500, 0, 1)
-    img *= (1 - 0.45 * dist)[..., None]
-    # kelp at both sides
-    rng = np.random.default_rng(13)
-    for _ in range(46):
-        side = rng.choice([-1, 1])
-        cx = (side * rng.uniform(320, 520) - X0) / 2
-        top, bot = rng.uniform(0, H - 200), rng.uniform(120, 260)
-        # Kelp sways in game (field_fx.gd): only its root is drawn here.
-        FX.setdefault("water", {"kelp": []})["kelp"].append({"root": bxy(cx, min(H - 1, top + bot)), "len": round(float(min(bot, H - top)) * 2, 1)})
-    # coral clusters near the sides
-    for _ in range(40):
-        side = rng.choice([-1, 1])
-        cx, cy = (side * rng.uniform(300, 480) - X0) / 2, rng.uniform(0, H)
-        col = [rgb("#e0708a"), rgb("#f0a050"), rgb("#b070d0")][rng.integers(3)]
-        r = rng.uniform(6, 14)
-        for k in range(7):
-            ang = rng.uniform(-math.pi, 0)
-            for t in range(int(r)):
-                x, y = int(cx + math.cos(ang) * t), int(cy + math.sin(ang) * t)
-                if 0 <= x < W - 1 and 0 <= y < H - 1:
-                    img[y, x:x + 2] = col
-    speckle(img, 14, 700, rgb("#c8f0ff"))
+    """Storm-tossed ship (Chronicle 2026-12-24, draft): the deck of a big
+    sailing ship seen from above, bow at the top, planks running top to
+    bottom; a churning night sea with breakers and foam round the hull, a
+    lighthouse on sea rocks and a wreck in the far margins. Rain, spray,
+    lightning flashes, the lighthouse beam and tentacle sway move in game."""
+    n = value_noise(11, 36, 3)
+    img = bands(n, [rgb("#14283a"), rgb("#1c3a52"), rgb("#244a66"), rgb("#2e5e7e")], [0.38, 0.5, 0.62])
+    # breakers: curling crests along noise contours, foam behind them
+    # long swells running across, each with a curling foam crest
+    m = value_noise(12, 60, 2)
+    sw = np.sin(yy * 0.09 + m * 9 + np.sin(xx * 0.02) * 2)
+    img[(sw > 0.55) & (sw < 0.8)] = img[(sw > 0.55) & (sw < 0.8)] * 0.82
+    crest = (sw > 0.93) & (value_noise(13, 14, 2) > 0.45)
+    img[crest] = rgb("#e8f2f6")
+    img[(sw > 0.85) & (sw <= 0.93) & (value_noise(13, 14, 2) > 0.5)] = rgb("#7aa6c0")
+    foam = (value_noise(19, 6, 2) > 0.76) & (sw > 0.6)
+    img[foam] = rgb("#a8c8d8")
+    speckle(img, 14, 500, rgb("#c8e0ea"))
+    # the hull: bow at the top, flat stern at the bottom
+    hw = np.where(BY > -300, 330.0, 330.0 * np.sqrt(np.clip((BY + 600) / 300, 0, 1)))
+    hw = np.where(BY > 470, 330.0 * np.sqrt(np.clip(1 - ((BY - 470) / 90) ** 2, 0, 1)), hw)
+    inside = np.abs(BX) < hw
+    wall = inside & (np.abs(BX) > hw - 18)
+    rail = inside & (np.abs(BX) > hw - 26) & ~wall
+    deck = inside & ~wall & ~rail
+    # wake and foam where the sea hits the hull
+    near = (~inside) & (np.abs(BX) < hw + 22) & (BY > -620) & (BY < 580)
+    img[near] = rgb("#e8f2f6")
+    img[near & (value_noise(15, 4, 1) > 0.55)] = rgb("#a8c8d8")
+    img[wall] = rgb("#3e2618")
+    img[rail] = rgb("#8c6a48")
+    img[rail & (np.abs(BX) > hw - 21)] = rgb("#b08c64")
+    # rail posts
+    posts = rail & ((yy.astype(int) % 22) < 3)
+    img[posts] = rgb("#5a4230")
+    # deck planks running top to bottom, 6 art px wide, staggered ends
+    col = ((xx - W / 2) // 6).astype(int)
+    rng = np.random.default_rng(16)
+    offs = rng.integers(0, 70, 400)
+    plank = np.where((col % 2 == 0)[..., None], rgb("#7a5a3c"), rgb("#725436"))
+    tone = value_noise(17, 18, 2)
+    plank = np.where((tone > 0.62)[..., None], plank * 0.95, plank)
+    img[deck] = plank[deck]
+    seam = deck & (((xx - W / 2) % 6) < 1)
+    img[seam] = rgb("#4a3624")
+    ends = deck & (((yy + offs[col % 400]) % 70) < 1)
+    img[ends] = rgb("#4a3624")
+    nails = deck & (((yy + offs[col % 400]) % 70) == 3) & (((xx - W / 2) % 6) == 3)
+    img[nails] = rgb("#a8a8b0")
+    # wet sheen streaks
+    wet = deck & (value_noise(18, 12, 2) > 0.7) & (((xx - W / 2) % 6) == 2)
+    img[wet] = rgb("#a07c58")
+    # bow: a short bowsprit at the top
+    bs = (np.abs(BX) < 6) & (BY < -560) & (BY > -680)
+    img[bs] = rgb("#5a4230")
+    # hatch grate near the bow
+    hx, hy = P(0, -440)
+    hatch = (np.abs(xx - hx) < 18) & (np.abs(yy - hy) < 12)
+    img[hatch] = rgb("#3e2618")
+    img[hatch & (np.abs(xx - hx) < 16) & (np.abs(yy - hy) < 10) & (((xx - hx).astype(int) % 4 < 2) ^ ((yy - hy).astype(int) % 4 < 2))] = rgb("#8c6a48")
+    img[hatch & (np.abs(xx - hx) < 16) & (np.abs(yy - hy) < 10) & (((xx - hx).astype(int) % 4 >= 2) & ((yy - hy).astype(int) % 4 >= 2))] = rgb("#1a1008")
+    # main mast in the middle strip, a coiled rope round its foot
+    mx, my = P(0, 0)
+    dm = np.hypot(xx - mx, yy - my)
+    angm = np.arctan2(yy - my, xx - mx)
+    rope = (dm < 19) & (dm > 9) & (np.sin(dm * 1.7 - angm * 0.27) > -0.2)
+    img[(dm < 19) & (dm > 9)] = rgb("#8a7050")
+    img[rope] = rgb("#c8a878")
+    img[rope & (np.sin(dm * 1.7 - angm * 0.27) > 0.75)] = rgb("#e0c898")
+    img[dm < 9] = rgb("#3e2618")
+    img[dm < 8] = rgb("#5a4230")
+    img[(dm < 8) & (np.abs(dm - 5) < 0.7)] = rgb("#4a3624")
+    img[(dm < 8) & (np.abs(dm - 7.4) < 0.7)] = rgb("#5a5a64")
+    img[(np.abs(xx - mx + 2) < 2) & (np.abs(yy - my + 2) < 2)] = rgb("#8c6a48")
+    # lighthouse on jagged sea rocks (upper left) and a wreck (lower right)
+    rocks = np.zeros((H, W), bool)
+    for k, (bx, by, r) in enumerate(((-500, -470, 110), (-430, -400, 60), (-560, -380, 50), (-470, -560, 50))):
+        rocks |= blob(bx, by, r, r * 0.8, 60 + k, 0.3)
+    img[rocks] = rgb("#3a3e48")
+    img[rocks & (np.roll(rocks, 2, 0) == False)] = rgb("#6a6e7a")
+    img[rocks & (np.roll(rocks, -3, 0) == False)] = rgb("#1e2028")
+    img[rocks & (value_noise(61, 5, 1) > 0.65)] = rgb("#4e525e")
+    lx, ly = P(-500, -480)
+    dl = np.hypot(xx - lx, yy - ly)
+    img[dl < 16] = rgb("#e8e2d4")
+    img[(dl < 16) & (np.sin(np.arctan2(yy - ly, xx - lx) * 4) > 0) & (dl > 10)] = rgb("#c83a2c")
+    img[dl < 10] = rgb("#3a3e48")
+    img[dl < 8] = rgb("#ffd878")
+    img[dl < 4] = rgb("#fff4c8")
+    img[np.abs(dl - 16) < 0.8] = rgb("#1e2028")
+    wreck = blob(520, 470, 150, 70, 70, 0.25) & (BY < 470 + (BX - 520) * 0.4 + 20)
+    img[wreck] = rgb("#3e2618")
+    wplank = wreck & (np.sin((xx + yy * 0.4) * 1.0) > 0.3)
+    img[wplank] = rgb("#5a4230")
+    for bx in (470, 540, 600):
+        cx, cy = P(bx, 470 + (bx - 520) * 0.3)
+        img[(np.abs(xx - cx) < 1.5) & (np.abs(yy - cy) < 22)] = rgb("#2a1a10")
+    img[wreck & (np.roll(wreck, 3, 0) == False)] = rgb("#e8f2f6")
+    FX["water"] = {"lighthouse": [-500, -480]}
     save("water", img)
 
 
 # ---------------------------------------------------------------- wind
 def wind():
-    """Sky tower (Chronicle 2026-12-23): the field is the top of a tower that
-    pierces the clouds. Stone floor with a wind-rose mosaic, battlements
-    round the edge, the cloud sea far below with sky gaps and wind streaks."""
-    sky = bands(yy / H, [rgb("#4a7cc0"), rgb("#5888c8"), rgb("#6694d0")], [0.33, 0.66])
-    n = value_noise(21, 40, 3)
-    img = sky.copy()
-    img[n > 0.42] = rgb("#a8bcd8")
-    img[n > 0.5] = rgb("#c4d2e6")
-    img[n > 0.6] = rgb("#dce6f2")
-    lower = (n > 0.42) & (np.roll(n, -3, axis=0) <= 0.42)
-    img[lower] = rgb("#8aa2c4")
-    rng = np.random.default_rng(22)
-    for _ in range(120):
-        x, y, L = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(14, 40)
-        for s in range(int(L)):
-            px, py = int(x + s), int(y + s * 0.12)
-            if 0 <= px < W and 0 <= py < H:
-                img[py, px] = img[py, px] * 0.4 + rgb("#ffffff") * 0.6
-    # the tower top: an octagon round the field and bench
-    cx, cy = 0.0, 40.0
-    ax, ay = 300.0, 420.0
-    u, v = np.abs(BX - cx) / ax, np.abs(BY - cy) / ay
-    octa = np.maximum(np.maximum(u, v), (u + v) * 0.68)
-    wall = (octa >= 0.93) & (octa < 1.0)
-    floor = octa < 0.93
-    shadow = (octa >= 1.0) & (octa < 1.06) & (BY > cy)
-    img[shadow] = img[shadow] * 0.6
-    tower_side = (octa >= 1.0) & (octa < 1.05) & (BY > cy + ay * 0.5)
-    img[tower_side] = rgb("#6a6a80")
-    # floor: radial stone courses
-    r = np.hypot((BX - cx) / ax, (BY - cy) / ay)
-    ang = np.arctan2(BY - cy, BX - cx)
-    course = (r * 14).astype(int)
-    stone = np.where((course % 2 == 0)[..., None], rgb("#b8b0a0"), rgb("#aca494"))
-    img[floor] = stone[floor]
-    joints = floor & ((np.abs((r * 14) - np.round(r * 14)) < 0.06) | (np.abs(np.sin(ang * (8 + course * 2))) < 0.04))
-    img[joints] = rgb("#8a8274")
-    # wind-rose mosaic between the two halves
-    rose_r = np.hypot(BX - 0, BY - 0)
-    rose = floor & (rose_r < 70)
-    img[rose] = rgb("#9aa8b8")
+    """Sky island (Chronicle 2026-12-24): a grassy floating island high in
+    the sky with a plank arena on top and a compass-rose medallion in its
+    middle, a cottage island and a wind-tower island in the margins, puffy
+    clouds over deep blue below. Airships, clouds, birds, the windmill sails
+    and wind streaks move in game."""
+    img = np.zeros((H, W, 3), np.float32)
+    img[:] = rgb("#4a86d2")
+    img[value_noise(20, 80, 2) > 0.58] = rgb("#5692da")
+    puffy_clouds(img, 21, 46, 0.5, rgb("#e8f0fa"), rgb("#c8d8ee"), rgb("#a8c2e4"))
+    speckle(img, 23, 200, rgb("#ffffff"))
+    FX["wind"] = {"islands": []}
+
+    def island(bx, by, rx, ry, seed):
+        top = blob(bx, by, rx, ry, seed, 0.12)
+        under = np.roll(top, 14 if rx > 300 else 9, axis=0) & ~top
+        img[under] = rgb("#a0825f")
+        img[under & (np.roll(under, -4, 0) == False)] = rgb("#7a5f44")
+        img[under & (value_noise(seed + 5, 4, 1) > 0.65)] = rgb("#b89a74")
+        # hanging roots
+        rng = np.random.default_rng(seed)
+        ys, xs = np.nonzero(under & (np.roll(under, -1, 0) == False))
+        for k in rng.choice(len(xs), min(len(xs), 24), replace=False):
+            x, y = xs[k], ys[k]
+            img[y:min(H, y + rng.integers(3, 9)), x] = rgb("#5a3a24")
+        g = value_noise(seed + 7, 6, 2)
+        img[top] = rgb("#6eaa5a")
+        img[top & (g > 0.6)] = rgb("#8ac46e")
+        img[top & (g < 0.35)] = rgb("#5a9a4c")
+        img[top & (np.roll(top, -2, 0) == False)] = rgb("#4c7840")
+        img[top & (np.roll(top, 2, 0) == False)] = rgb("#a2d482")
+        return top
+
+    island(0, 40, 420, 500, 24)
+    # plank arena with a stone rim, planks running across
+    ar = (np.abs(BX) < 300) & (BY > -360) & (BY < 430)
+    rim = ar & ~((np.abs(BX) < 290) & (BY > -350) & (BY < 420))
+    pl = ar & ~rim
+    row = (yy // 6).astype(int)
+    rng = np.random.default_rng(25)
+    offs = rng.integers(0, 60, 400)
+    plank = np.where((row % 2 == 0)[..., None], rgb("#c8b48c"), rgb("#c0ac84"))
+    img[pl] = plank[pl]
+    img[pl & ((yy % 6) < 1)] = rgb("#9a845e")
+    img[pl & (((xx + offs[row % 400]) % 60) < 1)] = rgb("#9a845e")
+    img[pl & ((yy % 6) == 1)] = rgb("#d8c8a4")
+    img[rim] = rgb("#a8a294")
+    img[rim & ((xx.astype(int) + yy.astype(int)) % 10 == 0)] = rgb("#8a8478")
+    img[ar & (np.roll(ar, -2, 0) == False)] = rgb("#6a6458")
+    # compass-rose medallion in the middle strip
+    rose_r = np.hypot(BX, BY)
+    ang = np.arctan2(BY, BX)
+    rose = rose_r < 56
+    img[rose] = rgb("#a8b8cc")
+    img[rose & (np.abs(rose_r - 52) < 3)] = rgb("#46967a")
     for k in range(8):
         a = k * math.pi / 4
-        L = 66 if k % 2 == 0 else 40
-        pt = floor & (np.abs(np.sin(np.arctan2(BY, BX) - a)) * rose_r < (1 - rose_r / L) * 10) & (np.cos(np.arctan2(BY, BX) - a) > 0) & (rose_r < L)
-        img[pt] = rgb("#e8eef6") if k % 2 == 0 else rgb("#5a7ab8")
-    img[floor & (np.abs(rose_r - 70) < 2)] = rgb("#6a7488")
-    # battlements: wall ring with crenels
-    img[wall] = rgb("#8a8478")
-    crenel = wall & (np.sin(ang * 64) > 0.2) & (octa > 0.955)
-    img[crenel] = rgb("#c8c0b0")
-    img[wall & (octa < 0.94)] = rgb("#6a6458")
-    speckle(img, 23, 300, rgb("#ffffff"))
+        L = 50 if k % 2 == 0 else 32
+        pt = (np.abs(np.sin(ang - a)) * rose_r < (1 - rose_r / L) * 9) & (np.cos(ang - a) > 0) & (rose_r < L)
+        img[pt] = rgb("#f4f0e4") if k % 2 == 0 else rgb("#4a86d2")
+        half = pt & (np.sin(ang - a) > 0)
+        img[half] = (rgb("#d8d0bc") if k % 2 == 0 else rgb("#2e5a9a"))
+    img[rose_r < 6] = rgb("#ffc860")
+    img[np.abs(rose_r - 56) < 1.2] = rgb("#5a6478")
+    # cottage island (left) and wind-tower island (right)
+    island(-560, -170, 120, 96, 26)
+    island(560, 230, 116, 96, 27)
+    cx, cy = P(-560, -180)
+    roof = (np.abs(xx - cx) < 16) & (np.abs(yy - cy) < 11)
+    img[roof] = rgb("#d6604f")
+    img[roof & (yy < cy)] = rgb("#e8806a")
+    img[roof & (np.abs(yy - cy) < 1)] = rgb("#a84a3c")
+    img[roof & ((xx.astype(int) % 3) == 0)] = img[roof & ((xx.astype(int) % 3) == 0)] * 0.88
+    img[(np.abs(xx - cx - 9) < 2) & (np.abs(yy - cy + 6) < 2)] = rgb("#8a8478")
+    img[(np.abs(xx - cx) < 17) & (np.abs(yy - cy - 12) < 1)] = rgb("#5a3a24")
+    tx, ty = P(560, 220)
+    dt = np.hypot(xx - tx, yy - ty)
+    at = np.arctan2(yy - ty, xx - tx)
+    img[dt < 20] = rgb("#8a8478")
+    img[(dt < 20) & (np.sin(at * 16) > 0.6)] = rgb("#c8c0b0")
+    img[dt < 16] = rgb("#46967a")
+    img[(dt < 16) & (np.cos(at + 2.3) > 0.3)] = rgb("#6ec4a0")
+    img[(dt < 16) & (np.sin(at * 8) > 0.85)] = rgb("#2e6e58")
+    img[dt < 3] = rgb("#ffc860")
+    img[np.abs(dt - 20) < 0.8] = rgb("#281a16")
+    FX["wind"]["mill"] = [560, 220]
     save("wind", img)
 
 
 # ---------------------------------------------------------------- earth
 def earth():
-    edge, idx = voronoi(31, 220)
+    """Crystal mine (Chronicle 2026-12-24): large purple-grey cave flagstones
+    with dark seams, faceted crystal clusters glowing in the margins, mine
+    cart rails on sleepers down one side, timber shaft frames, cracked
+    boulders and pebbles near the edges. Crystal glints, dust and lantern
+    flicker move in game."""
+    edge, idx = voronoi(31, 150)
     rng = np.random.default_rng(32)
-    tone = rng.choice([0, 1, 2], 220)
+    tone = rng.choice([0, 1, 2], 150)
     img = np.zeros((H, W, 3), np.float32)
-    base = [rgb("#2c2436"), rgb("#342a40"), rgb("#3c3048")]
+    base = [rgb("#4a4058"), rgb("#463c54"), rgb("#504660")]
     for t in range(3):
         img[tone[idx] == t] = base[t]
-    img[edge < 1.2] = rgb("#1a1522")
-    img[(edge >= 1.2) & (edge < 2.2)] = rgb("#4a3e58")
-    glow_map = np.zeros((H, W), np.float32)
-    crystals = []
-    for _ in range(40):
-        side = rng.choice([-1, 1, 1, -1, 0], p=[0.3, 0.3, 0.15, 0.15, 0.1])
-        bx = side * rng.uniform(300, 600) if side else rng.uniform(-260, 260)
-        by = rng.uniform(-780, 880) if side else rng.choice([rng.uniform(-780, -300), rng.uniform(400, 880)])
-        crystals.append(((bx - X0) / 2, (by - Y0) / 2, rng.uniform(10, 26), rng.integers(2)))
-    FX["earth"] = {"crystals": [{"at": bxy(cx, cy), "size": round(float(s) * 2, 1), "kind": int(k)} for cx, cy, s, k in crystals]}
-    for cx, cy, size, kind in crystals:
-        glow_map += np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / (size * 3.2) ** 2))
-    glow = np.clip(glow_map, 0, 1)
-    img = img * (1 - 0.5 * glow[..., None]) + np.where(glow[..., None] > 0, rgb("#7a5aa8"), 0) * 0.5 * glow[..., None]
-    for cx, cy, size, kind in crystals:
-        cols = [(rgb("#8a5ad0"), rgb("#c8a0ff"), rgb("#4a2a80")), (rgb("#3ab0b8"), rgb("#a0f0f0"), rgb("#1a5a6a"))][kind]
-        for k in range(rng.integers(2, 5)):
-            ang = math.radians(rng.uniform(-150, -30))
-            L, w = size * rng.uniform(0.8, 1.6), max(2, size * 0.28)
-            for t in np.arange(0, L, 0.5):
-                x, y = cx + math.cos(ang) * t, cy + math.sin(ang) * t
-                ww = w * (1 - t / L) + 0.6
-                for s in np.arange(-ww, ww, 0.5):
-                    px, py = int(x - math.sin(ang) * s), int(y + math.cos(ang) * s)
-                    if 0 <= px < W and 0 <= py < H:
-                        img[py, px] = cols[1] if s < -ww * 0.3 else (cols[2] if s > ww * 0.5 else cols[0])
-    speckle(img, 33, 600, rgb("#d8c0ff"))
+    wear = value_noise(34, 10, 2)
+    img[(wear > 0.66) & (edge > 2)] = img[(wear > 0.66) & (edge > 2)] * 0.92
+    img[edge < 1.4] = rgb("#2c2438")
+    img[(edge >= 1.4) & (edge < 2.4) & (np.roll(edge, 2, 0) < 1.4)] = rgb("#6a5e78")
+    # rough cave rock beyond the floor
+    out = np.abs(BX) > 390 + (value_noise(35, 16, 2) - 0.5) * 90
+    e2, i2 = voronoi(36, 300)
+    rock = np.where((i2 % 3 == 0)[..., None], rgb("#2c2438"), rgb("#342a40"))
+    img[out] = rock[out]
+    img[out & (e2 < 1.2)] = rgb("#1a1522")
+    img[out & (e2 >= 1.2) & (e2 < 2.2)] = rgb("#4a4058")
+    # mine-cart rails down the left margin
+    rx, _ = P(-345, 0)
+    sleeper = (np.abs(xx - rx) < 11) & ((yy.astype(int) % 9) < 3)
+    img[sleeper] = rgb("#5a3e28")
+    img[sleeper & ((yy.astype(int) % 9) == 0)] = rgb("#8c6440")
+    for off in (-7, 6):
+        r = np.abs(xx - rx - off) < 1
+        img[r] = rgb("#8a8a9a")
+        img[np.abs(xx - rx - off + 1) < 0.5] = rgb("#c8c8d8")
+    # timber shaft frames: a dark pit with a timber collar
+    for bx, by in ((360, -330), (-470, 420)):
+        cx, cy = P(bx, by)
+        frame = (np.abs(xx - cx) < 20) & (np.abs(yy - cy) < 15)
+        pit = (np.abs(xx - cx) < 15) & (np.abs(yy - cy) < 10)
+        img[frame] = rgb("#8c6440")
+        img[frame & ((np.abs(yy - cy) > 13) | (np.abs(xx - cx) > 18))] = rgb("#5a3e28")
+        img[frame & (np.abs(yy - cy + 14) < 1)] = rgb("#b08458")
+        img[pit] = rgb("#0e0a14")
+        img[pit & (yy < cy - 7)] = rgb("#1a1522")
+        img[(np.abs(xx - cx) < 15) & (np.abs(yy - cy) < 1)] = rgb("#5a3e28")
+        img[(np.abs(xx - cx - 5) < 1) & (np.abs(yy - cy) < 10)] = rgb("#5a3e28")
+    # crystal clusters, faceted, with violet / teal glow pools
+    clusters = [(330, -120, 0), (-330, -300, 1), (360, 300, 1), (-560, 120, 0), (560, -40, 1), (-470, -470, 0), (480, 600, 0)]
+    FX["earth"] = {"crystals": []}
+    glow = np.zeros((H, W), np.float32)
+    for bx, by, kind in clusters:
+        cx, cy = P(bx, by)
+        glow += np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / 40.0 ** 2))
+    g = np.clip(glow, 0, 1)[..., None]
+    img = img * (1 - 0.35 * g) + rgb("#8a6ac8") * 0.35 * g
+    for bx, by, kind in clusters:
+        cx, cy = P(bx, by)
+        cols = [(rgb("#8a5ad0"), rgb("#d8b8ff"), rgb("#5a3a9a")), (rgb("#3ab0b8"), rgb("#a0f0f0"), rgb("#1e6a78"))]
+        for k in range(7):
+            a = math.radians(rng.uniform(0, 360) if k else -90)
+            L, w = rng.uniform(14, 26), rng.uniform(4, 7)
+            c = cols[(kind + (k % 3 == 2)) % 2]
+            for t in np.arange(0, L, 0.4):
+                ww = w * (1 - (t / L) ** 3) if t < L * 0.75 else w * (1 - t / L) * 3.2 * (1 - 0.75 ** 3)
+                for sgn in np.arange(-ww, ww, 0.4):
+                    x = cx + math.cos(a) * t - math.sin(a) * sgn
+                    y = cy + math.sin(a) * t + math.cos(a) * sgn
+                    if 0 <= x < W and 0 <= y < H:
+                        img[int(y), int(x)] = c[1] if abs(sgn) < 0.6 else (c[0] if sgn < 0 else c[2])
+        img[(np.hypot(xx - cx, yy - cy) < 3)] = rgb("#f4ecff")
+        FX["earth"]["crystals"].append({"at": [bx, by], "size": 34.0, "kind": kind})
+    # boulders and pebbles near the edges
+    for k in range(26):
+        side = rng.choice([-1, 1])
+        bx, by = side * rng.uniform(300, 640), rng.uniform(-780, 880)
+        r = rng.uniform(4, 12)
+        cx, cy = P(bx, by)
+        d = np.hypot(xx - cx, (yy - cy) * 1.2)
+        img[d < r + 1] = rgb("#1a1522")
+        img[d < r] = rgb("#5a5262")
+        img[(d < r) & ((xx - cx) + (yy - cy) < -r * 0.3)] = rgb("#7e768a")
+    speckle(img, 33, 500, rgb("#6a5e78"))
     save("earth", img)
 
 
 # ---------------------------------------------------------------- thunder
 def thunder():
-    """Floating storm ruins (Chronicle pick 1): a broken temple floor drifting
-    in storm clouds, rune circles cut in the stone, lightning below."""
+    """Thunder temple ruins (Chronicle 2026-12-24): the cracked plaza of a
+    ruined thunder temple floating in a dark storm. Grey flagstones with
+    crumbling edges, a gold lightning-bolt emblem in the middle strip, two
+    torn-down tower stumps, a broken temple front on the left edge.
+    Lightning, cloud crackles, rain and emblem glow move in game."""
     n = value_noise(41, 34, 3)
-    img = bands(n, [rgb("#1a1a30"), rgb("#22223c"), rgb("#2c2a4a"), rgb("#363258")], [0.4, 0.52, 0.64])
-    rim = (n > 0.64) & (np.roll(n, 2, axis=0) <= 0.64)
+    img = bands(n, [rgb("#16162c"), rgb("#1e1e3c"), rgb("#28284a"), rgb("#34325a")], [0.4, 0.52, 0.64])
+    rim = (n > 0.64) & (np.roll(n, 3, axis=0) <= 0.64)
     img[rim] = rgb("#4a4672")
-    rng = np.random.default_rng(42)
-    # lightning in the clouds below
-    for _ in range(26):
-        x, y = rng.uniform(0, W), rng.uniform(0, H)
-        for step in range(rng.integers(8, 18)):
-            nx, ny = x + rng.uniform(-6, 6), y + rng.uniform(3, 8)
-            for t in np.linspace(0, 1, 10):
-                px, py = int(x + (nx - x) * t), int(y + (ny - y) * t)
-                if 0 <= px < W - 1 and 0 <= py < H:
-                    img[py, px] = rgb("#fff4b0")
-                    img[py, px + 1] = rgb("#c8b44a")
-            x, y = nx, ny
-    # the temple floor: field plus bench, with a ragged broken edge
     edge_noise = value_noise(43, 7, 3) * 60
-    fx = np.abs(BX) - (290 + edge_noise * 0.6)
-    fy = np.maximum(BY - (400 + edge_noise * 2), -(BY + 330 + edge_noise * 2))
+    fx = np.abs(BX) - np.where(BX < 0, 385, 340) - edge_noise * 0.6
+    fy = np.maximum(BY - (430 + edge_noise * 1.5), -(BY + 370 + edge_noise * 1.5))
     floor = (fx < 0) & (fy < 0)
-    underside = ~floor & (np.roll(floor, 7, axis=0)) & (fx < 0)
-    img[underside] = rgb("#14121e")
-    img[underside & (np.roll(floor, 2, axis=0))] = rgb("#3a3648")
-    tiles = ((xx.astype(int) // 16 + yy.astype(int) // 16) % 2)
-    stone = np.where(tiles[..., None] == 0, rgb("#6a6678"), rgb("#646072"))
-    wear = value_noise(44, 20, 2)
-    stone = np.where((wear > 0.6)[..., None], stone * 0.9, stone)
+    underside = ~floor & np.roll(floor, 9, axis=0) & (fx < 0)
+    img[underside] = rgb("#1a1828")
+    img[underside & np.roll(floor, 3, axis=0)] = rgb("#4a4858")
+    # flagstones: staggered courses of slabs
+    row = (yy // 18).astype(int)
+    shift = (row % 2) * 11
+    colk = ((xx + shift) // 22).astype(int)
+    rng = np.random.default_rng(42)
+    tn = rng.integers(0, 3, (H // 18 + 2, W // 22 + 3))
+    tones = np.array([rgb("#6c6a7c"), rgb("#646274"), rgb("#727082")])
+    stone = tones[tn[row, colk]]
     img[floor] = stone[floor]
-    joint = floor & ((xx.astype(int) % 16 == 0) | (yy.astype(int) % 16 == 0))
-    img[joint] = rgb("#4a4658")
-    lit = floor & ((xx.astype(int) % 16 == 1) | (yy.astype(int) % 16 == 1))
-    img[lit] = rgb("#7a7688")
-    # missing tiles near the broken edge show the storm through
-    hole_cells = rng.random((H // 16 + 1, W // 16 + 1)) < 0.10
-    near_edge = (fx > -24) | (fy > -40)
-    holes = floor & hole_cells[yy.astype(int) // 16, xx.astype(int) // 16] & near_edge
-    img[holes] = rgb("#14121e")
-    # cracks
-    for _ in range(40):
+    joint = floor & (((yy % 18) < 1) | (((xx + shift) % 22) < 1))
+    img[joint] = rgb("#4a4858")
+    lit = floor & (((yy % 18) >= 1) & ((yy % 18) < 2))
+    img[lit] = rgb("#86849a")
+    holes = floor & (rng.random((H // 18 + 2, W // 22 + 3)) < 0.12)[row, colk] & ((fx > -30) | (fy > -40))
+    img[holes] = rgb("#1a1828")
+    for _ in range(46):
         x, y = rng.uniform(0, W), rng.uniform(0, H)
         for step in range(rng.integers(10, 30)):
             ix, iy = int(x), int(y)
             if 0 <= ix < W and 0 <= iy < H and floor[iy, ix]:
-                img[iy, ix] = rgb("#2e2c3c")
+                img[iy, ix] = rgb("#34325a")
             x += rng.choice((-1, 0, 1)); y += rng.choice((-1, 0, 1, 1))
-    # rune circles cut in the stone, glowing gold runes: one at the centre
-    # line, one in each half between the rows
-    for bx, by, r in ((0, 0, 20), (-150, 0, 14), (150, 0, 14)):
-        cx, cy = (bx - X0) / 2, (by - Y0) / 2
+    # gold bolt emblem inlaid in the middle strip, in a stone frame
+    cx, cy = P(0, 0)
+    frame = (np.abs(xx - cx) < 48) & (np.abs(yy - cy) < 13)
+    img[frame] = rgb("#4a4858")
+    img[frame & (np.abs(xx - cx) < 46) & (np.abs(yy - cy) < 11)] = rgb("#5a5870")
+    from matplotlib.path import Path as MPath
+    # a bold zigzag bolt lying across the strip, pointed at both ends
+    path = [(-42, -7), (-6, 5), (4, -5), (42, 7)]
+    dist = np.full((H, W), 1e9, np.float32)
+    along = np.zeros((H, W), np.float32)
+    total = 0.0
+    for (ax, ay), (bx2, by2) in zip(path, path[1:]):
+        ax, ay, bx2, by2 = cx + ax, cy + ay, cx + bx2, cy + by2
+        vx, vy = bx2 - ax, by2 - ay
+        L = math.hypot(vx, vy)
+        t = np.clip(((xx - ax) * vx + (yy - ay) * vy) / (L * L), 0, 1)
+        dd = np.hypot(xx - ax - t * vx, yy - ay - t * vy)
+        closer = dd < dist
+        along = np.where(closer, total + t * L, along)
+        dist = np.minimum(dist, dd)
+        total += L
+    width = 4.2 * np.minimum(1, np.minimum(along, total - along) / 14) + 0.4
+    bolt = dist < width
+    img[bolt & (dist >= width - 1.2)] = rgb("#a8782c")
+    img[bolt & (dist < width - 1.2)] = rgb("#e6b43c")
+    img[bolt & (dist < width * 0.35)] = rgb("#ffe650")
+    img[frame & (np.abs(np.abs(xx - cx) - 46) < 0.6)] = rgb("#e6b43c")
+    for sx in (-1, 1):
+        img[(np.abs(xx - cx - sx * 30) < 1.5) & (np.abs(yy - cy - sx * 7) < 1.5)] = rgb("#e6b43c")
+    # torn-down tower stumps at two plaza corners (seen from above)
+    for bx, by, sd in ((300, -330, 44), (-300, 390, 45)):
+        cx, cy = P(bx, by)
         d = np.hypot(xx - cx, yy - cy)
-        ring = floor & ((np.abs(d - r) < 1.0) | (np.abs(d - (r - 5)) < 0.7))
-        img[ring] = rgb("#8a86a8")
-        ang = np.arctan2(yy - cy, xx - cx)
-        runes = floor & (np.abs(d - (r - 2.5)) < 1.3) & (np.sin(ang * 10) > 0.6)
-        img[floor & (d < 3)] = rgb("#ffe060")
-        img[runes] = rgb("#ffe060")
-    # broken pillar stumps at the corners of the floor
-    for bx, by in ((-262, -290), (262, -290), (-262, 380), (262, 380)):
-        cx, cy = (bx - X0) / 2, (by - Y0) / 2
-        img[(np.abs(xx - cx) < 9) & (np.abs(yy - cy) < 9)] = rgb("#2a2838")
-        img[(np.abs(xx - cx) < 7) & (np.abs(yy - cy) < 7)] = rgb("#7a7890")
-        img[(np.abs(xx - cx) < 7) & (np.abs(yy - cy - 3) < 3)] = rgb("#5a586e")
-    # floating debris in the storm
-    for _ in range(30):
-        cx, cy = rng.uniform(0, W), rng.uniform(0, H)
-        if floor[int(cy), int(cx)]:
-            continue
-        s = rng.uniform(3, 8)
-        blk = (np.abs(xx - cx) < s) & (np.abs(yy - cy) < s * 0.7)
-        img[blk] = rgb("#56546a")
-        img[blk & (yy > cy + s * 0.3)] = rgb("#2e2c3c")
-    speckle(img, 45, 400, rgb("#9aa0d8"))
+        a = np.arctan2(yy - cy, xx - cx)
+        jag = 17 + np.sin(a * 7 + sd) * 2.5 + np.sin(a * 13) * 1.5
+        img[(d < jag + 6) & (value_noise(sd, 3, 1) > 0.5)] = rgb("#8a8478")
+        img[d < jag + 1] = rgb("#281a16")
+        img[d < jag] = rgb("#c4beb0")
+        img[(d < jag) & (np.cos(a + 2.3) < -0.2)] = rgb("#a8a294")
+        img[(d < jag) & (np.abs(d - jag * 0.55) < 1)] = rgb("#8a8478")
+        img[d < jag * 0.4] = rgb("#3a3848")
+        img[d < jag * 0.25] = rgb("#e6b43c")
+    # broken temple front on the left edge: two columns, a fallen one, half a pediment
+    for by in (-140, 10):
+        cx, cy = P(-345, by)
+        d = np.hypot(xx - cx, yy - cy)
+        img[d < 10] = rgb("#281a16")
+        img[d < 9] = rgb("#c4beb0")
+        img[(d < 9) & (np.sin(np.arctan2(yy - cy, xx - cx) * 10) > 0.4)] = rgb("#a8a294")
+        img[d < 5] = rgb("#d8d2c4")
+    cx, cy = P(-340, 150)
+    fall = (np.abs((xx - cx) * 0.94 + (yy - cy) * 0.34) < 30) & (np.abs(-(xx - cx) * 0.34 + (yy - cy) * 0.94) < 8)
+    img[fall] = rgb("#c4beb0")
+    img[fall & ((((xx - cx) * 0.94 + (yy - cy) * 0.34).astype(int) % 6) == 0)] = rgb("#a8a294")
+    img[fall & (np.roll(fall, -2, 0) == False)] = rgb("#8a8478")
+    cx, cy = P(-345, 290)
+    ped = MPath([(cx - 14, cy + 14), (cx + 6, cy - 16), (cx + 12, cy + 14)]).contains_points(np.stack([xx.ravel(), yy.ravel()], 1)).reshape(H, W)
+    img[ped] = rgb("#c4beb0")
+    img[ped & (np.roll(ped, 1, 1) == False)] = rgb("#d8d2c4")
+    img[(np.abs(xx - cx + 1) < 2) & (np.abs(yy - cy + 2) < 4)] = rgb("#e6b43c")
+    speckle(img, 45, 350, rgb("#9aa0d8"))
     save("thunder", img)
 
 
-# ---------------------------------------------------------------- slot marks
-ACCENT = {"fire": "#ff8a3a", "water": "#9ae0ff", "wind": "#ffffff", "earth": "#c8a0ff", "thunder": "#ffe060"}
+# ---------------------------------------------------------------- slot tiles
+# (Chronicle 2026-12-24) Each slot tile is a square, slightly sunken mark in
+# the stage's own material with a thin lighter rim; the leader tile has a
+# gold rim and corner studs. Materials from the reference sheet.
+SLOT = {
+    #           floor colours (2 tones),   seam,      rim,       dark lip
+    "fire":    (("#2a201c", "#322622"), "#1a1214", "#ff7a1e", "#140c0c"),
+    "earth":   (("#6a6474", "#625c6c"), "#4a4058", "#b482ff", "#2c2438"),
+    "wind":    (("#d8c8a4", "#cebe98"), "#9a845e", "#a8a294", "#6a6458"),
+    "thunder": (("#6c6a7c", "#646274"), "#4a4858", "#e6b43c", "#2e2c3c"),
+    "water":   (("#5a4230", "#523c2c"), "#2e2016", "#c8a878", "#1a1008"),
+}
 
 
 def slot(name, leader):
     S = 26
+    (f1, f2), seam, rimc, lip = SLOT[name]
+    f1, f2, seam, rimc, lip = (tuple(rgb(c).astype(int)) for c in (f1, f2, seam, rimc, lip))
     a = np.zeros((S, S, 4), np.uint8)
-    acc = rgb(ACCENT[name]).astype(np.uint8)
+    rng = np.random.default_rng(len(name))
     for y in range(S):
         for x in range(S):
             cut = min(x, S - 1 - x) + min(y, S - 1 - y)
@@ -388,21 +627,45 @@ def slot(name, leader):
                 continue
             e = min(x, y, S - 1 - x, S - 1 - y)
             if e == 0 or cut == 2:
-                a[y, x] = (10, 8, 14, 150)                     # dark groove
-            elif e == 1 and (y == 1 or x == 1):
-                a[y, x] = (0, 0, 0, 90)                        # shadowed upper lip
+                a[y, x] = (*lip, 235)                               # dark groove
             elif e == 1:
-                a[y, x] = (*acc, 120)                          # lit lower lip
+                a[y, x] = (*rimc, 230) if (y > 1 and x > 1) else (*[int(c * 0.6) for c in rimc], 230)
+            elif e == 2 and (y == 2 or x == 2):
+                a[y, x] = (0, 0, 0, 120)                            # shadow under the upper lip
             else:
-                a[y, x] = (0, 0, 0, 46)                        # sunken floor
-    for x, y in ((3, 3), (S - 4, 3), (3, S - 4), (S - 4, S - 4)):
-        a[y, x] = (*acc, 200)
+                # the material
+                if name in ("wind", "water"):
+                    band = (x - 3) // 5 if name == "water" else (y - 3) // 5
+                    on_seam = ((x - 3) % 5 == 4) if name == "water" else ((y - 3) % 5 == 4)
+                    c = seam if on_seam else (f1 if band % 2 == 0 else f2)
+                elif name in ("thunder", "earth"):
+                    c = seam if (x == 12 or (y == 12 and name == "thunder") or (y == 9 and x < 12 and name == "earth") or (y == 16 and x > 12 and name == "earth")) else (f1 if (x < 12) ^ (y < 12) else f2)
+                else:
+                    c = f1 if rng.random() < 0.7 else f2
+                    if (x + y * 3) % 11 == 0 and 4 < x < 21 and 4 < y < 21:
+                        c = seam
+                a[y, x] = (*c, 225)
+    if name == "thunder":
+        for x in range(5, 21):                                      # faint gold rune line
+            if x % 3:
+                a[20, x] = (230, 180, 60, 150)
+    if name == "fire":
+        for x, y in ((7, 8), (8, 9), (16, 15), (17, 16), (18, 16)):
+            a[y, x] = (255, 122, 30, 200)
+    if name == "water":
+        for y in range(3, 23, 4):                                   # rope binding on the rim
+            for x in (1, S - 2):
+                a[y, x] = (138, 112, 80, 240)
+            a[1, y] = a[S - 2, y] = (138, 112, 80, 240)
     if leader:
         for y in range(S):
             for x in range(S):
                 e = min(x, y, S - 1 - x, S - 1 - y)
                 if e == 1 and min(x, S - 1 - x) + min(y, S - 1 - y) > 2:
-                    a[y, x] = (255, 214, 96, 220)
+                    a[y, x] = (255, 214, 96, 240)
+        for x, y in ((3, 3), (S - 4, 3), (3, S - 4), (S - 4, S - 4)):
+            a[y, x] = (255, 244, 184, 255)
+            a[y + (1 if y < 13 else -1), x] = (168, 120, 40, 255)
     return Image.fromarray(a, "RGBA")
 
 

@@ -7,7 +7,7 @@ python tools/make_props.py -> Sprites/UI/fields/props/"""
 import os, math
 from PIL import Image, ImageDraw
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "Sprites", "UI", "fields", "props")
+OUT = os.environ.get("PROPS_OUT") or os.path.join(os.path.dirname(__file__), "..", "Sprites", "UI", "fields", "props")
 os.makedirs(OUT, exist_ok=True)
 INK = (16, 12, 20, 255)
 
@@ -262,12 +262,353 @@ def lightning_rod():
     return im
 
 
+# ================================================================ stage redesign
+# (Chronicle 2026-12-24) Props from the Battle stage art reference sheet, one
+# set per new stage. Bigger than the first set (about 24-36 x 24-52). Parts
+# that move (smoke, crater glow, lava bubbles, embers, lantern light, windmill
+# sails, pennant, rod sparks, emblem glow, tentacle sway) are drawn in game.
+def px(d, pts, c):
+    for p in pts:
+        d.point(p, fill=hexc(c))
+
+
+# ---------------------------------------------------------------- fire: volcano valley
+def volcano_small():
+    im, d = canvas(32, 26)
+    d.polygon([(1, 25), (11, 6), (20, 6), (30, 25)], fill=hexc("#4a3229"))
+    d.polygon([(1, 25), (11, 6), (15, 6), (12, 25)], fill=hexc("#5e4234"))
+    d.polygon([(20, 6), (30, 25), (24, 25)], fill=hexc("#33231e"))
+    for x0, x1 in ((6, 8), (17, 19), (22, 25)):
+        d.line([(x0 + 4, 9), (x0, 24)], fill=hexc("#3a2822"))
+    d.ellipse([10, 3, 21, 8], fill=hexc("#7a5038"))
+    d.ellipse([12, 4, 19, 7], fill=hexc("#2a1410"))
+    d.line([(13, 5), (18, 5)], fill=hexc("#c8401c"))
+    # a lava trickle down the front
+    d.line([(16, 8), (15, 12), (17, 16), (16, 20)], fill=hexc("#e0602a"))
+    px(d, [(16, 9), (15, 12), (17, 15)], "#ffb050")
+    d.rectangle([0, 24, 31, 25], fill=hexc("#2a1e1c"))
+    return im
+
+
+def lava_pool():
+    im, d = canvas(32, 22)
+    d.ellipse([0, 4, 31, 21], fill=hexc("#2a1e1c"))
+    for x, y in ((2, 8), (8, 4), (18, 4), (26, 7), (28, 14), (4, 15)):
+        d.ellipse([x - 3, y - 2, x + 3, y + 2], fill=hexc("#4a3a32"))
+        d.point((x - 1, y - 1), fill=hexc("#6e625a"))
+    d.ellipse([5, 8, 26, 18], fill=hexc("#7a2a18"))
+    d.ellipse([6, 8, 25, 17], fill=hexc("#c8401c"))
+    d.ellipse([9, 10, 22, 15], fill=hexc("#ff7a1e"))
+    d.ellipse([12, 11, 18, 13], fill=hexc("#ffd25a"))
+    d.line([(7, 9), (12, 8)], fill=hexc("#ffb050"))
+    return im
+
+
+def burnt_tree():
+    im, d = canvas(26, 38)
+    bark, lit = hexc("#2a201c"), hexc("#4a3a32")
+    d.polygon([(10, 37), (11, 14), (14, 14), (16, 37)], fill=bark)
+    d.line([(11, 36), (12, 15)], fill=lit)
+    for path in (((12, 18), (6, 11), (3, 4)), ((6, 11), (2, 10)), ((13, 15), (17, 7), (16, 1)),
+                 ((17, 7), (22, 4)), ((14, 22), (21, 16), (24, 15)), ((12, 26), (7, 22))):
+        d.line(path, fill=bark, width=1)
+    d.line([(12, 18), (6, 11)], fill=bark, width=2)
+    d.line([(13, 15), (17, 7)], fill=bark, width=2)
+    d.line([(10, 37), (6, 37)], fill=bark); d.line([(16, 37), (21, 37)], fill=bark)
+    # cracks glowing with embers inside the trunk
+    d.line([(13, 28), (12, 31), (13, 34)], fill=hexc("#c8321e"))
+    px(d, [(12, 31)], "#ff7a1e")
+    d.rectangle([4, 36, 22, 37], fill=hexc("#3a2a26"))
+    return im
+
+
+def obsidian_shard():
+    im, d = canvas(28, 32)
+    d.polygon([(2, 31), (6, 14), (11, 2), (15, 12), (19, 6), (23, 18), (26, 31)], fill=hexc("#1c1622"))
+    d.polygon([(2, 31), (6, 14), (11, 2), (12, 31)], fill=hexc("#2e2438"))
+    d.polygon([(15, 12), (19, 6), (18, 31), (14, 31)], fill=hexc("#2e2438"))
+    d.line([(11, 3), (12, 20)], fill=hexc("#6a4a8a"))
+    d.line([(19, 7), (18, 18)], fill=hexc("#5a3e78"))
+    px(d, [(10, 6), (9, 9), (18, 9)], "#b48ad8")
+    d.line([(21, 22), (23, 26), (22, 30)], fill=hexc("#ff7a1e"))
+    d.rectangle([0, 30, 27, 31], fill=hexc("#2a1e1c"))
+    return im
+
+
+# ---------------------------------------------------------------- earth: crystal mine
+def crystal_cluster():
+    im, d = canvas(30, 32)
+    def prism(base, tip, w, cols):
+        (bx, by), (tx, ty) = base, tip
+        dx, dy = tx - bx, ty - by
+        L = math.hypot(dx, dy); nx, ny = -dy / L * w, dx / L * w
+        sx, sy = bx + dx * 0.78, by + dy * 0.78
+        d.polygon([(bx + nx, by + ny), (sx + nx, sy + ny), (tx, ty), (sx, sy), (bx, by)], fill=hexc(cols[0]))
+        d.polygon([(bx - nx, by - ny), (sx - nx, sy - ny), (tx, ty), (sx, sy), (bx, by)], fill=hexc(cols[1]))
+        d.line([(bx, by), (sx, sy), (tx, ty)], fill=hexc(cols[2]))
+    V = ("#8a5ad0", "#5a3a9a", "#d8b8ff"); T = ("#3ab0b8", "#1e6a78", "#a0f0f0")
+    prism((8, 30), (3, 12), 3, T)
+    prism((22, 30), (27, 14), 3, V)
+    prism((14, 30), (12, 1), 4, V)
+    prism((18, 30), (20, 8), 3.5, T)
+    d.polygon([(2, 31), (6, 27), (24, 26), (29, 31)], fill=hexc("#4a4058"))
+    d.line([(6, 27), (24, 26)], fill=hexc("#6a5e78"))
+    return im
+
+
+def cracked_boulder():
+    im, d = canvas(32, 26)
+    d.polygon([(1, 25), (2, 14), (7, 5), (15, 2), (24, 4), (30, 12), (31, 25)], fill=hexc("#5a5262"))
+    d.polygon([(1, 25), (2, 14), (7, 5), (15, 2), (14, 25)], fill=hexc("#6a6274"))
+    d.polygon([(7, 5), (15, 2), (24, 4), (16, 8)], fill=hexc("#7e768a"))
+    d.line([(16, 3), (17, 10), (14, 16), (16, 24)], fill=hexc("#2c2438"))
+    d.line([(17, 10), (22, 14)], fill=hexc("#2c2438"))
+    for x, y in ((5, 8), (8, 6), (11, 5), (24, 6), (27, 9)):
+        d.rectangle([x, y, x + 1, y], fill=hexc("#4c7840"))
+    px(d, [(9, 5), (26, 8)], "#6e9a5a")
+    d.rectangle([0, 24, 31, 25], fill=hexc("#2c2438"))
+    return im
+
+
+def mine_cart():
+    im, d = canvas(36, 28)
+    # rail piece
+    d.rectangle([0, 24, 35, 24], fill=hexc("#8a8a9a"))
+    for x in (2, 11, 20, 29):
+        d.rectangle([x, 25, x + 5, 27], fill=hexc("#5a3e28"))
+    d.rectangle([0, 23, 35, 23], fill=hexc("#c8c8d8"))
+    # ore heap
+    d.polygon([(6, 9), (10, 3), (15, 5), (19, 1), (25, 4), (30, 9)], fill=hexc("#6a6274"))
+    for x, y in ((11, 5), (17, 3), (23, 5), (14, 7)):
+        d.rectangle([x, y, x + 2, y + 1], fill=hexc("#8a8296"))
+    px(d, [(12, 4), (20, 3), (26, 6), (16, 7)], "#ffc860")
+    # cart body
+    d.polygon([(4, 8), (32, 8), (29, 20), (7, 20)], fill=hexc("#8c6440"))
+    d.line([(4, 8), (32, 8)], fill=hexc("#b08458"))
+    d.line([(6, 13), (30, 13)], fill=hexc("#5a3e28"))
+    d.rectangle([4, 8, 5, 19], fill=hexc("#5a5a64")); d.rectangle([30, 8, 31, 19], fill=hexc("#5a5a64"))
+    for cx in (11, 25):
+        d.ellipse([cx - 3, 18, cx + 3, 24], fill=hexc("#3a3a42"))
+        d.point((cx, 21), fill=hexc("#8a8a9a"))
+    return im
+
+
+def lantern_post():
+    im, d = canvas(22, 46)
+    d.rectangle([4, 4, 7, 44], fill=hexc("#8c6440"))
+    d.line([(4, 4), (4, 44)], fill=hexc("#b08458"))
+    d.rectangle([4, 4, 19, 6], fill=hexc("#8c6440"))
+    d.line([(4, 4), (19, 4)], fill=hexc("#b08458"))
+    d.line([(8, 7), (12, 11)], fill=hexc("#5a3e28"))
+    d.line([(16, 7), (16, 11)], fill=hexc("#3a3a42"))
+    # lantern: frame and glass (the flame flickers in game)
+    d.rectangle([13, 12, 19, 21], fill=hexc("#3a3a42"))
+    d.rectangle([14, 13, 18, 20], fill=hexc("#ffc860"))
+    d.rectangle([15, 15, 17, 19], fill=hexc("#fff4b8"))
+    d.line([(13, 11), (19, 11)], fill=hexc("#5a5a64"))
+    d.rectangle([1, 42, 10, 45], fill=hexc("#5a5262"))
+    return im
+
+
+# ---------------------------------------------------------------- wind: sky island
+def airship():
+    im, d = canvas(40, 30)
+    # balloon
+    d.ellipse([3, 1, 37, 15], fill=hexc("#d6604f"))
+    d.ellipse([5, 2, 30, 9], fill=hexc("#e8806a"))
+    for x in (12, 20, 28):
+        d.line([(x, 2), (x, 14)], fill=hexc("#a84a3c"))
+    d.ellipse([3, 1, 37, 15], outline=hexc("#a84a3c"))
+    d.polygon([(35, 5), (39, 2), (39, 13), (35, 10)], fill=hexc("#46967a"))
+    # ropes and gondola
+    d.line([(11, 14), (14, 21)], fill=hexc("#5a3a24")); d.line([(29, 14), (26, 21)], fill=hexc("#5a3a24"))
+    d.polygon([(10, 21), (30, 21), (27, 27), (13, 27)], fill=hexc("#845834"))
+    d.line([(10, 21), (30, 21)], fill=hexc("#c8b48c"))
+    d.line([(12, 24), (28, 24)], fill=hexc("#5a3a24"))
+    d.rectangle([4, 21, 7, 23], fill=hexc("#c8b48c"))
+    d.line([(7, 22), (10, 22)], fill=hexc("#5a3a24"))
+    return im
+
+
+def mini_island():
+    im, d = canvas(32, 34)
+    # rock underside with hanging roots
+    d.polygon([(2, 14), (30, 14), (24, 24), (16, 31), (9, 24)], fill=hexc("#a0825f"))
+    d.polygon([(2, 14), (16, 14), (16, 31), (9, 24)], fill=hexc("#b89a74"))
+    d.line([(6, 18), (12, 18)], fill=hexc("#7a5f44")); d.line([(18, 21), (24, 20)], fill=hexc("#7a5f44"))
+    for x, l in ((7, 5), (13, 8), (22, 6), (26, 3)):
+        d.line([(x, 20), (x + 1, 20 + l)], fill=hexc("#5a3a24"))
+    # grass top
+    d.ellipse([1, 9, 31, 18], fill=hexc("#6eaa5a"))
+    d.ellipse([3, 10, 22, 15], fill=hexc("#8ac46e"))
+    # round tree
+    d.rectangle([15, 5, 16, 13], fill=hexc("#5a3a24"))
+    d.ellipse([9, 0, 23, 10], fill=hexc("#4c7840"))
+    d.ellipse([10, 1, 18, 6], fill=hexc("#6eaa5a"))
+    return im
+
+
+def windmill_post():
+    im, d = canvas(28, 46)
+    d.polygon([(11, 45), (12, 12), (16, 12), (17, 45)], fill=hexc("#845834"))
+    d.line([(12, 44), (12, 13)], fill=hexc("#c8b48c"))
+    for y in (22, 34):
+        d.line([(12, y), (16, y)], fill=hexc("#5a3a24"))
+    d.rectangle([10, 9, 18, 13], fill=hexc("#46967a"))
+    d.line([(10, 9), (18, 9)], fill=hexc("#6ec4a0"))
+    d.rectangle([7, 43, 21, 45], fill=hexc("#8a8478"))
+    return im
+
+
+def pennant_pole():
+    im, d = canvas(20, 52)
+    d.rectangle([3, 3, 4, 50], fill=hexc("#845834"))
+    d.line([(3, 3), (3, 50)], fill=hexc("#c8b48c"))
+    d.ellipse([2, 0, 5, 3], fill=hexc("#ffc860"))
+    d.rectangle([0, 49, 8, 51], fill=hexc("#8a8478"))
+    return im
+
+
+# ---------------------------------------------------------------- thunder: temple ruins
+def column_drum():
+    im, d = canvas(36, 22)
+    d.rectangle([5, 3, 31, 19], fill=hexc("#a8a294"))
+    for y in (5, 9, 13, 17):
+        d.line([(6, y), (30, y)], fill=hexc("#8a8478"))
+    d.line([(6, 4), (30, 4)], fill=hexc("#d8d2c4"))
+    d.ellipse([27, 2, 35, 20], fill=hexc("#c4beb0"))
+    d.ellipse([29, 5, 33, 17], fill=hexc("#a8a294"))
+    d.ellipse([1, 2, 9, 20], fill=hexc("#8a8478"))
+    d.line([(14, 3), (16, 9), (13, 13)], fill=hexc("#4a4858"))
+    d.rectangle([2, 19, 34, 21], fill=hexc("#34325a"))
+    return im
+
+
+def tower_stump():
+    im, d = canvas(32, 36)
+    d.polygon([(3, 35), (3, 12), (7, 6), (10, 10), (14, 3), (18, 9), (22, 5), (26, 12), (29, 9), (29, 35)], fill=hexc("#a8a294"))
+    d.polygon([(3, 35), (3, 12), (7, 6), (10, 10), (11, 35)], fill=hexc("#c4beb0"))
+    for y in (17, 24, 31):
+        d.line([(3, y), (29, y)], fill=hexc("#8a8478"))
+    for x, y in ((14, 17), (21, 24), (8, 24), (17, 31)):
+        d.line([(x, y - 6), (x, y)], fill=hexc("#8a8478"))
+    # bolt emblem carved in the front
+    d.polygon([(17, 12), (13, 19), (16, 19), (14, 25), (20, 16), (17, 16), (19, 12)], fill=hexc("#e6b43c"))
+    d.line([(17, 12), (19, 12)], fill=hexc("#ffe650"))
+    # rubble at its foot
+    for x, y, w in ((0, 32, 4), (26, 31, 5), (12, 33, 3)):
+        d.rectangle([x, y, x + w, 35], fill=hexc("#6c6a7c"))
+        d.line([(x, y), (x + w, y)], fill=hexc("#8a8478"))
+    return im
+
+
+def bolt_stone():
+    im, d = canvas(28, 28)
+    d.polygon([(2, 7), (8, 2), (25, 2), (25, 22), (19, 27), (2, 27)], fill=hexc("#6c6a7c"))
+    d.polygon([(2, 7), (8, 2), (25, 2), (19, 7)], fill=hexc("#8a8898"))
+    d.polygon([(19, 7), (25, 2), (25, 22), (19, 27)], fill=hexc("#4a4858"))
+    d.rectangle([2, 7, 19, 27], fill=hexc("#6c6a7c"))
+    d.rectangle([4, 9, 17, 25], outline=hexc("#4a4858"))
+    d.polygon([(12, 10), (6, 18), (10, 18), (7, 24), (15, 15), (11, 15), (14, 10)], fill=hexc("#e6b43c"))
+    d.line([(12, 10), (14, 10)], fill=hexc("#ffe650"))
+    d.line([(20, 12), (22, 16)], fill=hexc("#34325a"))
+    return im
+
+
+def iron_rod():
+    im, d = canvas(16, 52)
+    d.rectangle([7, 3, 8, 44], fill=hexc("#5a5a6a"))
+    d.line([(7, 3), (7, 44)], fill=hexc("#9a9aae"))
+    d.polygon([(6, 4), (7, 0), (8, 0), (9, 4)], fill=hexc("#ffe650"))
+    for y in (12, 22):
+        d.line([(4, y), (11, y)], fill=hexc("#5a5a6a"))
+        d.point((4, y - 1), fill=hexc("#9a9aae")); d.point((11, y - 1), fill=hexc("#9a9aae"))
+    d.polygon([(2, 51), (3, 44), (12, 44), (13, 51)], fill=hexc("#6c6a7c"))
+    d.line([(3, 44), (12, 44)], fill=hexc("#8a8898"))
+    d.line([(8, 46), (9, 49)], fill=hexc("#4a4858"))
+    return im
+
+
+# ---------------------------------------------------------------- water: storm-tossed ship
+def lashed_barrel():
+    im, d = canvas(24, 28)
+    d.rectangle([3, 4, 20, 24], fill=hexc("#8c6a48"))
+    d.ellipse([3, 1, 20, 7], fill=hexc("#a8845c"))
+    d.ellipse([5, 2, 18, 6], fill=hexc("#6a4e34"))
+    d.ellipse([3, 21, 20, 27], fill=hexc("#8c6a48"))
+    for x in (7, 12, 16):
+        d.line([(x, 6), (x, 25)], fill=hexc("#6a4e34"))
+    d.line([(4, 6), (4, 24)], fill=hexc("#b08c64"))
+    for y in (8, 20):
+        d.line([(3, y), (20, y)], fill=hexc("#4a4a52"))
+    # rope lashing across
+    d.line([(1, 11), (22, 17)], fill=hexc("#c8a878"), width=2)
+    d.line([(1, 17), (22, 11)], fill=hexc("#c8a878"), width=2)
+    px(d, [(5, 12), (9, 13), (13, 14), (17, 15)], "#8a7050")
+    return im
+
+
+def coiled_rope():
+    im, d = canvas(28, 24)
+    for k, (r, c) in enumerate(((12, "#a8885c"), (9, "#c8a878"), (6, "#a8885c"), (3, "#c8a878"))):
+        d.ellipse([14 - r, 13 - r * 0.75, 14 + r, 13 + r * 0.75], fill=hexc(c))
+        d.ellipse([14 - r, 13 - r * 0.75, 14 + r, 13 + r * 0.75], outline=hexc("#6a5034"))
+    d.ellipse([12, 11, 16, 15], fill=hexc("#5a4230"))
+    for a in range(0, 360, 30):
+        x = 14 + math.cos(math.radians(a)) * 10.5; y = 13 + math.sin(math.radians(a)) * 7.8
+        d.point((round(x), round(y)), fill=hexc("#e0c898"))
+    d.line([(25, 14), (27, 20), (24, 23)], fill=hexc("#c8a878"), width=2)
+    return im
+
+
+def kraken_tentacle():
+    im, d = canvas(26, 42)
+    # a curling arm drawn as a chain of shrinking discs
+    pts = []
+    for i in range(30):
+        t = i / 29
+        x = 8 + math.sin(t * 2.6) * 7 + t * 6
+        y = 38 - t * 30
+        pts.append((x, y, 5.5 - t * 3.8))
+    curl = [(16 + math.cos(a) * r, 8 + math.sin(a) * r, 1.6) for a, r in ((math.radians(-90 + k * 30), 5 - k * 0.4) for k in range(10))]
+    for x, y, r in pts + curl:
+        d.ellipse([x - r, y - r, x + r, y + r], fill=hexc("#7a4e8a"))
+    for x, y, r in pts[::1]:
+        d.ellipse([x - r * 0.9, y - r * 0.4, x - r * 0.1, y + r * 0.4], fill=hexc("#9a6aaa"))
+    for x, y, r in pts[2:26:3]:
+        d.ellipse([x + r * 0.1, y - 1, x + r * 0.9, y + 1], fill=hexc("#e8b8d0"))
+    # foam at its foot
+    d.ellipse([1, 35, 24, 41], fill=hexc("#e8f2f6"))
+    d.ellipse([4, 36, 20, 39], fill=hexc("#ffffff"))
+    return im
+
+
+def ship_lantern():
+    im, d = canvas(18, 42)
+    d.rectangle([7, 12, 10, 40], fill=hexc("#8c6a48"))
+    d.line([(7, 12), (7, 40)], fill=hexc("#b08c64"))
+    d.rectangle([4, 38, 13, 41], fill=hexc("#5a4230"))
+    # brass lantern (the light glows in game)
+    d.rectangle([4, 3, 13, 12], fill=hexc("#a8843c"))
+    d.rectangle([5, 4, 12, 11], fill=hexc("#ffd878"))
+    d.rectangle([7, 5, 10, 10], fill=hexc("#fff4c8"))
+    d.line([(8, 4), (8, 11)], fill=hexc("#a8843c"))
+    d.polygon([(4, 3), (8, 0), (9, 0), (13, 3)], fill=hexc("#c8a050"))
+    return im
+
+
 PROPS = {
     "obsidian": obsidian, "skull": skull, "vent": vent, "stump": stump,
     "clam": clam, "starfish": starfish, "anchor": anchor, "chest": chest, "anemone": anemone_base,
     "barrel": barrel, "crate": crate, "flagpole": flagpole, "planter": planter,
     "mushroom": mushroom, "stalagmite": stalagmite, "ore_rock": ore_rock, "crystal_small": crystal_small,
     "rune_stone": rune_stone, "rubble": rubble, "statue_head": statue_head, "lightning_rod": lightning_rod,
+    # stage redesign 2026-12-24
+    "volcano_small": volcano_small, "lava_pool": lava_pool, "burnt_tree": burnt_tree, "obsidian_shard": obsidian_shard,
+    "crystal_cluster": crystal_cluster, "cracked_boulder": cracked_boulder, "mine_cart": mine_cart, "lantern_post": lantern_post,
+    "airship": airship, "mini_island": mini_island, "windmill_post": windmill_post, "pennant_pole": pennant_pole,
+    "column_drum": column_drum, "tower_stump": tower_stump, "bolt_stone": bolt_stone, "iron_rod": iron_rod,
+    "lashed_barrel": lashed_barrel, "coiled_rope": coiled_rope, "kraken_tentacle": kraken_tentacle, "ship_lantern": ship_lantern,
 }
 for name, fn in PROPS.items():
     save(name, fn())
