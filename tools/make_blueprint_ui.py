@@ -94,3 +94,48 @@ table()
 pin()
 hammer()
 print("ok")
+
+
+def card():
+    """Building card frame (Chronicle 2026-12-24): a wooden frame around a
+    blueprint panel, 9-slice with a 6 px border. States: normal, hover,
+    selected (gold rim), ruin (grey weathered wood)."""
+    S = 24
+    for state in ("normal", "hover", "selected", "ruin"):
+        im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+        px = im.load()
+        wood = WOOD if state != "ruin" else [(58, 56, 60), (76, 74, 80), (94, 92, 98), (112, 110, 116), (132, 130, 136)]
+        for y in range(S):
+            for x in range(S):
+                if (x in (0, S - 1)) and (y in (0, S - 1)):
+                    continue
+                if x in (0, S - 1) or y in (0, S - 1):
+                    px[x, y] = INK
+                    continue
+                d = min(x, y, S - 1 - x, S - 1 - y)
+                if d == 1:
+                    c = {"hover": (230, 190, 120), "selected": (255, 216, 102)}.get(state, wood[4])
+                elif d < 5:
+                    c = wood[1] if (x * 5 + y * 3) % 11 < 2 else wood[2 + (d % 2)]
+                    if state == "selected" and d == 2:
+                        c = (214, 160, 60)
+                elif d == 5:
+                    c = (20, 40, 72) if state != "ruin" else (40, 44, 52)
+                else:
+                    c = BLUE if state != "ruin" else (58, 66, 80)
+                    if (x - 6) % 4 == 0 or (y - 6) % 4 == 0:
+                        c = GRID if state != "ruin" else (66, 74, 88)
+                px[x, y] = c + (255,)
+        for nx, ny in ((2, 2), (S - 3, 2), (2, S - 3), (S - 3, S - 3)):
+            px[nx, ny] = (150, 150, 162, 255)
+        save(im, "card_%s.png" % state)
+
+
+def big_hammer():
+    # The hammer icon at 3x for the Rebuild button.
+    im = Image.open(os.path.join(OUT, "hammer.png"))
+    im.resize((im.width * 3 // 2, im.height * 3 // 2), Image.NEAREST).save(os.path.join(OUT, "hammer_big.png"))
+
+
+card()
+big_hammer()

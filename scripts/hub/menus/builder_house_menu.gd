@@ -1,13 +1,13 @@
 class_name BuilderHouseMenu
 extends RefCounted
-## Builder House blueprint table (GDD Hub page): the village street from
-## the shared StreetLayout, locked places drawn as dashed ruins; clicking a
-## place shows its function and cost with a Rebuild button.
+## Builder House blueprint table (GDD Hub page): the village places from
+## the shared StreetLayout as building cards (ruins while locked); picking a
+## card shows its function and cost with a Rebuild hammer.
 ## GDD: each area costs more than the last (5, 8, 12, 15 in unlock order).
 
-const PLAN_SIZE := Vector2(620, 220)
 const DETAIL_WIDTH := 300.0
 const CHALK := Color("#e8f1ff")
+const CARD_SIZE := Vector2(150, 196)
 ## GDD Hub page, Areas table.
 const AREA_FUNCTIONS := {
 	MetaProgress.AREA_LIBRARY: "Unlock perks that help in the next run, including max lives, Blacksmith capacity and free mutation rerolls.",
@@ -30,25 +30,118 @@ static func build(panel: AreaPanel) -> void:
 	if selected == &"":
 		selected = _first_locked()
 	var columns := panel.add_split(DETAIL_WIDTH)
-	var title := _label("The village street (west → east). Dashed = ruins, still locked. Click one to see it.", 13)
+	var title := _label("The village places, west to east. Grey cards are ruins, still locked. Pick one to see it.", 13)
 	title.add_theme_color_override(&"font_color", Color(CHALK, 0.8))
 	columns[0].add_child(title)
-	var plan := StreetStrip.new()
-	plan.layout = layout
-	plan.blueprint = true
-	plan.custom_minimum_size = PLAN_SIZE
-	plan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	plan.show_names = true
-	plan.clickable = true
-	plan.selected = selected
-	plan.place_clicked.connect(func(block: StreetBlock) -> void:
+	# Building cards (Chronicle 2026-12-24): each shows the building as it
+	# stands on the street; picking one shows it in the work order.
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override(&"h_separation", 10)
+	grid.add_theme_constant_override(&"v_separation", 10)
+	columns[0].add_child(grid)
+	for block in layout.places():
+		grid.add_child(_card(panel, block))
+	_detail(panel, columns[1])
+
+
+## One building card: the building drawn by its own StreetFront (ruins with
+## scaffolding while locked) on a blueprint panel in a wooden frame, the
+## name on a parchment plate and its state under it.
+static func _card(panel: AreaPanel, block: StreetBlock) -> Button:
+	var built := MetaProgress.has_area(block.area_id)
+	var card := Button.new()
+	card.custom_minimum_size = CARD_SIZE
+	card.focus_mode = Control.FOCUS_NONE
+	card.toggle_mode = true
+	card.button_pressed = block.area_id == selected
+	var base := "card_normal" if built else "card_ruin"
+	for state in ["normal", "hover", "pressed"]:
+		var name: String = base
+		if state == "hover":
+			name = "card_hover" if built else "card_ruin"
+		elif state == "pressed":
+			name = "card_selected"
+		var frame := StyleBoxTexture.new()
+		frame.texture = load("res://Sprites/UI/blueprint/%s.png" % name)
+		frame.set_texture_margin_all(12.0)
+		frame.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		frame.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+		card.add_theme_stylebox_override(state, frame)
+	card.add_theme_stylebox_override(&"hover_pressed", card.get_theme_stylebox(&"pressed"))
+	card.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+	card.pressed.connect(func() -> void:
 		selected = block.area_id
 		panel.refresh())
-	columns[0].add_child(plan)
-	var note := _label("Locked places stand on the street as ruins with a sign. Rebuilding one plays a short build animation the first time you walk past it.", 13)
-	note.add_theme_color_override(&"font_color", Color(CHALK, 0.7))
-	columns[0].add_child(note)
-	_detail(panel, columns[1])
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 12
+	box.offset_right = -12
+	box.offset_top = 12
+	box.offset_bottom = -10
+	box.add_theme_constant_override(&"separation", 4)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(box)
+	var picture := TextureRect.new()
+	picture.texture = _building_texture(block)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not built:
+		picture.modulate = Color(0.85, 0.85, 0.9)
+	box.add_child(picture)
+	var plate := PanelContainer.new()
+	var parchment := StyleBoxTexture.new()
+	parchment.texture = load("res://Sprites/UI/village/parchment.png")
+	parchment.set_texture_margin_all(10.0)
+	parchment.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	parchment.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	parchment.content_margin_left = 6.0
+	parchment.content_margin_right = 6.0
+	parchment.content_margin_top = 4.0
+	parchment.content_margin_bottom = 4.0
+	plate.add_theme_stylebox_override(&"panel", parchment)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(plate)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override(&"separation", 0)
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(lines)
+	var name_label := _label(block.display_name, 12)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.add_theme_color_override(&"font_color", Color("#231814"))
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_child(name_label)
+	var state_label := _label("Built" if built else "Ruins", 10)
+	state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	state_label.add_theme_color_override(&"font_color", Color("#3f7a3a") if built else Color("#8a3a2a"))
+	state_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_child(state_label)
+	return card
+
+
+## The building as it stands on the street, rendered once by its own
+## StreetFront into a transparent viewport (cached per area and state).
+static var _pictures := {}
+
+
+static func _building_texture(block: StreetBlock) -> Texture2D:
+	var key := "%s_%s" % [block.area_id, MetaProgress.has_area(block.area_id)]
+	if _pictures.has(key) and is_instance_valid(_pictures[key]):
+		return (_pictures[key] as SubViewport).get_texture()
+	var view := SubViewport.new()
+	view.transparent_bg = true
+	view.size = Vector2i(block.size + Vector2(60, 70))
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var front := StreetFront.new()
+	front.position = Vector2(view.size.x / 2.0, view.size.y - 6.0)
+	view.add_child(front)
+	front.setup(block)
+	(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(view)
+	_pictures[key] = view
+	return view.get_texture()
 
 
 ## Blueprint table look (Chronicle 2026-12-24, tools/make_blueprint_ui.py):
@@ -121,10 +214,13 @@ static func _detail(panel: AreaPanel, right: VBoxContainer) -> void:
 	JournalTheme.ink_colors(order)
 	if unlocked:
 		return
+	# A hammer icon button (Chronicle 2026-12-24); the cost is on the order.
 	var button := Button.new()
-	button.text = "Rebuild · %d" % cost
-	button.icon = load("res://Sprites/UI/blueprint/hammer.png")
-	button.custom_minimum_size = Vector2(0, 44)
+	button.icon = load("res://Sprites/UI/blueprint/hammer_big.png")
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.custom_minimum_size = Vector2(72, 60)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.tooltip_text = "Rebuild %s for %d Essence" % [area.display_name, cost]
 	button.focus_mode = Control.FOCUS_NONE
 	_plank(button)
 	button.disabled = MetaProgress.essence < cost
