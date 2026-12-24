@@ -70,7 +70,9 @@ func _draw() -> void:
 			_draw_foreground()
 
 
-## Foreground props: lamps, crates and a barrel in front of the street.
+## Foreground props: lamps, crates and a barrel standing on the street. Their
+## layer moves with the street (scroll 1): faster, they slid past the
+## buildings as the summoner walked (Chronicle 2026-12-24).
 func _draw_foreground() -> void:
 	var lamp := VillageArt.tex("lamp")
 	for x in LAMPS_X:
