@@ -1,7 +1,7 @@
 """Library as a grand library (Chronicle 2026-12-24): a carved dark wood
 frame with arched shelf niches in the top border around a deep red velvet
-centre (9-slice, 16 px border), a shelf back with a plank (9-slice), book
-spines in eight leather colours with gold bands (9-slice), a gold-tooled
+centre (9-slice, 16 px border), a shelf back with a plank (9-slice), a
+gold-tooled
 leather button (normal, hover, pressed, disabled), a quill icon and a red
 ribbon bookmark for the Essence count. Drawn at 1x, saved at 2x.
 python tools/make_library_ui.py -> Sprites/UI/library/"""
@@ -14,7 +14,6 @@ INK = (26, 14, 12, 255)
 WOOD = [(40, 22, 16), (56, 32, 22), (74, 44, 28), (96, 60, 38), (120, 78, 50)]
 VELVET = [(70, 16, 22), (92, 22, 30), (110, 30, 38)]
 GOLD = [(140, 100, 36), (200, 156, 64), (240, 204, 110)]
-LEATHERS = [(120, 34, 34), (40, 70, 120), (44, 96, 60), (110, 70, 34), (88, 46, 104), (34, 96, 100), (140, 96, 40), (70, 70, 80)]
 
 
 def save(im, name):
@@ -78,29 +77,6 @@ def shelf():
                 c = (28, 16, 12, 255) if (x * 3 + y) % 9 else (34, 20, 14, 255)
             px[x, y] = c
     save(im, "shelf.png")
-
-
-def spines():
-    W, H = 14, 40
-    for i, base in enumerate(LEATHERS):
-        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        px = im.load()
-        light = tuple(min(255, c + 36) for c in base)
-        dark = tuple(max(0, c - 30) for c in base)
-        for y in range(H):
-            for x in range(W):
-                if x in (0, W - 1) or y in (0, H - 1):
-                    c = INK
-                elif y in (4, 5, H - 6, H - 5):
-                    c = GOLD[1] + (255,) if y in (4, H - 6) else GOLD[0] + (255,)
-                elif x == 1:
-                    c = light + (255,)
-                elif x == W - 2:
-                    c = dark + (255,)
-                else:
-                    c = base + (255,)
-                px[x, y] = c
-        save(im, "spine_%d.png" % i)
 
 
 def button():
@@ -181,8 +157,235 @@ def bookmark():
 
 frame()
 shelf()
-spines()
 button()
 quill()
 bookmark()
 print("ok")
+
+
+# --- Perk icons and themed book spines (Chronicle 2026-12-24) ---------------
+# Each perk gets its own 16x16 icon and a spine in the same colours, with a
+# small motif from the icon scattered down the spine.
+
+ICONS = {
+    "extra_life": ([
+        "................",
+        "..KKK....KKK....",
+        ".KRRRK..KRRRK...",
+        "KRLLRRKKRRRRRK..",
+        "KRLRRRRRRRRRRK..",
+        "KRRRRRRRRRRRRK..",
+        "KRRRRRRRRRRRDK..",
+        ".KRRRRRRRRRDK...",
+        "..KRRRRRRRDK....",
+        "...KRRRRRDK.....",
+        "....KRRRDK......",
+        ".....KRDK.......",
+        "......KK........",
+        "................",
+        "................",
+        "................",
+    ], {"R": (214, 52, 60), "L": (255, 150, 150), "D": (150, 28, 40)}),
+    "forge_capacity": ([
+        "................",
+        "...KKKKKKK......",
+        "..KSSSSSSSK.....",
+        "..KSLLLLLSK.....",
+        "...KKKWKKK......",
+        "......WK........",
+        "......WK........",
+        ".KKKKKWKKKKKK...",
+        "KIIIIIIIIIIIIK..",
+        "KILLLLLLLLLLIK..",
+        ".KIIIIIIIIIIK...",
+        "...KIIIIIIK.....",
+        "...KIIIIIIK.....",
+        "..KIIIIIIIIK....",
+        "..KKKKKKKKKK....",
+        "................",
+    ], {"S": (160, 160, 172), "L": (220, 220, 230), "W": (150, 100, 56), "I": (84, 86, 96)}),
+    "mutation_reroll": ([
+        "................",
+        "....KKKKKKKK....",
+        "...KPPPPPPPPK...",
+        "..KPLPPPPPPGPK..",
+        "..KPPWPPPPPPPK..",
+        "..KPPPPPPPPPPK..",
+        "..KPPPPWWPPPPK..",
+        "..KPPPPWWPPPPK..",
+        "..KPPPPPPPPPPK..",
+        "..KPPPPPPPPWPK..",
+        "..KGPPPPPPPPPK..",
+        "...KPPPPPPPPK...",
+        "....KKKKKKKK....",
+        "..GG......GG....",
+        "...GGGGGGGG.....",
+        "................",
+    ], {"P": (120, 64, 160), "L": (176, 120, 220), "W": (244, 236, 255), "G": (110, 220, 120)}),
+    "research_capacity": ([
+        "................",
+        "....KKKK........",
+        "...KGGGGK.......",
+        "..KGLLGGGK......",
+        "..KGLGGGGK......",
+        "..KGGGGGGK......",
+        "..KGGGGGGK......",
+        "...KGGGGK.......",
+        "....KKKKBK......",
+        "........KBK.....",
+        ".........KBK....",
+        "..........KBK...",
+        "...........KBK..",
+        "............KK..",
+        "................",
+        "................",
+    ], {"G": (120, 200, 210), "L": (220, 250, 255), "B": (176, 126, 60)}),
+    "free_refresh": ([
+        "................",
+        ".....KKKKK......",
+        "...KKBBBBBKK.K..",
+        "..KBBKKKKKBBKBK.",
+        ".KBBK.....KBBBK.",
+        ".KBK.....KBBBBK.",
+        "KBBK.....KKKKK..",
+        "KBK.............",
+        ".............KBK",
+        "..KKKKK.....KBBK",
+        ".KBBBBK.....KBK.",
+        ".KBBBK.....KBBK.",
+        ".KBKBBKKKKKBBK..",
+        "..K.KKBBBBBKK...",
+        "......KKKKK.....",
+        "................",
+    ], {"B": (90, 170, 240)}),
+    "fair_price": ([
+        "................",
+        "......KKK.......",
+        ".....KTTTK......",
+        "......KTK.......",
+        ".....KKKKK......",
+        "....KTTTTTK.....",
+        "...KTTLTTTTK....",
+        "..KTTLTTTTTTK...",
+        "..KTTTTTTKKKKK..",
+        "..KTTTTTKYYYYYK.",
+        "..KTTTTTKYLYYYK.",
+        "...KTTTTKYYYYYK.",
+        "....KKKKKKKKKKK.",
+        "................",
+        "................",
+        "................",
+    ], {"T": (176, 126, 70), "L": (226, 180, 120), "Y": (246, 206, 80)}),
+    "essence_bonus": ([
+        "................",
+        ".......KK.......",
+        "......KLVK......",
+        ".....KLVVVK.....",
+        "....KLLVVVVK....",
+        "...KLLVVVVVDK...",
+        "...KLVVVVVVDK...",
+        "...KLVVVVVDDK...",
+        "...KVVVVVVDDK...",
+        "....KVVVVDDK....",
+        ".....KVVDDK.....",
+        "......KVDK......",
+        ".......KK.......",
+        "..W..........W..",
+        ".WWW........WWW.",
+        "..W..........W..",
+    ], {"V": (170, 100, 220), "L": (230, 190, 255), "D": (110, 56, 150), "W": (255, 250, 220)}),
+    "icon_legend": ([
+        "................",
+        ".KKKKKK.KKKKKK..",
+        "KPPPPPPKPPPPPPK.",
+        "KPIIIPPKPPKKKPK.",
+        "KPPPPPPKPKPPPKK.",
+        "KPIIIIPKPPPPKPK.",
+        "KPPPPPPKPPPKPPK.",
+        "KPIIIPPKPPPKPPK.",
+        "KPPPPPPKPPPPPPK.",
+        "KPIIIIPKPPPKPPK.",
+        "KPPPPPPKPPPPPPK.",
+        "KKKKKKKKKKKKKKK.",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], {"P": (244, 232, 200), "I": (120, 100, 80)}),
+}
+
+# Spine palette per perk: leather, light edge, dark edge, band, motif colour.
+SPINES = {
+    "extra_life": ((150, 30, 40), (190, 60, 66), (104, 18, 28), GOLD[1], (210, 70, 80)),
+    "forge_capacity": ((64, 66, 76), (98, 100, 112), (40, 40, 48), (230, 120, 40), (120, 122, 134)),
+    "mutation_reroll": ((92, 48, 128), (124, 80, 160), (60, 30, 90), (110, 220, 120), (140, 90, 180)),
+    "research_capacity": ((40, 94, 104), (66, 130, 140), (24, 64, 72), GOLD[1], (90, 160, 170)),
+    "free_refresh": ((40, 76, 140), (70, 110, 180), (24, 48, 100), (200, 220, 250), (80, 130, 210)),
+    "fair_price": ((122, 82, 40), (160, 116, 64), (84, 54, 26), (246, 206, 80), (170, 126, 64)),
+    "essence_bonus": ((70, 40, 110), (104, 70, 150), (44, 24, 76), (230, 190, 255), (130, 80, 190)),
+    "icon_legend": ((92, 64, 44), (124, 92, 66), (62, 42, 28), GOLD[1], (130, 100, 74)),
+}
+
+# 3x3 motif stamped down the spine centre.
+MOTIFS = {
+    "extra_life": ["X.X", "XXX", ".X."],
+    "forge_capacity": [".X.", "X.X", ".X."],
+    "mutation_reroll": ["X..", ".X.", "..X"],
+    "research_capacity": [".X.", "XXX", ".X."],
+    "free_refresh": ["XX.", "X..", "..."],
+    "fair_price": [".X.", "X.X", ".X."],
+    "essence_bonus": [".X.", "XXX", ".X."],
+    "icon_legend": ["XXX", "...", "XX."],
+}
+
+
+def perk_icons():
+    for name, (rows, pal) in ICONS.items():
+        im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        px = im.load()
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch == "K":
+                    px[x, y] = INK
+                elif ch in pal:
+                    px[x, y] = pal[ch] + (255,)
+        save(im, "icon_%s.png" % name)
+
+
+def themed_spines():
+    # Drawn at the book's full size (52x86 at 1x = 104x172 on screen) so the
+    # motif never stretches: gold bands top and bottom, a lighter and a
+    # darker edge, and the icon's motif in a scattered pattern down the
+    # middle (kept clear where the icon and name sit).
+    W, H = 52, 86
+    for name, (base, light, dark, band, motif_color) in SPINES.items():
+        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        px = im.load()
+        motif = MOTIFS[name]
+        for y in range(H):
+            for x in range(W):
+                if x in (0, W - 1) or y in (0, H - 1):
+                    c = INK
+                elif y in (4, 6, H - 7, H - 5):
+                    c = band + (255,)
+                elif y in (5, H - 6):
+                    c = tuple(max(0, v - 50) for v in band) + (255,)
+                elif x in (1, 2):
+                    c = light + (255,)
+                elif x in (W - 2, W - 3):
+                    c = dark + (255,)
+                else:
+                    c = base + (255,)
+                px[x, y] = c
+        # motif stamps on a staggered grid, below the title area
+        for row, sy in enumerate(range(40, H - 16, 7)):
+            for sx in range(8 + (4 if row % 2 else 0), W - 10, 9):
+                for my in range(3):
+                    for mx in range(3):
+                        if motif[my][mx] == "X":
+                            px[sx + mx, sy + my] = motif_color + (255,)
+        save(im, "spine_%s.png" % name)
+
+
+perk_icons()
+themed_spines()

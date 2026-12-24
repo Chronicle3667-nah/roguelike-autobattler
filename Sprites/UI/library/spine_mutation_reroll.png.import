@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wf1st1dqnrb"
-path="res://.godot/imported/spine_5.png-92fbc428b8fbee2b6032ae365e47d350.ctex"
+uid="uid://xl2aswk3ccyq"
+path="res://.godot/imported/spine_mutation_reroll.png-71b27b081c9be69452cbe886fbc3e21d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Sprites/UI/library/spine_5.png"
-dest_files=["res://.godot/imported/spine_5.png-92fbc428b8fbee2b6032ae365e47d350.ctex"]
+source_file="res://Sprites/UI/library/spine_mutation_reroll.png"
+dest_files=["res://.godot/imported/spine_mutation_reroll.png-71b27b081c9be69452cbe886fbc3e21d.ctex"]
 
 [params]
 

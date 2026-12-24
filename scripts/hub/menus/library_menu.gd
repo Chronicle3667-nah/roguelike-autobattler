@@ -23,7 +23,7 @@ static func build(panel: AreaPanel) -> void:
 	var books: Array[Button] = []
 	var perks := _perks()
 	for i in perks.size():
-		books.append(_book(panel, perks[i], i))
+		books.append(_book(panel, perks[i]))
 	books.append(_legend_book(panel))
 	for shelf_index in 2:
 		var shelf := PanelContainer.new()
@@ -102,14 +102,14 @@ static func leather(button: Button) -> void:
 ## One perk as a book on the shelf: leather spine with gold bands, its icon
 ## and name, the levels as gold rings and the next cost. The selected book
 ## is pulled up out of the row.
-static func _book(panel: AreaPanel, info: Dictionary, index: int) -> Button:
+static func _book(panel: AreaPanel, info: Dictionary) -> Button:
 	var perk: StringName = info.id
-	var book := _spine(index, perk == selected)
+	var book := _spine(perk, perk == selected)
 	book.pressed.connect(func() -> void:
 		selected = perk
 		panel.refresh())
 	var box := book.get_child(0) as VBoxContainer
-	box.add_child(_spine_label(info.icon, 22))
+	box.add_child(_icon(perk))
 	box.add_child(_spine_label(info.name, 13))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -127,14 +127,23 @@ static func _book(panel: AreaPanel, info: Dictionary, index: int) -> Button:
 
 
 static func _legend_book(panel: AreaPanel) -> Button:
-	var book := _spine(7, selected == LEGEND)
+	var book := _spine(LEGEND, selected == LEGEND)
 	book.pressed.connect(func() -> void:
 		selected = LEGEND
 		panel.refresh())
 	var box := book.get_child(0) as VBoxContainer
-	box.add_child(_spine_label("📖", 22))
+	box.add_child(_icon(LEGEND))
 	box.add_child(_spine_label("Icon legend", 13))
 	return book
+
+
+## The perk's own pixel icon (tools/make_library_ui.py).
+static func _icon(id: StringName) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = load(DIR + "icon_%s.png" % id)
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return icon
 
 
 static func _spine_label(text: String, font_size: int) -> Label:
@@ -146,8 +155,9 @@ static func _spine_label(text: String, font_size: int) -> Label:
 	return label
 
 
-## A book spine button in leather colour `index`; pulled up when chosen.
-static func _spine(index: int, chosen: bool) -> Button:
+## A book spine button in the colours of perk `id`'s icon, with a motif from
+## the icon down the spine; pulled up when chosen.
+static func _spine(id: StringName, chosen: bool) -> Button:
 	var book := Button.new()
 	book.toggle_mode = true
 	book.button_pressed = chosen
@@ -155,11 +165,8 @@ static func _spine(index: int, chosen: bool) -> Button:
 	book.custom_minimum_size = BOOK_SIZE
 	for state in ["normal", "hover", "pressed"]:
 		var spine := StyleBoxTexture.new()
-		spine.texture = load(DIR + "spine_%d.png" % (index % 8))
-		spine.texture_margin_left = 6.0
-		spine.texture_margin_right = 6.0
-		spine.texture_margin_top = 14.0
-		spine.texture_margin_bottom = 14.0
+		spine.texture = load(DIR + "spine_%s.png" % id)
+		# Drawn at the book's exact size, so no slicing.
 		if state == "hover":
 			spine.modulate_color = Color(1.15, 1.15, 1.15)
 		if state == "pressed":
@@ -264,7 +271,13 @@ static func _owned(perk: StringName) -> String:
 static func _detail(panel: AreaPanel, right: VBoxContainer, info: Dictionary) -> void:
 	var perk: StringName = info.id
 	var pages := _open_book(right)
-	pages[0].add_child(_label("%s  %s" % [info.icon, info.name], 18))
+	var title := HBoxContainer.new()
+	title.add_theme_constant_override(&"separation", 8)
+	title.add_child(_icon(perk))
+	var name := _label(info.name, 18)
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_child(name)
+	pages[0].add_child(title)
 	pages[0].add_child(_label(info.text, 13))
 	pages[0].add_child(_label(info.now, 12, &"MutedLabel"))
 	pages[1].add_child(_label("LEVELS", 13, &"HeaderLabel"))
