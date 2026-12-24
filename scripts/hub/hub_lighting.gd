@@ -16,10 +16,9 @@ const ROOM_SHADOW := preload("res://shaders/hub_indoor/indoor_floor_shadow.gdsha
 const ROOM_GRADE := preload("res://shaders/hub_indoor/indoor_screen_grade.gdshader")
 const MOODS := {&"afternoon": 0, &"midday": 1, &"dusk": 2}
 const ROOM_THEMES := {&"builder_house": 0, &"library": 1, &"research_center": 2, &"summoner_altar": 3}
-## How long a building's shadow is, as a share of its height (shorter at
-## midday), and the props'.
+## How long a building's shadow is, as a share of its height, and the
+## props'. The street shows no shadows at midday (HubStreet).
 const SHADOW_BUILDING := 0.19
-const SHADOW_BUILDING_MIDDAY := 0.13
 const SHADOW_LAMP := 0.16
 const SHADOW_CRATE := 0.36
 const SHADOW_SIGN := 0.28
@@ -58,10 +57,6 @@ static func room(kind: StringName, area_id: StringName) -> ShaderMaterial:
 	if kind == &"wall":
 		params["v_frames"] = float(VillageArt.FRAMES)
 	return _make(shader, params)
-
-
-static func building_shadow() -> float:
-	return SHADOW_BUILDING_MIDDAY if VillageMood.current() == &"midday" else SHADOW_BUILDING
 
 
 static func _make(shader: Shader, params := {}) -> ShaderMaterial:

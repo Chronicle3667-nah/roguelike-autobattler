@@ -74,7 +74,8 @@ func apply_lighting() -> void:
 	material = HubLighting.street(&"lit_flat") if on else null
 	_kerb.material = HubLighting.street(&"lit") if on else null
 	_shadows.material = HubLighting.street(&"shadow") if on else null
-	_shadows.visible = on
+	# No cast shadows at midday (Chronicle 2026-12-24).
+	_shadows.visible = on and VillageMood.current() != &"midday"
 	for front in fronts:
 		front.material = HubLighting.street(&"lit") if on and front.is_unlocked() else null
 	for pool in _pools.get_children():
@@ -102,7 +103,7 @@ func apply_lighting() -> void:
 func _draw_shadows() -> void:
 	for front in fronts:
 		if front.is_unlocked():
-			HubLighting.draw_shadow(_shadows, VillageArt.pack(front.block.art), Vector2(front.position.x, 0), HubLighting.building_shadow())
+			HubLighting.draw_shadow(_shadows, VillageArt.pack(front.block.art), Vector2(front.position.x, 0), HubLighting.SHADOW_BUILDING)
 	var lamp := VillageArt.pack("lamp")
 	for x in lamps_x():
 		HubLighting.draw_shadow(_shadows, lamp, Vector2(x, 100), HubLighting.SHADOW_LAMP)
