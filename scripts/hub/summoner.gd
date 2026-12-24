@@ -2,7 +2,7 @@ class_name Summoner
 extends Node2D
 ## The player's summoner on the side-view hub street (GDD Controls): A / D or
 ## ← / → to walk, hold Shift to run, no jumping. Stands on the ground line
-## (y of its position). Sprite: short blue hooded robe, tome at the waist.
+## (y of its position). Sprite: long blue hooded robe, tome at the waist.
 
 ## Hub speeds (Chronicle, 2026-12-18: faster than the first 90 / 180).
 const WALK_SPEED := 130.0
