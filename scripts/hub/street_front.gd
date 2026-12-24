@@ -25,6 +25,7 @@ var _dust: Array[Vector2] = []
 
 func setup(street_block: StreetBlock) -> void:
 	block = street_block
+	VillageArt.load_front(block.area_id)
 	MetaProgress.changed.connect(queue_redraw)
 	queue_redraw()
 
@@ -62,6 +63,11 @@ func play_rebuild() -> void:
 		queue_redraw(), 0.0, 1.0, REBUILD_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## The time of day's tint, as the hand-drawn fronts get it from the street.
+func modulate_for_mood() -> Color:
+	return Color.WHITE
+
+
 func _sign_x() -> float:
 	return block.size.x / 2.0 - 30.0
 
@@ -72,6 +78,12 @@ func _draw() -> void:
 		return
 	# Rebuild: the front grows up out of the ground in a dust cloud.
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, maxf(_built, 0.01)))
+	var art := VillageArt.front(block.area_id) if VillageArt.use_pixellab() else null
+	if art:
+		# PixelLab trial: its picture at 2x, standing on the street.
+		draw_texture_rect(art, Rect2(-art.get_width(), -art.get_height() * 2.0, art.get_width() * 2.0, art.get_height() * 2.0), false, modulate_for_mood())
+		draw_set_transform(Vector2.ZERO)
+		return
 	match block.kind:
 		StreetBlock.Kind.INDOOR:
 			_draw_indoor()
