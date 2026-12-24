@@ -10,7 +10,7 @@ extends RefCounted
 
 const MONSTER_CARD_SCENE := preload("res://scenes/ui/monster_card.tscn")
 const ALL := -1
-const GRID_HEIGHT := 270.0
+const GRID_HEIGHT := 310.0
 const DETAIL_WIDTH := 360.0
 const STUDY := "res://Sprites/UI/study/"
 const CREAM := Color("#fae8b4")
@@ -36,21 +36,26 @@ static func build(panel: AreaPanel) -> void:
 	inset.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	inset.set_content_margin_all(14.0)
 	box.add_theme_stylebox_override(&"panel", inset)
-	# Its own height, so its bottom edge shows even when the notebook page
-	# on the right runs long.
-	box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns[0].add_child(box)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override(&"separation", 6)
 	box.add_child(left)
 	# The detail side on an open notebook page.
+	# Locked to the codex box's height: a long page scrolls inside itself
+	# instead of running off the window (Chronicle 2026-12-24).
 	var page := PanelContainer.new()
 	JournalTheme.paper(page)
 	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns[1].add_child(page)
+	var page_scroll := ScrollContainer.new()
+	page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page_scroll.custom_minimum_size.y = 40.0
+	page.add_child(page_scroll)
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override(&"separation", 8)
-	page.add_child(right)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page_scroll.add_child(right)
 	left.add_child(_milestone_track())
 	left.add_child(_filter_bar(panel, GameEnums.Element.keys(), element_filter, func(value: int) -> void: element_filter = value))
 	left.add_child(_filter_bar(panel, GameEnums.MonsterClass.keys(), class_filter, func(value: int) -> void: class_filter = value))
@@ -155,16 +160,18 @@ static func _milestone_track() -> PanelContainer:
 	parchment.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
 	parchment.content_margin_left = 14.0
 	parchment.content_margin_right = 14.0
-	parchment.content_margin_top = 8.0
-	parchment.content_margin_bottom = 6.0
+	parchment.content_margin_top = 4.0
+	parchment.content_margin_bottom = 2.0
 	box.add_theme_stylebox_override(&"panel", parchment)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override(&"separation", 2)
+	# Compact (Chronicle 2026-12-24): the count beside the bar, one line.
+	var column := HBoxContainer.new()
+	column.add_theme_constant_override(&"separation", 10)
 	box.add_child(column)
 	var title := Label.new()
 	title.text = "CODEX · %d seen" % MetaProgress.seen_monsters.size()
 	title.theme_type_variation = &"HeaderLabel"
 	title.add_theme_color_override(&"font_color", Color("#5a3a1a"))
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	column.add_child(title)
 	var track := CodexTrack.new()
 	track.seen = MetaProgress.seen_monsters.size()

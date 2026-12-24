@@ -9,7 +9,7 @@ const SEAL_ON := preload("res://Sprites/UI/study/seal_on.png")
 const SEAL_OFF := preload("res://Sprites/UI/study/seal_off.png")
 const ESSENCE := preload("res://Sprites/UI/icons/essence.png")
 const INK := Color("#231814")
-const TRACK_Y := 16.0
+const TRACK_Y := 11.0
 const PAD := 14.0
 
 var seen := 0
@@ -19,7 +19,7 @@ var claimed := 0
 
 
 func _ready() -> void:
-	custom_minimum_size.y = 58.0
+	custom_minimum_size.y = 40.0
 
 
 func _draw() -> void:
@@ -48,7 +48,7 @@ func _draw() -> void:
 		var icon_size := ESSENCE.get_size() * (text_size / ESSENCE.get_size().y)
 		var total := label_w + 6.0 + icon_size.x + 2.0 + reward_w
 		var x0 := clampf(x - total / 2.0, 0.0, size.x - total)
-		var base := TRACK_Y + 12.0 + text_size
+		var base := TRACK_Y + 10.0 + text_size
 		draw_string(font, Vector2(x0, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, color)
 		draw_texture_rect(ESSENCE, Rect2(Vector2(x0 + label_w + 6.0, base - icon_size.y + 2.0), icon_size), false, Color(1, 1, 1, 1.0 if done else 0.55))
 		draw_string(font, Vector2(x0 + label_w + 8.0 + icon_size.x, base), reward, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, color)
