@@ -86,8 +86,8 @@ func _ready() -> void:
 	_map.hide()
 	_fade.color.a = 0.0
 	_dock_sea = DockSea.new()
-	_dock_sea.start_x = _layout.dock_start()
 	_backdrop.add_child(_dock_sea)
+	_align_shore.call_deferred()
 	_apply_mood()
 	# GDD: spawn right in front of the Gate.
 	_summoner.position = Vector2(_layout.center_of(_layout.place(MetaProgress.AREA_GATE)), 0)
@@ -117,6 +117,7 @@ func _process(delta: float) -> void:
 		_room_strip.player_x = _summoner.position.x - _room.position.x
 		_room_strip.queue_redraw()
 		_room.set_scroll(_camera.position.x - _room.position.x - get_viewport_rect().size.x / 2.0)
+	_place_shore()
 	# The street's foreground props fade out over the sea dock.
 	var screen_right := _camera.position.x + get_viewport_rect().size.x / 2.0
 	$Foreground/Fore.modulate.a = clampf((_layout.dock_start() + 240.0 - screen_right) / 400.0, 0.0, 1.0)
@@ -228,6 +229,35 @@ func _fade_then(action: Callable) -> void:
 	tween.tween_property(_fade, "color:a", 1.0, FADE_SECONDS)
 	tween.tween_callback(action)
 	tween.tween_property(_fade, "color:a", 0.0, FADE_SECONDS)
+
+
+## The shore moves with the tree layer, so it never slides over a tree.
+## Shift the tree layer once so that, with the camera at the street's end,
+## a gap between its trees lands just where the road reaches the dock.
+func _align_shore() -> void:
+	await get_tree().process_frame
+	var mid: Parallax2D = $Backdrop/Mid
+	var cam_left := _camera.get_screen_center_position().x - get_viewport_rect().size.x / 2.0
+	var origin := ($Backdrop/Mid/MidLayer as Node2D).get_global_transform_with_canvas().origin.x
+	var origin_at_end := origin - mid.scroll_scale.x * (_end_left() - cam_left)
+	var wanted := _shore_at_end() - _end_left() - DockSea.GAP_IN_TILE
+	mid.scroll_offset.x += fposmod(wanted - origin_at_end, BackdropLayer.TILE)
+
+
+## Camera's left edge when it stops at the street's end.
+func _end_left() -> float:
+	return _street.length() - get_viewport_rect().size.x
+
+
+## The water's edge (world x) with the camera at the street's end.
+func _shore_at_end() -> float:
+	return _layout.dock_start() + HubStreet.LANDING - 24.0
+
+
+func _place_shore() -> void:
+	var cam_left := _camera.get_screen_center_position().x - get_viewport_rect().size.x / 2.0
+	var lag := 1.0 - ($Backdrop/Mid as Parallax2D).scroll_scale.x
+	_dock_sea.position.x = _shore_at_end() - lag * (_end_left() - cam_left)
 
 
 ## The dock bench (Chronicle 2026-12-24): sit down and let the time of day
