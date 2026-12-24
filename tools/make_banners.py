@@ -18,6 +18,7 @@ PAL = {
     "water": dict(dark=(14, 38, 88), mid=(30, 78, 148), light=(90, 158, 220), metal=(70, 130, 190), metal_hi=(190, 236, 255), acc=(110, 205, 240), hi=(225, 250, 255)),
     "wind": dict(dark=(22, 66, 58), mid=(46, 124, 98), light=(118, 196, 156), metal=(92, 170, 140), metal_hi=(214, 250, 228), acc=(166, 236, 198), hi=(236, 255, 242)),
     "earth": dict(dark=(66, 46, 26), mid=(108, 78, 44), light=(160, 122, 70), metal=(136, 104, 60), metal_hi=(214, 182, 120), acc=(112, 152, 58), hi=(190, 222, 118)),
+    "village": dict(dark=(78, 48, 30), mid=(122, 80, 48), light=(176, 128, 80), metal=(176, 136, 64), metal_hi=(246, 214, 128), acc=(214, 170, 96), hi=(250, 232, 180)),
     "thunder": dict(dark=(32, 28, 68), mid=(68, 60, 118), light=(138, 128, 190), metal=(196, 160, 48), metal_hi=(255, 236, 130), acc=(248, 208, 58), hi=(255, 250, 196)),
 }
 
@@ -67,6 +68,10 @@ def pattern(px, x0, name, p):
         px[x0 + 7, 13] = m
         px[x0 + 1, 7] = a
         px[x0 + 5, 14] = a
+    elif name == "village":  # stitched dashes
+        for i in (0, 1, 4, 5):
+            px[x0 + i, 8] = a
+            px[x0 + i, 13] = m
     elif name == "thunder":  # bolt zigzag
         for i, y in enumerate((8, 9, 10, 11, 10, 11, 12, 13)):
             px[x0 + i, y] = m
@@ -124,7 +129,7 @@ for name, p in PAL.items():
     W = CAP * 2 + MID
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     px = im.load()
-    icon = Image.open(os.path.join(ICONS, "el_%s.png" % name)).convert("RGBA")
+    icon = Image.open(os.path.join(ICONS, "house.png" if name == "village" else "el_%s.png" % name)).convert("RGBA")
     for x in range(CAP, CAP + MID):
         band_column(px, x, p)
     pattern(px, CAP, name, p)

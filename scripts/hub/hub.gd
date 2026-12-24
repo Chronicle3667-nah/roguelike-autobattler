@@ -54,6 +54,8 @@ var _room_strip: RoomStrip
 @onready var _area_label: Label = %AreaLabel
 @onready var _prompt: PanelContainer = %Prompt
 @onready var _prompt_label: Label = %PromptLabel
+## The interact key drawn as a key cap on the prompt tag.
+var _key_cap: Label
 @onready var _hint_label: Label = %HintLabel
 @onready var _guide_label: Label = %GuideLabel
 @onready var _fade: ColorRect = %Fade
@@ -67,6 +69,7 @@ func _ready() -> void:
 	_map_strip.show_names = true
 	_map_strip.clickable = true
 	_minimap.tapped.connect(_toggle_map)
+	_style_top_bar()
 	_map_strip.place_clicked.connect(_travel_to)
 	_room_strip = RoomStrip.new()
 	_room_strip.custom_minimum_size = _minimap.custom_minimum_size
@@ -152,7 +155,8 @@ func _update_target() -> void:
 				_target = target
 	_prompt.visible = not _target.is_empty()
 	if _prompt.visible:
-		_prompt_label.text = "%s %s" % ["Interact:" if _touch else "[F]", _target.label]
+		_key_cap.visible = not _touch
+		_prompt_label.text = ("Interact: %s" if _touch else "%s") % _target.label
 		_prompt.reset_size()
 		var screen := get_viewport().get_canvas_transform() * Vector2(_target.x, _target.top)
 		_prompt.position = screen - Vector2(_prompt.size.x / 2.0, _prompt.size.y + PROMPT_GAP)
@@ -311,8 +315,113 @@ func _travel_to(block: StreetBlock) -> void:
 	_fade_then(_enter_street.bind(block.area_id))
 
 
+## Village top bar (Chronicle 2026-12-24, tools/make_village_hud.py): the
+## place name on a village ribbon, the minimap on parchment in ink, Essence
+## on a wooden sign hanging under it, the interact prompt on a paper tag with
+## a key cap.
+func _style_top_bar() -> void:
+	var cream := Color("#fae8b4")
+	var shade := Color(0, 0, 0, 0.6)
+	# Place name ribbon.
+	var ribbon := StyleBoxTexture.new()
+	ribbon.texture = load("res://Sprites/UI/banners/x2/village.png")
+	ribbon.texture_margin_left = 52.0
+	ribbon.texture_margin_right = 52.0
+	ribbon.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+	ribbon.content_margin_left = 52.0
+	ribbon.content_margin_right = 52.0
+	ribbon.content_margin_top = 8.0
+	ribbon.content_margin_bottom = 8.0
+	var area_pill: PanelContainer = $UI/AreaPill
+	area_pill.add_theme_stylebox_override(&"panel", ribbon)
+	area_pill.offset_left = -180.0
+	area_pill.offset_right = 180.0
+	area_pill.offset_bottom = 52.0
+	for label: Label in [_area_label]:
+		label.add_theme_color_override(&"font_color", cream)
+		label.add_theme_color_override(&"font_outline_color", shade)
+		label.add_theme_constant_override(&"outline_size", 4)
+	# Parchment minimap.
+	var paper := _parchment_box()
+	paper.set_content_margin_all(10.0)
+	paper.content_margin_top = 6.0
+	($UI/MinimapPanel as PanelContainer).add_theme_stylebox_override(&"panel", paper)
+	var map_label: Label = $UI/MinimapPanel/VBox/MapLabel
+	map_label.add_theme_color_override(&"font_color", Color("#6e5a3c"))
+	map_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0))
+	_minimap.ink = true
+	# Essence on a wooden sign.
+	var sign := StyleBoxTexture.new()
+	sign.texture = load("res://Sprites/UI/village/sign.png")
+	sign.texture_margin_left = 12.0
+	sign.texture_margin_right = 12.0
+	sign.texture_margin_top = 18.0
+	sign.texture_margin_bottom = 8.0
+	sign.content_margin_left = 16.0
+	sign.content_margin_right = 16.0
+	sign.content_margin_top = 16.0
+	sign.content_margin_bottom = 6.0
+	var essence_pill: PanelContainer = $UI/EssencePill
+	essence_pill.add_theme_stylebox_override(&"panel", sign)
+	essence_pill.offset_top = 82.0
+	essence_pill.offset_bottom = 132.0
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"separation", 6)
+	essence_pill.add_child(row)
+	var icon := TextureRect.new()
+	icon.texture = load("res://Sprites/UI/icons/essence.png")
+	icon.custom_minimum_size = Vector2(24, 24)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	row.add_child(icon)
+	_essence_label.reparent(row, false)
+	_essence_label.add_theme_color_override(&"font_color", cream)
+	_essence_label.add_theme_color_override(&"font_outline_color", shade)
+	_essence_label.add_theme_constant_override(&"outline_size", 4)
+	# Interact prompt: paper tag with a key cap.
+	var tag := _parchment_box()
+	tag.content_margin_left = 8.0
+	tag.content_margin_right = 12.0
+	tag.content_margin_top = 5.0
+	tag.content_margin_bottom = 5.0
+	_prompt.add_theme_stylebox_override(&"panel", tag)
+	var prompt_row := HBoxContainer.new()
+	prompt_row.add_theme_constant_override(&"separation", 6)
+	prompt_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt.add_child(prompt_row)
+	_key_cap = Label.new()
+	_key_cap.text = "F"
+	_key_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var cap := StyleBoxTexture.new()
+	cap.texture = load("res://Sprites/UI/village/keycap.png")
+	cap.set_texture_margin_all(8.0)
+	cap.content_margin_left = 7.0
+	cap.content_margin_right = 7.0
+	cap.content_margin_top = 1.0
+	cap.content_margin_bottom = 7.0
+	_key_cap.add_theme_stylebox_override(&"normal", cap)
+	_key_cap.add_theme_color_override(&"font_color", Color("#231814"))
+	_key_cap.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0))
+	prompt_row.add_child(_key_cap)
+	_prompt_label.reparent(prompt_row, false)
+	_prompt_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_prompt_label.add_theme_color_override(&"font_color", Color("#231814"))
+	_prompt_label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0))
+
+
+func _parchment_box() -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = load("res://Sprites/UI/village/parchment.png")
+	box.set_texture_margin_all(10.0)
+	box.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	box.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	return box
+
+
 func _update_labels() -> void:
-	_essence_label.text = "✦ Essence %d" % MetaProgress.essence
+	_essence_label.text = "Essence %d" % MetaProgress.essence
 	# GDD: first visit, the guide sends the player to pick a free leader.
 	_guide_label.visible = not MetaProgress.has_starting_leader()
 	_guide_label.text = "Walk east to the Summoner Altar hall, enter it and %s at the monolith to pick your free first leader." % ("tap Interact" if _touch else "press F")

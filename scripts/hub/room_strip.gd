@@ -52,17 +52,21 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	if room == null:
 		return
+	# Ink on the parchment minimap (Chronicle 2026-12-24): the room's floor
+	# line, an arched door, stations as small inked stands, the red pin.
+	var ink := Color("#231814")
 	var ground := size.y - 6.0
-	draw_rect(Rect2(4, 4, size.x - 8, ground - 4), Color(0.18, 0.15, 0.2))
-	draw_rect(Rect2(4, ground, size.x - 8, 4), FLOOR)
-	# Door.
+	draw_line(Vector2(4, ground + 1), Vector2(size.x - 4, ground + 1), ink, 2.0)
 	var door := _x(room.door_x)
-	draw_rect(Rect2(door - 4, ground - 14, 8, 14), Color(0.08, 0.06, 0.04))
+	draw_rect(Rect2(door - 4, ground - 12, 8, 12), Color("#6e5a3c"))
+	draw_circle(Vector2(door, ground - 12), 4.0, Color("#6e5a3c"))
 	for station in room.stations:
 		var at := _x(station.x)
-		draw_rect(Rect2(at - 5, ground - 18, 10, 18), MARK)
-		draw_rect(Rect2(at - 5, ground - 18, 10, 18), Color(0, 0, 0, 0.6), false, 1.0)
+		var stand := Rect2(at - 5, ground - 16, 10, 16)
+		draw_rect(stand, Color("#e0b85a"))
+		draw_rect(stand, ink, false, 1.0)
 	if player_x >= 0.0:
-		var at := Vector2(_x(player_x), ground - 5)
-		draw_circle(at, 5.0, Color(0.85, 0.65, 1.0))
-		draw_arc(at, 5.0, 0, TAU, 16, Color.BLACK, 1.5)
+		var pin := StreetStrip.PIN
+		var pin_size := Vector2(pin.get_size()) * 0.5
+		var tip := Vector2(_x(player_x), ground + 1)
+		draw_texture_rect(pin, Rect2((tip - Vector2(pin_size.x / 2.0, pin_size.y - 1)).round(), pin_size), false)

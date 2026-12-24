@@ -19,6 +19,12 @@ var selected: StringName = &""
 var show_names := false
 ## Places are clickable (map, Builder House); otherwise any click taps.
 var clickable := false
+## Ink drawing on parchment (the village minimap; Chronicle 2026-12-24):
+## places as small inked houses tinted with their colour, the street as an
+## ink line and the summoner as the red map pin.
+var ink := false
+const INK := Color("#231814")
+const PIN := preload("res://Sprites/UI/map/pin.png")
 
 
 func _ready() -> void:
@@ -64,6 +70,9 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	if layout == null:
 		return
+	if ink:
+		_draw_ink()
+		return
 	var font := get_theme_default_font()
 	draw_rect(Rect2(0, _ground_y(), size.x, 4), GROUND)
 	var place_index := 0
@@ -91,6 +100,42 @@ func _draw() -> void:
 		var at := Vector2(player_x * _scale(), _ground_y() - 5)
 		draw_circle(at, 5.0, Color(0.85, 0.65, 1.0))
 		draw_arc(at, 5.0, 0, TAU, 16, Color.BLACK, 1.5)
+
+
+func _draw_ink() -> void:
+	var paper := Color("#f0e2bf")
+	var ground := _ground_y()
+	draw_line(Vector2(0, ground + 1), Vector2(size.x, ground + 1), INK, 2.0)
+	for i in layout.blocks.size():
+		var block := layout.blocks[i]
+		var rect := _block_rect(i)
+		rect = Rect2(rect.position.x + 1, rect.position.y + 4, rect.size.x - 2, rect.size.y - 4).abs()
+		if not block.is_place():
+			# Plain houses: a faint ink outline.
+			var faint := Color(INK, 0.35)
+			draw_rect(rect, faint, false, 1.0)
+			continue
+		var locked := not MetaProgress.has_area(block.area_id)
+		var roof := 5.0
+		var body := Rect2(rect.position + Vector2(0, roof), rect.size - Vector2(0, roof))
+		if locked:
+			_dashed(body, Color(INK, 0.6))
+		else:
+			draw_rect(body, paper.lerp(block.color, 0.55))
+			draw_rect(body, INK, false, 1.0)
+			# A tiny door.
+			var door := Rect2(body.get_center().x - 1.5, body.end.y - 5, 3, 5)
+			draw_rect(door, INK)
+		var peak := PackedVector2Array([body.position, Vector2(body.get_center().x, rect.position.y), Vector2(body.end.x, body.position.y)])
+		if not locked:
+			draw_colored_polygon(peak, block.color.darkened(0.35))
+		draw_polyline(peak, Color(INK, 0.6) if locked else INK, 1.0)
+		if block.area_id != &"" and block.area_id == selected:
+			draw_rect(rect.grow(2), Color("#b4302a"), false, 2.0)
+	if player_x >= 0.0:
+		var pin_size := Vector2(PIN.get_size()) * 0.5
+		var tip := Vector2(player_x * _scale(), ground + 1)
+		draw_texture_rect(PIN, Rect2((tip - Vector2(pin_size.x / 2.0, pin_size.y - 1)).round(), pin_size), false)
 
 
 func _dashed(rect: Rect2, color: Color) -> void:
