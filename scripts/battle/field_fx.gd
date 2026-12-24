@@ -8,13 +8,21 @@ extends Node2D
 ##            falling ash.
 ##   Earth    crystal mine: crystals pulsing and glinting, flickering mine
 ##            lanterns, floating dust.
-##   Wind     sky island: clouds and airships drifting below, birds, turning
-##            windmill sails, a waving pennant, bobbing mini islands, wind
-##            streaks and leaves.
+##   Wind     giant airship (Chronicle 2026-12-24): the field is the deck of a
+##            huge airship flying up through the sky. The sky, clouds and
+##            islands far below scroll past under it, airships and birds fly
+##            by, propellers and windmill vanes spin, pennants wave, wind
+##            streaks and leaves rush past the deck.
 ##   Thunder  temple ruins: bolts and crackles in the storm, a glowing bolt
 ##            emblem, sparks on the iron rods, heavy rain, lightning flashes.
-##   Water    storm-tossed ship: rain, sea spray, rolling foam, swaying kraken
-##            tentacles, swinging lanterns, the lighthouse beam, lightning.
+##   Water    storm-tossed ship (Chronicle 2026-12-24): the field is a ship
+##            ploughing up through a stormy sea. The sea, rocks, lighthouse
+##            and wreck scroll past under it, with a bow wave and wake; rain,
+##            sea spray, swaying kraken tentacles, swinging lanterns, the
+##            lighthouse beam and lightning.
+## Wind and Water grounds are see-through round the ship: an under layer
+## (z -1, below the ground) draws the scrolling <element>_scroll.png and
+## whatever passes below the ship.
 ## Everything sits on the 2-unit pixel grid of the ground. Back effects draw
 ## under the monsters; a front layer (rain, embers, streaks) draws over them.
 ## BoardView adds it as its first child and calls setup().
@@ -39,8 +47,8 @@ const PROPS := {
 	],
 	GameEnums.Element.WIND: [
 		["pennant_pole", Vector2(-288, -226)], ["pennant_pole", Vector2(288, -226)], ["windmill_post", Vector2(-288, 50)],
-		["windmill_post", Vector2(288, -30)], ["pennant_pole", Vector2(-288, 276)], ["pennant_pole", Vector2(288, 276)],
-		["mini_island", Vector2(-470, 150)], ["mini_island", Vector2(460, -190)],
+		["windmill_post", Vector2(288, -30)], ["pennant_pole", Vector2(-288, 276)], ["barrel", Vector2(290, 50)],
+		["barrel", Vector2(-290, -40)], ["crate", Vector2(290, 270)],
 	],
 	GameEnums.Element.THUNDER: [
 		["iron_rod", Vector2(-282, -214)], ["bolt_stone", Vector2(286, -40)], ["column_drum", Vector2(-280, 50)],
@@ -68,6 +76,16 @@ var _next_bolt := 2.0
 var _flash := 0.0
 var _airship: Texture2D
 var _front_layer := Node2D.new()
+## Below the ground (Wind, Water): the scrolling sky or sea and what passes
+## under the ship.
+var _under_layer := Node2D.new()
+var _low: Array[Dictionary] = []
+var _scroll_tex: Texture2D
+## Board units a second the sky or sea scrolls down (the ship flies or sails
+## up the screen, towards the enemy side).
+const SCROLL_SPEED := {GameEnums.Element.WIND: 90.0, GameEnums.Element.WATER: 40.0}
+## Height of a scroll tile on the board (800 art px at 2x).
+const SCROLL_TILE := 1600.0
 
 
 func _ready() -> void:
@@ -75,12 +93,16 @@ func _ready() -> void:
 	_front_layer.z_index = 3
 	_front_layer.draw.connect(_draw_front)
 	add_child(_front_layer)
+	_under_layer.z_index = -1
+	_under_layer.draw.connect(_draw_under)
+	add_child(_under_layer)
 
 
 func setup(new_element: GameEnums.Element) -> void:
 	element = new_element
 	_back.clear()
 	_front.clear()
+	_low.clear()
 	_spawn.clear()
 	_props.clear()
 	var file := FileAccess.open("res://Sprites/UI/fields/field_fx.json", FileAccess.READ)
@@ -90,6 +112,8 @@ func setup(new_element: GameEnums.Element) -> void:
 		var texture: Texture2D = load(PROPS_DIR + entry[0] + ".png")
 		_props.append({name = entry[0], pos = entry[1], tex = texture, seed = _rng.randf() * TAU})
 	_airship = load(PROPS_DIR + "airship.png") if element == GameEnums.Element.WIND else null
+	var scroll_path := "res://Sprites/UI/fields/%s_scroll.png" % ActBanner.NAMES[element]
+	_scroll_tex = load(scroll_path) if SCROLL_SPEED.has(element) and ResourceLoader.exists(scroll_path) else null
 	# Start already alive: run the particles forward a few seconds.
 	for i in 150:
 		_step(1.0 / 30.0)
@@ -99,23 +123,43 @@ func _process(delta: float) -> void:
 	_step(delta)
 	queue_redraw()
 	_front_layer.queue_redraw()
+	if _scroll_tex:
+		_under_layer.queue_redraw()
 
 
 # --- stage shapes (same as tools/make_fields.py) ---
 
-## Wind: inside the big floating island.
-func _on_island(at: Vector2) -> bool:
-	return pow(at.x / 420.0, 2) + pow((at.y - 40.0) / 500.0, 2) < 1.05
+## Half the hull's width at a board height (tools/make_fields.py
+## hull_half_width): bow at the top, rounded stern at the bottom.
+func _hull_half(y: float) -> float:
+	var bow := -600.0 if element == GameEnums.Element.WATER else -620.0
+	var stern := 470.0 if element == GameEnums.Element.WATER else 480.0
+	var stern_len := 90.0 if element == GameEnums.Element.WATER else 110.0
+	if y < bow + 300.0:
+		return 330.0 * sqrt(clampf((y - bow) / 300.0, 0.0, 1.0))
+	if y > stern:
+		return 330.0 * sqrt(clampf(1.0 - pow((y - stern) / stern_len, 2), 0.0, 1.0))
+	return 330.0
 
 
-## Water: inside the ship's hull (bow at the top).
 func _on_ship(at: Vector2, pad := 0.0) -> bool:
-	var hw := 330.0
-	if at.y < -300.0:
-		hw = 330.0 * sqrt(clampf((at.y + 600.0) / 300.0, 0.0, 1.0))
-	elif at.y > 470.0:
-		hw = 330.0 * sqrt(clampf(1.0 - pow((at.y - 470.0) / 90.0, 2), 0.0, 1.0))
-	return absf(at.x) < hw + pad
+	return absf(at.x) < _hull_half(at.y) + pad
+
+
+## How far the scroll tile has moved, snapped to the pixel grid.
+func _scroll() -> float:
+	return floorf(fmod(_time * SCROLL_SPEED.get(element, 0.0), SCROLL_TILE) / PIXEL) * PIXEL
+
+
+## Where a point of the scroll tile (board coords, tile y -800..800) is now,
+## for every copy of the tile on screen.
+func _scrolled(base: Vector2) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for k in [-1, 0, 1]:
+		var at: Vector2 = base + Vector2(0, _scroll() + k * SCROLL_TILE)
+		if at.y > BoardView.GROUND_RECT.position.y - 200 and at.y < BoardView.GROUND_RECT.end.y + 200:
+			out.append(at)
+	return out
 
 
 ## Thunder: on the temple plaza.
@@ -155,27 +199,28 @@ func _step(delta: float) -> void:
 					return _part(Vector2.ZERO, Vector2.ZERO, 0.0)
 				return _part(spots[_rng.randi() % spots.size()] + Vector2(_rng.randf_range(-10, 10), _rng.randf_range(-14, 6)), Vector2.ZERO, 0.6))
 		GameEnums.Element.WIND:
-			_emit(_back, &"cloud", 1.4, delta, func() -> Dictionary:
-				var y := _rng.randf_range(AREA.position.y, AREA.end.y)
-				var p := _part(Vector2(AREA.position.x - 60, y), Vector2(_rng.randf_range(18, 34), 0), (AREA.size.x + 120) / 18.0)
+			_emit(_low, &"cloud", 2.0, delta, func() -> Dictionary:
+				var x := _rng.randf_range(AREA.position.x - 100, AREA.end.x + 100)
+				var p := _part(Vector2(x, AREA.position.y - 80), Vector2(_rng.randf_range(-6, 6), _rng.randf_range(120, 160)), (AREA.size.y + 160) / 120.0)
 				p.size = _rng.randf_range(14, 30)
 				return p)
-			_emit(_back, &"airship", 0.05, delta, func() -> Dictionary:
+			_emit(_low, &"airship", 0.06, delta, func() -> Dictionary:
 				var left := _rng.randf() < 0.5
 				var y := _rng.randf_range(AREA.position.y + 60, AREA.end.y - 60)
 				var p := _part(Vector2(AREA.position.x - 80 if left else AREA.end.x + 80, y), Vector2(_rng.randf_range(16, 26) * (1 if left else -1), 0), (AREA.size.x + 160) / 16.0)
 				return p)
-			_emit(_back, &"bird", 0.2, delta, func() -> Dictionary:
+			_emit(_low, &"bird", 0.25, delta, func() -> Dictionary:
 				var y := _rng.randf_range(AREA.position.y + 40, AREA.end.y - 40)
-				var p := _part(Vector2(AREA.position.x, y), Vector2(_rng.randf_range(50, 80), _rng.randf_range(-8, 8)), AREA.size.x / 50.0)
+				var p := _part(Vector2(AREA.position.x, y), Vector2(_rng.randf_range(50, 80), _rng.randf_range(40, 70)), AREA.size.x / 50.0)
 				p.count = _rng.randi_range(1, 4)
 				return p)
-			_emit(_front, &"streak", 5.0, delta, func() -> Dictionary:
-				var p := _part(Vector2(AREA.position.x, _rng.randf_range(AREA.position.y, AREA.end.y)), Vector2(_rng.randf_range(260, 380), 0), AREA.size.x / 260.0)
+			# Wind rushing past the deck from bow to stern.
+			_emit(_front, &"streak", 7.0, delta, func() -> Dictionary:
+				var p := _part(Vector2(_rng.randf_range(AREA.position.x, AREA.end.x), AREA.position.y), Vector2(_rng.randf_range(-10, 10), _rng.randf_range(420, 560)), AREA.size.y / 420.0)
 				p.size = _rng.randf_range(20, 50)
 				return p)
-			_emit(_front, &"leaf", 3.0, delta, func() -> Dictionary:
-				return _part(Vector2(AREA.position.x, _rng.randf_range(AREA.position.y, AREA.end.y)), Vector2(_rng.randf_range(70, 110), _rng.randf_range(-10, 20)), AREA.size.x / 70.0))
+			_emit(_front, &"leaf", 2.5, delta, func() -> Dictionary:
+				return _part(Vector2(_rng.randf_range(AREA.position.x, AREA.end.x), AREA.position.y), Vector2(_rng.randf_range(-30, 30), _rng.randf_range(150, 220)), AREA.size.y / 150.0))
 		GameEnums.Element.THUNDER:
 			_emit(_front, &"rain", 80.0, delta, func() -> Dictionary:
 				return _part(_rand_pos(), Vector2(-70, 460), 2.4))
@@ -196,15 +241,16 @@ func _step(delta: float) -> void:
 			_emit(_front, &"rain", 70.0, delta, func() -> Dictionary:
 				return _part(_rand_pos(), Vector2(-120, 440), 2.4))
 			_emit(_front, &"spray", 10.0, delta, func() -> Dictionary:
+				# Mostly over the bow as it cuts into the waves, some along the sides.
 				var side := -1.0 if _rng.randf() < 0.5 else 1.0
-				var y := _rng.randf_range(-300, 460)
-				return _part(Vector2(side * 334.0, y), Vector2(-side * _rng.randf_range(20, 60), -_rng.randf_range(30, 70)), 0.9))
-			_emit(_back, &"foam", 6.0, delta, func() -> Dictionary:
-				var p := _part(Vector2(_rng.randf_range(AREA.position.x, AREA.end.x), AREA.position.y - 20), Vector2(_rng.randf_range(-10, 10), _rng.randf_range(40, 60)), AREA.size.y / 45.0)
+				var y := _rng.randf_range(-560, -380) if _rng.randf() < 0.55 else _rng.randf_range(-300, 460)
+				return _part(Vector2(side * (_hull_half(y) + 4.0), y), Vector2(-side * _rng.randf_range(20, 70), _rng.randf_range(-60, 20)), 0.9))
+			_emit(_low, &"foam", 8.0, delta, func() -> Dictionary:
+				var p := _part(Vector2(_rng.randf_range(AREA.position.x - 100, AREA.end.x + 100), AREA.position.y - 60), Vector2(_rng.randf_range(-6, 6), SCROLL_SPEED[element] * _rng.randf_range(1.0, 1.3)), (AREA.size.y + 120) / 40.0)
 				p.size = _rng.randf_range(10, 26)
 				return p)
 			_bolts(delta, func(at: Vector2) -> bool: return not _on_ship(at, 40.0))
-	for list in [_back, _front]:
+	for list in [_back, _front, _low]:
 		for p: Dictionary in list:
 			p.life -= delta
 			p.pos += p.vel * delta
@@ -305,10 +351,6 @@ func _draw_props() -> void:
 				draw_texture_rect(tex, Rect2(Vector2(-size.x / 2.0, -size.y), size), false)
 				draw_set_transform(Vector2.ZERO)
 				continue
-			"mini_island":
-				var bob := Vector2(0, roundf(sin(t * 0.9) * 3.0) * PIXEL)
-				draw_texture_rect(tex, Rect2(prop.pos + bob - Vector2(size.x / 2.0, size.y), size), false)
-				continue
 		var at: Vector2 = prop.pos - Vector2(size.x / 2.0, size.y)
 		draw_texture_rect(tex, Rect2(at, size), false)
 		_draw_prop_anim(prop, at, size)
@@ -361,16 +403,16 @@ func _draw_prop_anim(prop: Dictionary, at: Vector2, size: Vector2) -> void:
 			_px(at + Vector2(14 + swing, 10), Vector2(6, 10), Color("#fff4c8", flick))
 
 
-func _draw_sails(hub: Vector2, length: float, angle: float) -> void:
+func _draw_sails(hub: Vector2, length: float, angle: float, on: CanvasItem = self) -> void:
 	for k in 4:
 		var a := angle + k * TAU / 4.0
 		var dir := Vector2.from_angle(a)
 		var side := dir.orthogonal()
 		var tip := hub + dir * length
-		draw_line(hub, tip, Color("#5a3a24"), 2.0)
-		draw_colored_polygon(PackedVector2Array([hub + dir * 6.0, tip, tip + side * 7.0, hub + dir * 6.0 + side * 7.0]), Color("#f2ebda"))
-		draw_polyline(PackedVector2Array([hub + dir * 6.0, tip, tip + side * 7.0, hub + dir * 6.0 + side * 7.0, hub + dir * 6.0]), Color("#281a16"), 1.0)
-	draw_rect(Rect2(hub - Vector2(3, 3), Vector2(6, 6)), Color("#46967a"))
+		on.draw_line(hub, tip, Color("#5a3a24"), 2.0)
+		on.draw_colored_polygon(PackedVector2Array([hub + dir * 6.0, tip, tip + side * 7.0, hub + dir * 6.0 + side * 7.0]), Color("#f2ebda"))
+		on.draw_polyline(PackedVector2Array([hub + dir * 6.0, tip, tip + side * 7.0, hub + dir * 6.0 + side * 7.0, hub + dir * 6.0]), Color("#281a16"), 1.0)
+	on.draw_rect(Rect2(hub - Vector2(3, 3), Vector2(6, 6)), Color("#46967a"))
 
 
 func _draw_fire_back() -> void:
@@ -418,36 +460,89 @@ func _draw_earth_back() -> void:
 
 
 func _draw_wind_back() -> void:
-	for p in _back:
-		match p.kind:
-			&"cloud":
-				var r: float = p.size
-				for i in 3:
-					var at: Vector2 = p.pos + Vector2((i - 1) * r * 0.8, sin(p.seed + i) * r * 0.2)
-					if not _on_island(at):
-						draw_circle((at / PIXEL).floor() * PIXEL, r * (0.8 if i != 1 else 1.0), Color("#eef4fb", 0.55))
-			&"airship":
-				if _airship == null or _on_island(p.pos):
-					continue
-				var size := _airship.get_size() * PIXEL
-				var bob := roundf(sin(_time * 1.1 + p.seed) * 2.0) * PIXEL
-				var at: Vector2 = ((p.pos - size / 2.0) / PIXEL).floor() * PIXEL + Vector2(0, bob)
-				# The sprite faces left; flip it when it sails right.
-				var rect := Rect2(at + Vector2(size.x, 0), Vector2(-size.x, size.y)) if p.vel.x > 0 else Rect2(at, size)
-				draw_texture_rect(_airship, rect, false)
-			&"bird":
-				if _on_island(p.pos):
-					continue
-				for i in p.count:
-					var at: Vector2 = p.pos + Vector2(-i * 16.0, (i % 2) * 8.0)
-					var flap := 2.0 if sin(_time * 12.0 + i + p.seed) > 0 else -2.0
-					_px(at + Vector2(-6, flap), Vector2(4, 2), Color("#3a4a6a"))
-					_px(at + Vector2(-2, 0), Vector2(4, 2), Color("#3a4a6a"))
-					_px(at + Vector2(2, flap), Vector2(4, 2), Color("#3a4a6a"))
-	# The wind tower's sails on its island.
-	var mill: Array = _features.get("mill", [])
-	if mill.size() == 2:
-		_draw_sails(Vector2(mill[0], mill[1]), 44.0, _time * 1.6)
+	# Propellers on the outriggers, seen from above: a blur disc and blades.
+	for at_arr: Array in _features.get("props", []):
+		var at := Vector2(at_arr[0], at_arr[1])
+		draw_circle(at, 16.0, Color("#e8f0fa", 0.25))
+		var w := 32.0 * absf(cos(_time * 22.0 + at.y))
+		draw_rect(Rect2(at - Vector2(w / 2.0, 2), Vector2(maxf(w, 2.0), 4)), Color("#5a3a24"))
+		draw_rect(Rect2(at - Vector2(2, 2), Vector2(4, 4)), Color("#ffc860"))
+
+
+## Under the ground: the scrolling sky or sea, and everything passing below
+## the ship.
+func _draw_under() -> void:
+	if _scroll_tex == null:
+		return
+	var on := _under_layer
+	var rect := BoardView.GROUND_RECT
+	for k in [-1, 0, 1]:
+		var y: float = rect.position.y + _scroll() + k * SCROLL_TILE
+		if y < rect.end.y and y + SCROLL_TILE > rect.position.y:
+			on.draw_texture_rect(_scroll_tex, Rect2(rect.position.x, y, rect.size.x, SCROLL_TILE), false)
+	match element:
+		GameEnums.Element.WIND:
+			for mill_at in _scrolled(Vector2(_features.get("mill", [0, 9999])[0], _features.get("mill", [0, 9999])[1])):
+				_draw_sails(mill_at, 44.0, _time * 1.6, on)
+			for p in _low:
+				match p.kind:
+					&"cloud":
+						var r: float = p.size
+						for i in 3:
+							var at: Vector2 = p.pos + Vector2((i - 1) * r * 0.8, sin(p.seed + i) * r * 0.2)
+							on.draw_circle((at / PIXEL).floor() * PIXEL, r * (0.8 if i != 1 else 1.0), Color("#eef4fb", 0.55))
+					&"airship":
+						if _airship == null:
+							continue
+						var size := _airship.get_size() * PIXEL
+						var bob := roundf(sin(_time * 1.1 + p.seed) * 2.0) * PIXEL
+						var at: Vector2 = ((p.pos - size / 2.0) / PIXEL).floor() * PIXEL + Vector2(0, bob)
+						# The sprite faces left; flip it when it sails right.
+						var r2 := Rect2(at + Vector2(size.x, 0), Vector2(-size.x, size.y)) if p.vel.x > 0 else Rect2(at, size)
+						on.draw_texture_rect(_airship, r2, false)
+					&"bird":
+						for i in p.count:
+							var at: Vector2 = p.pos + Vector2(-i * 16.0, (i % 2) * 8.0)
+							var flap := 2.0 if sin(_time * 12.0 + i + p.seed) > 0 else -2.0
+							_px(at + Vector2(-6, flap), Vector2(4, 2), Color("#3a4a6a"), on)
+							_px(at + Vector2(-2, 0), Vector2(4, 2), Color("#3a4a6a"), on)
+							_px(at + Vector2(2, flap), Vector2(4, 2), Color("#3a4a6a"), on)
+		GameEnums.Element.WATER:
+			for p in _low:
+				if p.kind == &"foam":
+					var f: float = p.life / p.max
+					_px(p.pos, Vector2(p.size, 2), Color("#e8f2f6", 0.3 * minf(1.0, f * 4.0)), on)
+					_px(p.pos + Vector2(4, 2), Vector2(p.size * 0.6, 2), Color("#a8c8d8", 0.25 * minf(1.0, f * 4.0)), on)
+			_draw_wake(on)
+			if _bolt_life > 0.0 and _bolt.size() > 1:
+				on.draw_polyline(_bolt, Color("#c8b44a"), 6.0)
+				on.draw_polyline(_bolt, Color("#fff4b0"), 3.0)
+
+
+## Bow wave, foam streaming along the hull and the wake behind the stern.
+## The pattern moves with the sea so the ship reads as moving.
+func _draw_wake(on: CanvasItem) -> void:
+	var off := _scroll()
+	var step := 8.0
+	var y := -620.0
+	while y < 1000.0:
+		var world := floorf((y - off) / step)
+		var n := sin(world * 1.7) + sin(world * 0.63 + 1.3)
+		var hw := _hull_half(minf(y, 560.0))
+		for side in [-1.0, 1.0]:
+			if y < 560.0:
+				# Along the hull: wider and whiter towards the bow.
+				var bow := clampf((-250.0 - y) / 350.0, 0.0, 1.0)
+				var w := 6.0 + bow * 18.0 + maxf(n, 0.0) * 8.0
+				_px(Vector2(side * (hw + 2.0) + (0.0 if side > 0 else -w), y), Vector2(w, step), Color("#e8f2f6", 0.75 if n > -0.4 else 0.45), on)
+			else:
+				# The wake: two foam lines spreading out behind the stern.
+				var spread := 120.0 + (y - 560.0) * 0.45
+				if n > -0.6:
+					_px(Vector2(side * spread - 6.0, y), Vector2(12, step), Color("#e8f2f6", 0.6), on)
+				if n > 0.4:
+					_px(Vector2(side * spread * 0.4, y), Vector2(16, step), Color("#a8c8d8", 0.45), on)
+		y += step
 
 
 func _draw_storm_bolt() -> void:
@@ -473,20 +568,14 @@ func _draw_thunder_back() -> void:
 
 
 func _draw_water_back() -> void:
-	for p in _back:
-		if p.kind == &"foam" and not _on_ship(p.pos, 30.0):
-			var f: float = p.life / p.max
-			_px(p.pos, Vector2(p.size, 2), Color("#e8f2f6", 0.35 * minf(1.0, f * 4.0)))
-			_px(p.pos + Vector2(4, 2), Vector2(p.size * 0.6, 2), Color("#a8c8d8", 0.3 * minf(1.0, f * 4.0)))
-	_draw_storm_bolt()
-	# The lighthouse beam sweeping round.
+	# The lighthouse passing by sweeps its beam over the deck.
 	var lh: Array = _features.get("lighthouse", [])
 	if lh.size() == 2:
-		var at := Vector2(lh[0], lh[1])
-		var a := _time * 0.8
-		var reach := 700.0
-		draw_colored_polygon(PackedVector2Array([at, at + Vector2.from_angle(a - 0.12) * reach, at + Vector2.from_angle(a + 0.12) * reach]), Color("#fff4c8", 0.09))
-		draw_circle(at, 18.0, Color("#ffd878", 0.25 + 0.15 * sin(_time * 3.0)))
+		for at in _scrolled(Vector2(lh[0], lh[1])):
+			var a := _time * 0.8
+			var reach := 700.0
+			draw_colored_polygon(PackedVector2Array([at, at + Vector2.from_angle(a - 0.12) * reach, at + Vector2.from_angle(a + 0.12) * reach]), Color("#fff4c8", 0.09))
+			draw_circle(at, 18.0, Color("#ffd878", 0.25 + 0.15 * sin(_time * 3.0)))
 
 
 func _draw_front() -> void:
@@ -503,7 +592,7 @@ func _draw_front() -> void:
 				var a := clampf(sin(f * PI) * 1.2, 0, 1) * 0.5
 				_px(p.pos + Vector2(sin(_time * 1.5 + p.seed) * 6.0, 0), Vector2(2, 2), Color(0.85, 0.8, 0.95, a), on)
 			&"streak":
-				_px(p.pos, Vector2(p.size, 2), Color(1, 1, 1, 0.35), on)
+				_px(p.pos, Vector2(2, p.size), Color(1, 1, 1, 0.3), on)
 			&"leaf":
 				var at: Vector2 = p.pos + Vector2(0, sin(_time * 3.0 + p.seed) * 8.0)
 				_px(at, Vector2(4, 2), Color("#7ac87a"), on)

@@ -25,7 +25,9 @@ def rgb(h):
     return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], np.float32)
 
 
-def value_noise(seed, cell, octaves=2):
+def value_noise(seed, cell, octaves=2, wrap=False):
+    """Smooth noise. wrap=True tiles it top to bottom (H must be a multiple
+    of every octave's cell), for the scrolling sea and sky."""
     rng = np.random.default_rng(seed)
     out = np.zeros((H, W), np.float32)
     amp, total = 1.0, 0.0
@@ -36,8 +38,13 @@ def value_noise(seed, cell, octaves=2):
         y0, x0 = gy.astype(int), gx.astype(int)
         fy, fx = gy - y0, gx - x0
         fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
-        a = g[y0, x0] * (1 - fx) + g[y0, x0 + 1] * fx
-        b = g[y0 + 1, x0] * (1 - fx) + g[y0 + 1, x0 + 1] * fx
+        if wrap:
+            gh = H // c
+            ya, yb = y0 % gh, (y0 + 1) % gh
+        else:
+            ya, yb = y0, y0 + 1
+        a = g[ya, x0] * (1 - fx) + g[ya, x0 + 1] * fx
+        b = g[yb, x0] * (1 - fx) + g[yb, x0 + 1] * fx
         out += (a * (1 - fy) + b * fy) * amp
         total += amp
         amp *= 0.5
@@ -84,8 +91,28 @@ def bxy(px, py):
     return [round(float(px) * 2 + X0, 1), round(float(py) * 2 + Y0, 1)]
 
 
-def save(name, img):
-    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB").save(os.path.join(OUT, name + "_ground.png"))
+def save(name, img, alpha=None, suffix="_ground"):
+    """alpha: optional mask; where False the ground is see-through, so the
+    scrolling layer (field_fx.gd) shows under a moving ship."""
+    rgb8 = np.clip(img, 0, 255).astype(np.uint8)
+    if alpha is None:
+        Image.fromarray(rgb8, "RGB").save(os.path.join(OUT, name + suffix + ".png"))
+    else:
+        a = np.where(alpha, 255, 0).astype(np.uint8)[..., None]
+        Image.fromarray(np.concatenate([rgb8, a], 2), "RGBA").save(os.path.join(OUT, name + suffix + ".png"))
+
+
+SCROLL_H = 800  # scroll tiles: 900 x 800 art px, tiling top to bottom
+GROUND_H = 850
+
+
+def use_grid(h):
+    """Switches the pixel grid between the ground (850 tall) and a scroll
+    tile (800 tall, board y -800..800)."""
+    global H, yy, xx, BX, BY
+    H = h
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    BX, BY = xx * 2 + X0, yy * 2 + Y0
 
 
 def river_mask(cx, width, seed, wobble=18.0):
@@ -217,44 +244,76 @@ def puffy_clouds(img, seed, cell, cut, light, mid, shade):
     return c
 
 
+# ---------------------------------------------------------------- ship hulls
+def hull_half_width(by, half=330.0, bow=-600.0, stern=470.0, stern_len=90.0):
+    hw = np.where(by > bow + 300, half, half * np.sqrt(np.clip((by - bow) / 300, 0, 1)))
+    return np.where(by > stern, half * np.sqrt(np.clip(1 - ((by - stern) / stern_len) ** 2, 0, 1)), hw)
+
+
+def sea_tile():
+    """A night storm sea that tiles top to bottom; field_fx.gd scrolls it
+    down under the ship so the ship sails up the screen. Rocks with the
+    lighthouse and a wreck pass by in the margins."""
+    use_grid(SCROLL_H)
+    n = value_noise(11, 40, 3, wrap=True)
+    img = bands(n, [rgb("#14283a"), rgb("#1c3a52"), rgb("#244a66"), rgb("#2e5e7e")], [0.38, 0.5, 0.62])
+    m = value_noise(12, 80, 2, wrap=True)
+    sw = np.sin(yy * (2 * math.pi * 11 / SCROLL_H) + m * 9 + np.sin(xx * 0.02) * 2)
+    img[(sw > 0.55) & (sw < 0.8)] = img[(sw > 0.55) & (sw < 0.8)] * 0.82
+    crest_n = value_noise(13, 16, 2, wrap=True)
+    img[(sw > 0.93) & (crest_n > 0.45)] = rgb("#e8f2f6")
+    img[(sw > 0.85) & (sw <= 0.93) & (crest_n > 0.5)] = rgb("#7aa6c0")
+    img[(value_noise(19, 8, 2, wrap=True) > 0.76) & (sw > 0.6)] = rgb("#a8c8d8")
+    speckle(img, 14, 500, rgb("#c8e0ea"))
+    # lighthouse rock (left) and a broken wreck (right), passing by
+    rocks = np.zeros((H, W), bool)
+    for k, (bx, by, r) in enumerate(((-520, -470, 110), (-450, -400, 60), (-580, -380, 50), (-490, -560, 50), (-470, 300, 40))):
+        rocks |= blob(bx, by, r, r * 0.8, 60 + k, 0.3)
+    img[rocks] = rgb("#3a3e48")
+    img[rocks & ~np.roll(rocks, 2, 0)] = rgb("#6a6e7a")
+    img[rocks & ~np.roll(rocks, -3, 0)] = rgb("#1e2028")
+    img[rocks & (value_noise(61, 5, 1) > 0.65)] = rgb("#4e525e")
+    surf = ~rocks & np.roll(rocks, 3, 0) | ~rocks & np.roll(rocks, -3, 1) | ~rocks & np.roll(rocks, 3, 1)
+    img[surf] = rgb("#e8f2f6")
+    lx, ly = P(-520, -480)
+    dl = np.hypot(xx - lx, yy - ly)
+    img[dl < 16] = rgb("#e8e2d4")
+    img[(dl < 16) & (np.sin(np.arctan2(yy - ly, xx - lx) * 4) > 0) & (dl > 10)] = rgb("#c83a2c")
+    img[dl < 10] = rgb("#3a3e48")
+    img[dl < 8] = rgb("#ffd878")
+    img[dl < 4] = rgb("#fff4c8")
+    img[np.abs(dl - 16) < 0.8] = rgb("#1e2028")
+    wreck = blob(540, 330, 150, 70, 70, 0.25) & (BY < 330 + (BX - 540) * 0.4 + 20)
+    img[wreck] = rgb("#3e2618")
+    img[wreck & (np.sin((xx + yy * 0.4) * 1.0) > 0.3)] = rgb("#5a4230")
+    for bx in (490, 560, 620):
+        cx, cy = P(bx, 330 + (bx - 540) * 0.3)
+        img[(np.abs(xx - cx) < 1.5) & (np.abs(yy - cy) < 22)] = rgb("#2a1a10")
+    img[wreck & ~np.roll(wreck, 3, 0)] = rgb("#e8f2f6")
+    save("water", img, suffix="_scroll")
+    use_grid(GROUND_H)
+    return {"lighthouse": [-520, -480]}
+
+
 # ---------------------------------------------------------------- water
 def water():
-    """Storm-tossed ship (Chronicle 2026-12-24, draft): the deck of a big
-    sailing ship seen from above, bow at the top, planks running top to
-    bottom; a churning night sea with breakers and foam round the hull, a
-    lighthouse on sea rocks and a wreck in the far margins. Rain, spray,
-    lightning flashes, the lighthouse beam and tentacle sway move in game."""
-    n = value_noise(11, 36, 3)
-    img = bands(n, [rgb("#14283a"), rgb("#1c3a52"), rgb("#244a66"), rgb("#2e5e7e")], [0.38, 0.5, 0.62])
-    # breakers: curling crests along noise contours, foam behind them
-    # long swells running across, each with a curling foam crest
-    m = value_noise(12, 60, 2)
-    sw = np.sin(yy * 0.09 + m * 9 + np.sin(xx * 0.02) * 2)
-    img[(sw > 0.55) & (sw < 0.8)] = img[(sw > 0.55) & (sw < 0.8)] * 0.82
-    crest = (sw > 0.93) & (value_noise(13, 14, 2) > 0.45)
-    img[crest] = rgb("#e8f2f6")
-    img[(sw > 0.85) & (sw <= 0.93) & (value_noise(13, 14, 2) > 0.5)] = rgb("#7aa6c0")
-    foam = (value_noise(19, 6, 2) > 0.76) & (sw > 0.6)
-    img[foam] = rgb("#a8c8d8")
-    speckle(img, 14, 500, rgb("#c8e0ea"))
-    # the hull: bow at the top, flat stern at the bottom
-    hw = np.where(BY > -300, 330.0, 330.0 * np.sqrt(np.clip((BY + 600) / 300, 0, 1)))
-    hw = np.where(BY > 470, 330.0 * np.sqrt(np.clip(1 - ((BY - 470) / 90) ** 2, 0, 1)), hw)
+    """Storm-tossed ship (Chronicle 2026-12-24): the field is the deck of a
+    big sailing ship ploughing up through a stormy sea, bow at the top,
+    planks running top to bottom. Only the ship is drawn here (the sea is
+    see-through): the sea, its rocks, the lighthouse and a wreck scroll past
+    under it in game (water_scroll.png), with the bow wave and wake, rain,
+    spray, lightning and the lighthouse beam."""
+    img = np.zeros((H, W, 3), np.float32)
+    hw = hull_half_width(BY)
     inside = np.abs(BX) < hw
     wall = inside & (np.abs(BX) > hw - 18)
     rail = inside & (np.abs(BX) > hw - 26) & ~wall
     deck = inside & ~wall & ~rail
-    # wake and foam where the sea hits the hull
-    near = (~inside) & (np.abs(BX) < hw + 22) & (BY > -620) & (BY < 580)
-    img[near] = rgb("#e8f2f6")
-    img[near & (value_noise(15, 4, 1) > 0.55)] = rgb("#a8c8d8")
     img[wall] = rgb("#3e2618")
+    img[wall & (np.abs(BX) < hw - 12)] = rgb("#5a3a24")
     img[rail] = rgb("#8c6a48")
     img[rail & (np.abs(BX) > hw - 21)] = rgb("#b08c64")
-    # rail posts
-    posts = rail & ((yy.astype(int) % 22) < 3)
-    img[posts] = rgb("#5a4230")
-    # deck planks running top to bottom, 6 art px wide, staggered ends
+    img[rail & ((yy.astype(int) % 22) < 3)] = rgb("#5a4230")
     col = ((xx - W / 2) // 6).astype(int)
     rng = np.random.default_rng(16)
     offs = rng.integers(0, 70, 400)
@@ -262,24 +321,19 @@ def water():
     tone = value_noise(17, 18, 2)
     plank = np.where((tone > 0.62)[..., None], plank * 0.95, plank)
     img[deck] = plank[deck]
-    seam = deck & (((xx - W / 2) % 6) < 1)
-    img[seam] = rgb("#4a3624")
-    ends = deck & (((yy + offs[col % 400]) % 70) < 1)
-    img[ends] = rgb("#4a3624")
-    nails = deck & (((yy + offs[col % 400]) % 70) == 3) & (((xx - W / 2) % 6) == 3)
-    img[nails] = rgb("#a8a8b0")
-    # wet sheen streaks
-    wet = deck & (value_noise(18, 12, 2) > 0.7) & (((xx - W / 2) % 6) == 2)
-    img[wet] = rgb("#a07c58")
-    # bow: a short bowsprit at the top
-    bs = (np.abs(BX) < 6) & (BY < -560) & (BY > -680)
+    img[deck & (((xx - W / 2) % 6) < 1)] = rgb("#4a3624")
+    img[deck & (((yy + offs[col % 400]) % 70) < 1)] = rgb("#4a3624")
+    img[deck & (((yy + offs[col % 400]) % 70) == 3) & (((xx - W / 2) % 6) == 3)] = rgb("#a8a8b0")
+    img[deck & (value_noise(18, 12, 2) > 0.7) & (((xx - W / 2) % 6) == 2)] = rgb("#a07c58")
+    bs = (np.abs(BX) < 6) & (BY < -560) & (BY > -690)
     img[bs] = rgb("#5a4230")
-    # hatch grate near the bow
+    inside |= bs
     hx, hy = P(0, -440)
     hatch = (np.abs(xx - hx) < 18) & (np.abs(yy - hy) < 12)
+    inner = hatch & (np.abs(xx - hx) < 16) & (np.abs(yy - hy) < 10)
     img[hatch] = rgb("#3e2618")
-    img[hatch & (np.abs(xx - hx) < 16) & (np.abs(yy - hy) < 10) & (((xx - hx).astype(int) % 4 < 2) ^ ((yy - hy).astype(int) % 4 < 2))] = rgb("#8c6a48")
-    img[hatch & (np.abs(xx - hx) < 16) & (np.abs(yy - hy) < 10) & (((xx - hx).astype(int) % 4 >= 2) & ((yy - hy).astype(int) % 4 >= 2))] = rgb("#1a1008")
+    img[inner & (((xx - hx).astype(int) % 4 < 2) ^ ((yy - hy).astype(int) % 4 < 2))] = rgb("#8c6a48")
+    img[inner & (((xx - hx).astype(int) % 4 >= 2) & ((yy - hy).astype(int) % 4 >= 2))] = rgb("#1a1008")
     # main mast in the middle strip, a coiled rope round its foot
     mx, my = P(0, 0)
     dm = np.hypot(xx - mx, yy - my)
@@ -293,111 +347,64 @@ def water():
     img[(dm < 8) & (np.abs(dm - 5) < 0.7)] = rgb("#4a3624")
     img[(dm < 8) & (np.abs(dm - 7.4) < 0.7)] = rgb("#5a5a64")
     img[(np.abs(xx - mx + 2) < 2) & (np.abs(yy - my + 2) < 2)] = rgb("#8c6a48")
-    # lighthouse on jagged sea rocks (upper left) and a wreck (lower right)
-    rocks = np.zeros((H, W), bool)
-    for k, (bx, by, r) in enumerate(((-500, -470, 110), (-430, -400, 60), (-560, -380, 50), (-470, -560, 50))):
-        rocks |= blob(bx, by, r, r * 0.8, 60 + k, 0.3)
-    img[rocks] = rgb("#3a3e48")
-    img[rocks & (np.roll(rocks, 2, 0) == False)] = rgb("#6a6e7a")
-    img[rocks & (np.roll(rocks, -3, 0) == False)] = rgb("#1e2028")
-    img[rocks & (value_noise(61, 5, 1) > 0.65)] = rgb("#4e525e")
-    lx, ly = P(-500, -480)
-    dl = np.hypot(xx - lx, yy - ly)
-    img[dl < 16] = rgb("#e8e2d4")
-    img[(dl < 16) & (np.sin(np.arctan2(yy - ly, xx - lx) * 4) > 0) & (dl > 10)] = rgb("#c83a2c")
-    img[dl < 10] = rgb("#3a3e48")
-    img[dl < 8] = rgb("#ffd878")
-    img[dl < 4] = rgb("#fff4c8")
-    img[np.abs(dl - 16) < 0.8] = rgb("#1e2028")
-    wreck = blob(520, 470, 150, 70, 70, 0.25) & (BY < 470 + (BX - 520) * 0.4 + 20)
-    img[wreck] = rgb("#3e2618")
-    wplank = wreck & (np.sin((xx + yy * 0.4) * 1.0) > 0.3)
-    img[wplank] = rgb("#5a4230")
-    for bx in (470, 540, 600):
-        cx, cy = P(bx, 470 + (bx - 520) * 0.3)
-        img[(np.abs(xx - cx) < 1.5) & (np.abs(yy - cy) < 22)] = rgb("#2a1a10")
-    img[wreck & (np.roll(wreck, 3, 0) == False)] = rgb("#e8f2f6")
-    FX["water"] = {"lighthouse": [-500, -480]}
-    save("water", img)
+    # the helm at the stern
+    wx, wy = P(0, 500)
+    dw = np.hypot(xx - wx, yy - wy)
+    img[(np.abs(dw - 9) < 1.2) | ((dw < 9) & (np.abs(np.sin(np.arctan2(yy - wy, xx - wx) * 4)) < 0.25))] = rgb("#5a3a24")
+    img[(dw < 12) & (dw > 9) & (np.abs(np.sin(np.arctan2(yy - wy, xx - wx) * 4)) < 0.2)] = rgb("#8c6a48")
+    img[dw < 2.5] = rgb("#ffc860")
+    FX["water"] = sea_tile()
+    save("water", img, inside | ((dw < 12) & (np.abs(np.sin(np.arctan2(yy - wy, xx - wx) * 4)) < 0.2)))
 
 
 # ---------------------------------------------------------------- wind
-def wind():
-    """Sky island (Chronicle 2026-12-24): a grassy floating island high in
-    the sky with a plank arena on top and a compass-rose medallion in its
-    middle, a cottage island and a wind-tower island in the margins, puffy
-    clouds over deep blue below. Airships, clouds, birds, the windmill sails
-    and wind streaks move in game."""
+def sky_tile():
+    """Deep blue sky and puffy clouds that tile top to bottom; field_fx.gd
+    scrolls them down under the airship. A cottage island and a wind-tower
+    island float past far below."""
+    use_grid(SCROLL_H)
     img = np.zeros((H, W, 3), np.float32)
     img[:] = rgb("#4a86d2")
-    img[value_noise(20, 80, 2) > 0.58] = rgb("#5692da")
-    puffy_clouds(img, 21, 46, 0.5, rgb("#e8f0fa"), rgb("#c8d8ee"), rgb("#a8c2e4"))
+    img[value_noise(20, 80, 2, wrap=True) > 0.58] = rgb("#5692da")
+    n = value_noise(21, 50, 3, wrap=True)
+    cut = 0.52
+    c = n > cut
+    img[c] = rgb("#c8d8ee")
+    img[c & (np.roll(n, 3, axis=0) <= cut)] = rgb("#e8f0fa")
+    img[c & (np.roll(n, -3, axis=0) <= cut)] = rgb("#a8c2e4")
+    img[c & (n > cut + 0.1)] = rgb("#e8f0fa")
     speckle(img, 23, 200, rgb("#ffffff"))
-    FX["wind"] = {"islands": []}
 
     def island(bx, by, rx, ry, seed):
         top = blob(bx, by, rx, ry, seed, 0.12)
-        under = np.roll(top, 14 if rx > 300 else 9, axis=0) & ~top
+        under = np.roll(top, 9, axis=0) & ~top
         img[under] = rgb("#a0825f")
-        img[under & (np.roll(under, -4, 0) == False)] = rgb("#7a5f44")
+        img[under & ~np.roll(under, -4, 0)] = rgb("#7a5f44")
         img[under & (value_noise(seed + 5, 4, 1) > 0.65)] = rgb("#b89a74")
-        # hanging roots
         rng = np.random.default_rng(seed)
-        ys, xs = np.nonzero(under & (np.roll(under, -1, 0) == False))
-        for k in rng.choice(len(xs), min(len(xs), 24), replace=False):
+        ys, xs = np.nonzero(under & ~np.roll(under, -1, 0))
+        for k in rng.choice(len(xs), min(len(xs), 14), replace=False):
             x, y = xs[k], ys[k]
             img[y:min(H, y + rng.integers(3, 9)), x] = rgb("#5a3a24")
         g = value_noise(seed + 7, 6, 2)
         img[top] = rgb("#6eaa5a")
         img[top & (g > 0.6)] = rgb("#8ac46e")
         img[top & (g < 0.35)] = rgb("#5a9a4c")
-        img[top & (np.roll(top, -2, 0) == False)] = rgb("#4c7840")
-        img[top & (np.roll(top, 2, 0) == False)] = rgb("#a2d482")
-        return top
+        img[top & ~np.roll(top, -2, 0)] = rgb("#4c7840")
+        img[top & ~np.roll(top, 2, 0)] = rgb("#a2d482")
 
-    island(0, 40, 420, 500, 24)
-    # plank arena with a stone rim, planks running across
-    ar = (np.abs(BX) < 300) & (BY > -360) & (BY < 430)
-    rim = ar & ~((np.abs(BX) < 290) & (BY > -350) & (BY < 420))
-    pl = ar & ~rim
-    row = (yy // 6).astype(int)
-    rng = np.random.default_rng(25)
-    offs = rng.integers(0, 60, 400)
-    plank = np.where((row % 2 == 0)[..., None], rgb("#c8b48c"), rgb("#c0ac84"))
-    img[pl] = plank[pl]
-    img[pl & ((yy % 6) < 1)] = rgb("#9a845e")
-    img[pl & (((xx + offs[row % 400]) % 60) < 1)] = rgb("#9a845e")
-    img[pl & ((yy % 6) == 1)] = rgb("#d8c8a4")
-    img[rim] = rgb("#a8a294")
-    img[rim & ((xx.astype(int) + yy.astype(int)) % 10 == 0)] = rgb("#8a8478")
-    img[ar & (np.roll(ar, -2, 0) == False)] = rgb("#6a6458")
-    # compass-rose medallion in the middle strip
-    rose_r = np.hypot(BX, BY)
-    ang = np.arctan2(BY, BX)
-    rose = rose_r < 56
-    img[rose] = rgb("#a8b8cc")
-    img[rose & (np.abs(rose_r - 52) < 3)] = rgb("#46967a")
-    for k in range(8):
-        a = k * math.pi / 4
-        L = 50 if k % 2 == 0 else 32
-        pt = (np.abs(np.sin(ang - a)) * rose_r < (1 - rose_r / L) * 9) & (np.cos(ang - a) > 0) & (rose_r < L)
-        img[pt] = rgb("#f4f0e4") if k % 2 == 0 else rgb("#4a86d2")
-        half = pt & (np.sin(ang - a) > 0)
-        img[half] = (rgb("#d8d0bc") if k % 2 == 0 else rgb("#2e5a9a"))
-    img[rose_r < 6] = rgb("#ffc860")
-    img[np.abs(rose_r - 56) < 1.2] = rgb("#5a6478")
-    # cottage island (left) and wind-tower island (right)
-    island(-560, -170, 120, 96, 26)
-    island(560, 230, 116, 96, 27)
-    cx, cy = P(-560, -180)
+    island(-560, -420, 140, 110, 26)
+    island(580, 330, 130, 110, 27)
+    island(-470, 520, 60, 50, 28)
+    island(470, -620, 70, 56, 29)
+    cx, cy = P(-560, -430)
     roof = (np.abs(xx - cx) < 16) & (np.abs(yy - cy) < 11)
     img[roof] = rgb("#d6604f")
     img[roof & (yy < cy)] = rgb("#e8806a")
     img[roof & (np.abs(yy - cy) < 1)] = rgb("#a84a3c")
-    img[roof & ((xx.astype(int) % 3) == 0)] = img[roof & ((xx.astype(int) % 3) == 0)] * 0.88
     img[(np.abs(xx - cx - 9) < 2) & (np.abs(yy - cy + 6) < 2)] = rgb("#8a8478")
     img[(np.abs(xx - cx) < 17) & (np.abs(yy - cy - 12) < 1)] = rgb("#5a3a24")
-    tx, ty = P(560, 220)
+    tx, ty = P(580, 320)
     dt = np.hypot(xx - tx, yy - ty)
     at = np.arctan2(yy - ty, xx - tx)
     img[dt < 20] = rgb("#8a8478")
@@ -407,8 +414,107 @@ def wind():
     img[(dt < 16) & (np.sin(at * 8) > 0.85)] = rgb("#2e6e58")
     img[dt < 3] = rgb("#ffc860")
     img[np.abs(dt - 20) < 0.8] = rgb("#281a16")
-    FX["wind"]["mill"] = [560, 220]
-    save("wind", img)
+    save("wind", img, suffix="_scroll")
+    use_grid(GROUND_H)
+    return {"mill": [580, 320]}
+
+
+def wind():
+    """Giant airship (Chronicle 2026-12-24): the field is the deck of a huge
+    airship flying up through the sky, so the monsters are boarding it on
+    the move. Pale plank deck with a stone-trimmed rim, red-painted hull
+    with gold trim, a compass-rose medallion in the middle strip, the helm
+    at the stern, two long balloon envelopes riding alongside on rigging,
+    propeller outriggers. Only the ship is drawn here; the sky and the
+    islands far below scroll past in game (wind_scroll.png), with the
+    propellers turning, wind streaks, birds and passing airships."""
+    img = np.zeros((H, W, 3), np.float32)
+    hw = hull_half_width(BY, 330.0, -620.0, 480.0, 110.0)
+    inside = np.abs(BX) < hw
+    hull = inside & (np.abs(BX) > hw - 16)
+    trim = inside & (np.abs(BX) > hw - 22) & ~hull
+    deck = inside & ~hull & ~trim
+    img[hull] = rgb("#d6604f")
+    img[hull & (np.abs(BX) > hw - 6)] = rgb("#a84a3c")
+    img[hull & (np.abs(BX) < hw - 12)] = rgb("#e8806a")
+    img[hull & ((yy.astype(int) % 30) < 2)] = rgb("#ffc860")
+    img[trim] = rgb("#a8a294")
+    img[trim & ((yy.astype(int) % 10) == 0)] = rgb("#8a8478")
+    row = (yy // 6).astype(int)
+    rng = np.random.default_rng(25)
+    offs = rng.integers(0, 60, 400)
+    plank = np.where((row % 2 == 0)[..., None], rgb("#c8b48c"), rgb("#c0ac84"))
+    img[deck] = plank[deck]
+    img[deck & ((yy % 6) < 1)] = rgb("#9a845e")
+    img[deck & (((xx + offs[row % 400]) % 60) < 1)] = rgb("#9a845e")
+    img[deck & ((yy % 6) == 1)] = rgb("#d8c8a4")
+    # gold figurehead spike at the bow
+    fh = (np.abs(BX) < 5 + (BY + 620) * 0.06) & (BY < -600) & (BY > -680)
+    img[fh] = rgb("#ffc860")
+    img[fh & (BX > 0)] = rgb("#c8963c")
+    inside |= fh
+    # compass-rose medallion in the middle strip
+    rose_r = np.hypot(BX, BY)
+    ang = np.arctan2(BY, BX)
+    img[rose_r < 56] = rgb("#a8b8cc")
+    img[(rose_r < 56) & (np.abs(rose_r - 52) < 3)] = rgb("#46967a")
+    for k in range(8):
+        a = k * math.pi / 4
+        L = 50 if k % 2 == 0 else 32
+        pt = (np.abs(np.sin(ang - a)) * rose_r < (1 - rose_r / L) * 9) & (np.cos(ang - a) > 0) & (rose_r < L)
+        img[pt] = rgb("#f4f0e4") if k % 2 == 0 else rgb("#4a86d2")
+        img[pt & (np.sin(ang - a) > 0)] = (rgb("#d8d0bc") if k % 2 == 0 else rgb("#2e5a9a"))
+    img[rose_r < 6] = rgb("#ffc860")
+    img[np.abs(rose_r - 56) < 1.2] = rgb("#5a6478")
+    # helm at the stern, hatch near the bow
+    wx, wy = P(0, 520)
+    dw = np.hypot(xx - wx, yy - wy)
+    spoke = np.abs(np.sin(np.arctan2(yy - wy, xx - wx) * 4)) < 0.25
+    img[(np.abs(dw - 9) < 1.2) | ((dw < 9) & spoke)] = rgb("#5a3a24")
+    img[(dw < 12) & (dw > 9) & spoke] = rgb("#845834")
+    img[dw < 2.5] = rgb("#ffc860")
+    hx, hy = P(0, -470)
+    hatch = (np.abs(xx - hx) < 16) & (np.abs(yy - hy) < 10)
+    img[hatch] = rgb("#845834")
+    img[hatch & ((np.abs(xx - hx) > 14) | (np.abs(yy - hy) > 8))] = rgb("#5a3a24")
+    img[hatch & (np.abs(xx - hx) < 0.6)] = rgb("#5a3a24")
+    img[(np.abs(xx - hx - 3) < 1) & (np.abs(yy - hy) < 1)] = rgb("#ffc860")
+    # propeller outriggers: a strut out of each side with an engine pod
+    outrig = np.zeros((H, W), bool)
+    FXW = {"props": []}
+    for sx in (-1, 1):
+        for by in (-260, 300):
+            cx, cy = P(sx * 372, by)
+            strut = (np.abs(yy - cy) < 3) & (np.abs(BX) > 300) & (np.abs(BX) < 372) & (np.sign(BX) == sx)
+            img[strut] = rgb("#845834")
+            img[strut & (np.abs(yy - cy) < 1)] = rgb("#c8b48c")
+            pod = np.hypot((xx - cx) / 7, (yy - cy) / 13) < 1
+            img[pod] = rgb("#8a8478")
+            img[pod & (xx < cx)] = rgb("#c8c0b0")
+            img[pod & (np.abs(yy - cy + 4) < 1)] = rgb("#ffc860")
+            outrig |= strut | pod
+            FXW["props"].append([sx * 372, by - 28])
+    # two long balloon envelopes riding alongside on rigging
+    env = np.zeros((H, W), bool)
+    for sx in (-1, 1):
+        cx, cy = P(sx * 520, -20)
+        e = np.hypot((xx - cx) / 48, (yy - cy) / 300) < 1
+        stripe = (np.abs(np.sin((xx - cx) * 0.2)) < 0.3)
+        img[e] = rgb("#d6604f")
+        img[e & stripe] = rgb("#a84a3c")
+        img[e & ((xx - cx) * -sx > 18)] = rgb("#e8806a")
+        img[e & ~np.roll(e, 2, 1) | e & ~np.roll(e, -2, 1)] = rgb("#281a16")
+        fin = (np.abs(xx - cx) < 22) & (yy > cy + 250) & (yy < cy + 300) & (np.abs(xx - cx) < (yy - cy - 250) * 0.6)
+        img[fin & ~e] = rgb("#46967a")
+        env |= e | fin
+        for by in (-360, -120, 120, 360):
+            ry = P(0, by)[1]
+            rig = (np.abs(yy - ry - (np.abs(BX) - 330) * 0.15) < 0.6) & (np.abs(BX) > 330) & (np.abs(BX) < 472) & (np.sign(BX) == sx)
+            img[rig] = rgb("#5a3a24")
+            env |= rig
+    FX["wind"] = sky_tile()
+    FX["wind"].update(FXW)
+    save("wind", img, inside | outrig | env)
 
 
 # ---------------------------------------------------------------- earth
@@ -670,6 +776,8 @@ def slot(name, leader):
 
 
 for name, fn in (("fire", fire), ("water", water), ("wind", wind), ("earth", earth), ("thunder", thunder)):
+    if os.environ.get("ONLY") and os.environ["ONLY"] != name:
+        continue
     fn()
     slot(name, False).save(os.path.join(OUT, name + "_slot.png"))
     slot(name, True).save(os.path.join(OUT, name + "_leader.png"))
