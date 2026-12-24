@@ -10,7 +10,7 @@ extends RefCounted
 const DETAIL_WIDTH := 440.0
 const DIR := "res://Sprites/UI/library/"
 const CREAM := Color("#fae8b4")
-const BOOK_SIZE := Vector2(104, 172)
+const BOOK_SIZE := Vector2(120, 160)
 const LEGEND := &"icon_legend"
 
 static var selected: StringName = MetaProgress.PERK_EXTRA_LIFE
@@ -99,12 +99,12 @@ static func leather(button: Button) -> void:
 	button.add_theme_color_override(&"font_disabled_color", Color("#b0a8a0"))
 
 
-## One perk as a book on the shelf: leather spine with gold bands, its icon
-## and name, the levels as gold rings and the next cost. The selected book
-## is pulled up out of the row.
+## One perk as a book standing face out on the shelf: its cover shows the
+## icon and name, the levels as gold rings and the next cost. The selected
+## book is pulled up out of the row.
 static func _book(panel: AreaPanel, info: Dictionary) -> Button:
 	var perk: StringName = info.id
-	var book := _spine(perk, perk == selected)
+	var book := _cover(perk, perk == selected)
 	book.pressed.connect(func() -> void:
 		selected = perk
 		panel.refresh())
@@ -127,7 +127,7 @@ static func _book(panel: AreaPanel, info: Dictionary) -> Button:
 
 
 static func _legend_book(panel: AreaPanel) -> Button:
-	var book := _spine(LEGEND, selected == LEGEND)
+	var book := _cover(LEGEND, selected == LEGEND)
 	book.pressed.connect(func() -> void:
 		selected = LEGEND
 		panel.refresh())
@@ -155,9 +155,9 @@ static func _spine_label(text: String, font_size: int) -> Label:
 	return label
 
 
-## A book spine button in the colours of perk `id`'s icon, with a motif from
-## the icon down the spine; pulled up when chosen.
-static func _spine(id: StringName, chosen: bool) -> Button:
+## A book standing face out: its front cover in the colours of perk `id`'s
+## icon (tools/make_library_ui.py); pulled up when chosen.
+static func _cover(id: StringName, chosen: bool) -> Button:
 	var book := Button.new()
 	book.toggle_mode = true
 	book.button_pressed = chosen
@@ -165,7 +165,7 @@ static func _spine(id: StringName, chosen: bool) -> Button:
 	book.custom_minimum_size = BOOK_SIZE
 	for state in ["normal", "hover", "pressed"]:
 		var spine := StyleBoxTexture.new()
-		spine.texture = load(DIR + "spine_%s.png" % id)
+		spine.texture = load(DIR + "cover_%s.png" % id)
 		# Drawn at the book's exact size, so no slicing.
 		if state == "hover":
 			spine.modulate_color = Color(1.15, 1.15, 1.15)
@@ -178,9 +178,10 @@ static func _spine(id: StringName, chosen: bool) -> Button:
 	book.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 8
-	box.offset_right = -8
-	box.offset_top = 18 - (12 if chosen else 0)
+	# Inside the gold border, right of the binding.
+	box.offset_left = 24
+	box.offset_right = -10
+	box.offset_top = 16 - (12 if chosen else 0)
 	box.offset_bottom = -16 - (12 if chosen else 0)
 	box.add_theme_constant_override(&"separation", 4)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE

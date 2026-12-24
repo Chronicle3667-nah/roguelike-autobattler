@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cispa60ewlrc8"
-path="res://.godot/imported/spine_fair_price.png-825ed9f5c9af62060cf7afcae8152000.ctex"
+uid="uid://ucpvbrtv0wkb"
+path="res://.godot/imported/cover_essence_bonus.png-90f2891d761360c555c960ad3d0a800a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Sprites/UI/library/spine_fair_price.png"
-dest_files=["res://.godot/imported/spine_fair_price.png-825ed9f5c9af62060cf7afcae8152000.ctex"]
+source_file="res://Sprites/UI/library/cover_essence_bonus.png"
+dest_files=["res://.godot/imported/cover_essence_bonus.png-90f2891d761360c555c960ad3d0a800a.ctex"]
 
 [params]
 

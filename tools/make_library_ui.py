@@ -165,7 +165,7 @@ print("ok")
 
 # --- Perk icons and themed book spines (Chronicle 2026-12-24) ---------------
 # Each perk gets its own 16x16 icon and a spine in the same colours, with a
-# small motif from the icon scattered down the spine.
+# small motif from the icon tooled in the cover's corners.
 
 ICONS = {
     "extra_life": ([
@@ -352,40 +352,62 @@ def perk_icons():
         save(im, "icon_%s.png" % name)
 
 
-def themed_spines():
-    # Drawn at the book's full size (52x86 at 1x = 104x172 on screen) so the
-    # motif never stretches: gold bands top and bottom, a lighter and a
-    # darker edge, and the icon's motif in a scattered pattern down the
-    # middle (kept clear where the icon and name sit).
-    W, H = 52, 86
+def covers():
+    # Books standing face out on the shelf (Chronicle 2026-12-24): the front
+    # cover in the icon's colours, the binding down the left edge, cream page
+    # edges on the right and bottom, gold-tooled corners, a framed title
+    # panel and the icon's motif tooled in the corners. Drawn at the book's
+    # full size (60x80 at 1x = 120x160 on screen) so nothing stretches.
+    W, H = 60, 80
+    PAGE, PAGE_DARK = (236, 224, 196), (196, 180, 150)
     for name, (base, light, dark, band, motif_color) in SPINES.items():
         im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         px = im.load()
         motif = MOTIFS[name]
-        for y in range(H):
-            for x in range(W):
-                if x in (0, W - 1) or y in (0, H - 1):
+        cw, ch = W - 3, H - 3          # cover size; pages peek out 2 px
+        # page block behind the cover (right and bottom)
+        for y in range(3, H):
+            for x in range(3, W):
+                edge = x == W - 1 or y == H - 1
+                px[x, y] = INK if edge else ((PAGE_DARK if (x + y) % 2 else PAGE) + (255,))
+        for y in range(ch):
+            for x in range(cw):
+                if x in (0, cw - 1) or y in (0, ch - 1):
                     c = INK
-                elif y in (4, 6, H - 7, H - 5):
-                    c = band + (255,)
-                elif y in (5, H - 6):
-                    c = tuple(max(0, v - 50) for v in band) + (255,)
-                elif x in (1, 2):
+                elif x <= 6:
+                    # binding: rounded spine with raised bands
+                    c = (dark if x in (1, 6) else light if x == 3 else base)
+                    if y % 12 in (5, 6):
+                        c = band if y % 12 == 5 else tuple(max(0, v - 50) for v in band)
+                    c = c + (255,)
+                elif x == 7:
+                    c = INK
+                elif y == 1 or x == 8:
                     c = light + (255,)
-                elif x in (W - 2, W - 3):
+                elif y == ch - 2 or x == cw - 2:
                     c = dark + (255,)
                 else:
                     c = base + (255,)
                 px[x, y] = c
-        # motif stamps on a staggered grid, below the title area
-        for row, sy in enumerate(range(40, H - 16, 7)):
-            for sx in range(8 + (4 if row % 2 else 0), W - 10, 9):
-                for my in range(3):
-                    for mx in range(3):
-                        if motif[my][mx] == "X":
-                            px[sx + mx, sy + my] = motif_color + (255,)
-        save(im, "spine_%s.png" % name)
+        # gold tooled border
+        for y in range(4, ch - 4):
+            for x in range(11, cw - 3):
+                if (x in (11, cw - 4) or y in (4, ch - 5)) and (x + y) % 2 == 0:
+                    px[x, y] = band + (255,)
+        # gold corner pieces
+        for cx, cy, dx, dy in ((cw - 2, 1, -1, 1), (cw - 2, ch - 2, -1, -1)):
+            for i in range(5):
+                px[cx + dx * i, cy] = band + (255,)
+                px[cx, cy + dy * i] = band + (255,)
+            px[cx + dx, cy + dy] = band + (255,)
+        # motif tooled in the four inner corners
+        for mx0, my0 in ((14, 7), (cw - 9, 7), (14, ch - 10), (cw - 9, ch - 10)):
+            for my in range(3):
+                for mx in range(3):
+                    if motif[my][mx] == "X":
+                        px[mx0 + mx, my0 + my] = motif_color + (255,)
+        save(im, "cover_%s.png" % name)
 
 
 perk_icons()
-themed_spines()
+covers()

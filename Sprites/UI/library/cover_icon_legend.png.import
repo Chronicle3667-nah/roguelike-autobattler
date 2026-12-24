@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cd8g25tf0ow4c"
-path="res://.godot/imported/spine_icon_legend.png-edd557e00c6e3bf510ec0099db5dfdfa.ctex"
+uid="uid://di0rco0h3s2bx"
+path="res://.godot/imported/cover_icon_legend.png-6255c507ee65fa33dffcf2cfdaa68000.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Sprites/UI/library/spine_icon_legend.png"
-dest_files=["res://.godot/imported/spine_icon_legend.png-edd557e00c6e3bf510ec0099db5dfdfa.ctex"]
+source_file="res://Sprites/UI/library/cover_icon_legend.png"
+dest_files=["res://.godot/imported/cover_icon_legend.png-6255c507ee65fa33dffcf2cfdaa68000.ctex"]
 
 [params]
 
