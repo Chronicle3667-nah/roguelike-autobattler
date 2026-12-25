@@ -61,7 +61,7 @@ func show_gear(inventory: Array[GearData], items: Array = []) -> void:
 			_slots.add_child(_item_slot(items[i - inventory.size()]))
 		else:
 			var empty := PanelContainer.new()
-			empty.theme_type_variation = &"SlotPanel"
+			empty.theme_type_variation = &"LeatherSlot"
 			empty.custom_minimum_size = SLOT_SIZE
 			empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_slots.add_child(empty)
@@ -76,10 +76,11 @@ func show_bag(bag: Array) -> void:
 			var button := _item_slot(bag[i])
 			button.add_theme_color_override(&"font_color", ItemBagFullDialog.COLOR)
 			button.custom_minimum_size = BAG_SLOT_SIZE
+			button.theme_type_variation = &"LeatherHealSlotButton"
 			_bag_row.add_child(button)
 		else:
 			var empty := PanelContainer.new()
-			empty.theme_type_variation = &"SlotPanel"
+			empty.theme_type_variation = &"LeatherHealSlot"
 			empty.custom_minimum_size = BAG_SLOT_SIZE
 			empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			empty.tooltip_text = "Item bag (healing items)"
@@ -106,14 +107,15 @@ func discard_at(screen_pos: Vector2) -> bool:
 ## The old drag-instruction line becomes the discard drop zone: dashed red
 ## box like the shop's Sell basket.
 func _style_discard_zone() -> void:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(DISCARD_COLOR, 0.08)
-	box.border_color = DISCARD_COLOR
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(4)
-	box.set_content_margin_all(4)
+	# Worn leather kit (Chronicle 2026-12-23): a sunken oxblood leather pocket.
+	var box := StyleBoxTexture.new()
+	box.texture = preload("res://Sprites/UI/leather/x2/discard.png")
+	box.set_texture_margin_all(12.0)
+	box.set_content_margin_all(6.0)
+	box.content_margin_left = 4.0
+	box.content_margin_right = 4.0
 	_hint.add_theme_stylebox_override(&"normal", box)
-	_hint.add_theme_color_override(&"font_color", DISCARD_COLOR)
+	_hint.add_theme_color_override(&"font_color", Color("#f2b8a0"))
 	_hint.custom_minimum_size.y = 36
 	_hint.tooltip_text = "Drop a gear piece here to discard it (no Gold). Sell gear in a shop instead to get Gold."
 	_hint.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -135,11 +137,11 @@ func flash_slot(index: int) -> void:
 func _gear_slot(index: int, piece: GearData) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = SLOT_SIZE
-	# The gear sprite fills the slot; the name is on hover.
-	GearIcon.apply(button, piece, 2)
+	# The gear sprite on a grey metal medallion; the name is on hover.
+	button.icon = PillMaker.item_badge(&"gear", piece.icon, 2)
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.tooltip_text = piece.display_name
-	button.theme_type_variation = &"SlotButton"
+	button.theme_type_variation = &"LeatherSlotButton"
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD
 	button.clip_text = true
 	button.focus_mode = Control.FOCUS_NONE
@@ -156,9 +158,10 @@ func _gear_slot(index: int, piece: GearData) -> Button:
 func _item_slot(item: ItemData) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = SLOT_SIZE
-	# Last word only ("Serum", "Stone"): the slot is small.
-	button.text = item.display_name.get_slice(" ", item.display_name.get_slice_count(" ") - 1)
-	button.theme_type_variation = &"SlotButton"
+	# Item icon on its medallion (purple mutation, green healing); name on hover.
+	button.icon = PillMaker.item_data_badge(item)
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.theme_type_variation = &"LeatherSlotButton"
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD
 	button.clip_text = true
 	button.focus_mode = Control.FOCUS_NONE

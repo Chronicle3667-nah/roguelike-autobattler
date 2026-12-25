@@ -24,6 +24,13 @@ const CARD_SIZE := Vector2(150, 150)
 
 func _ready() -> void:
 	hide()
+	# The title, cards and buttons on a paper sheet (Chronicle 2026-12-23).
+	var vbox: VBoxContainer = $Overlay/Center/VBox
+	var sheet := PanelContainer.new()
+	$Overlay/Center.add_child(sheet)
+	vbox.reparent(sheet, false)
+	JournalTheme.paper(sheet)
+	JournalTheme.paper(_show_button)
 	_reroll_button.pressed.connect(reroll_requested.emit)
 	_skip_button.pressed.connect(_on_pick.bind(null))
 	_hide_button.pressed.connect(_set_hidden.bind(true))
@@ -43,16 +50,12 @@ func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full
 		column.add_theme_constant_override(&"separation", 6)
 		_cards.add_child(column)
 		if option is ItemData:
-			# A mutation item (boss chest, purple) or a healing item (green):
-			# its name on a plain card.
-			var item_card := Button.new()
+			# A mutation item (boss chest, purple) or a healing item (green),
+			# on the same card kit as monsters and gear.
+			var item_card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
 			item_card.custom_minimum_size = CARD_SIZE
-			item_card.focus_mode = Control.FOCUS_NONE
-			item_card.text = option.display_name
-			item_card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			item_card.add_theme_color_override(&"font_color", ItemBagFullDialog.COLOR if option.is_healing() else MutationMark.COLOR)
-			RichTip.set_tip(item_card, "[b]%s[/b]\n%s" % [option.display_name, Readable.format(option.description)])
 			column.add_child(item_card)
+			item_card.set_item(option)
 			item_card.pressed.connect(_on_pick.bind(option))
 		elif option is GearData:
 			var gear_card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
@@ -69,6 +72,11 @@ func open(title: String, options: Array, reroll_cost: int, gold: int, bench_full
 			card.pressed.connect(_on_pick.bind(option))
 		var hint := Label.new()
 		hint.text = hints[i] if i < hints.size() else ""
+		# Gear and items also say what they do (Chronicle 2026-12-23).
+		if option is GearData or option is ItemData:
+			var what := Readable.plain(option.description)
+			if what != "" and what != hint.text:
+				hint.text = what if hint.text == "" else "%s\n%s" % [hint.text, what]
 		hint.theme_type_variation = &"MutedLabel"
 		hint.custom_minimum_size.x = CARD_SIZE.x
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

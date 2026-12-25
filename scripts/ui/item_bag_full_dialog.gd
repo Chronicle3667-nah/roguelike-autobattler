@@ -19,6 +19,7 @@ static func ask(host: Node, item: ItemData, can_use: bool) -> Array:
 	var dialog := ItemBagFullDialog.new()
 	host.add_child(dialog)
 	dialog._build(item, can_use)
+	JournalTheme.ink_colors(dialog)
 	var answer: Array = await dialog._answered
 	dialog.queue_free()
 	return answer
@@ -37,6 +38,7 @@ func _build(item: ItemData, can_use: bool) -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = 560.0
 	center.add_child(panel)
+	JournalTheme.paper(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 10)
 	panel.add_child(box)
@@ -72,11 +74,14 @@ func _build(item: ItemData, can_use: bool) -> void:
 		var owned := RunState.bag[i]
 		var button := Button.new()
 		button.text = owned.display_name
+		button.icon = PillMaker.item_data_badge(owned)
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.toggle_mode = true
 		button.button_group = group
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = ITEM_SIZE
-		button.theme_type_variation = &"SlotButton"
+		button.theme_type_variation = &"LeatherHealSlotButton"
 		RichTip.set_tip(button, "[b]%s[/b]\n%s" % [owned.display_name, Readable.format(owned.description)])
 		button.add_theme_font_size_override(&"font_size", 12)
 		button.add_theme_color_override(&"font_color", COLOR)

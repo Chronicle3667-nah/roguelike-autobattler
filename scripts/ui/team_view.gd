@@ -6,6 +6,8 @@ extends Control
 ## evolution progress, active synergies).
 
 @onready var _board: TeamBoard = %Board
+## Live picture of the team on the act's ground (Chronicle 2026-12-23).
+var _showcase := TeamShowcase.new()
 @onready var _status: RichTextLabel = %Status
 @onready var _backpack_title: Label = %BackpackTitle
 @onready var _backpack: HFlowContainer = %Backpack
@@ -15,6 +17,35 @@ extends Control
 
 func _ready() -> void:
 	hide()
+	# Worn leather backpack (Chronicle 2026-12-23): the gear list sits on leather.
+	var leather := PanelContainer.new()
+	# Keeps the game kit (leather chips) inside the paper side page.
+	leather.theme = preload("res://resources/ui/game_theme.tres")
+	leather.theme_type_variation = &"LeatherPanel"
+	_backpack.add_sibling(leather)
+	_backpack.reparent(leather)
+	_board.add_sibling(_showcase)
+	_showcase.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_showcase.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_board.hide()
+	# Leather frame with the run status on a paper page (Chronicle 2026-12-23).
+	var panel: PanelContainer = $Panel
+	panel.theme_type_variation = &"LeatherPanel"
+	_close_button.theme_type_variation = &"LeatherButton"
+	var side: VBoxContainer = $Panel/VBox/Body/Side
+	var page := PanelContainer.new()
+	page.custom_minimum_size.x = side.custom_minimum_size.x
+	side.add_sibling(page)
+	side.reparent(page, false)
+	side.custom_minimum_size.x = 0.0
+	JournalTheme.paper(page)
+	page.get_theme_stylebox(&"panel").set_content_margin_all(18.0)
+	_status.fit_content = true
+	# The window fits its content, centred.
+	for side_name in ["offset_left", "offset_right", "offset_top", "offset_bottom"]:
+		panel.set(side_name, 0.0)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_close_button.pressed.connect(hide)
 	_dim.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed:
@@ -28,17 +59,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func open() -> void:
-	_board.show_roster(RunState.roster)
-	_status.text = _status_text()
+	_showcase.show_roster(RunState.roster)
+	_status.text = Readable.on_parchment(_status_text())
 	_backpack_title.text = "GEAR BACKPACK %d/%d" % [RunState.gear_inventory.size(), GameData.balance.backpack_size]
 	for child in _backpack.get_children():
 		child.queue_free()
 	for piece in RunState.gear_inventory:
 		var chip := Button.new()
-		chip.flat = true
+		chip.theme_type_variation = &"LeatherChipButton"
+		chip.custom_minimum_size.y = GearPanel.SLOT_SIZE.y  # room for the stitching
 		chip.focus_mode = Control.FOCUS_NONE
 		chip.text = piece.display_name
-		GearIcon.apply(chip, piece, 2)
+		chip.icon = PillMaker.item_badge(&"gear", piece.icon, 2)
 		RichTip.set_tip(chip, MonsterInfo.describe_gear_bb(piece))
 		chip.add_theme_color_override(&"font_color", GearPanel.TIER_COLORS[piece.tier - 1])
 		chip.add_theme_font_size_override(&"font_size", 13)

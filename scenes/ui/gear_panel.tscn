@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://Sprites/UI/icons/recipes.png" id="icon_recipes"]
 
 [node name="GearPanel" type="PanelContainer"]
+theme_type_variation = &"LeatherPanel"
 custom_minimum_size = Vector2(220, 0)
 script = ExtResource("1_gear")
 
@@ -33,6 +34,7 @@ vertical_alignment = 1
 autowrap_mode = 3
 
 [node name="RecipesButton" type="Button" parent="VBox/Footer"]
+theme_type_variation = &"LeatherButton"
 icon = ExtResource("icon_recipes")
 unique_name_in_owner = true
 layout_mode = 2

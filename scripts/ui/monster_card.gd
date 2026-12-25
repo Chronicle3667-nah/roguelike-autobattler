@@ -51,7 +51,7 @@ func _ready() -> void:
 		_name_font.fixed_size = 0
 		_name_font.clear_cache()  # the copy carries glyphs cached at the fixed size
 	_traits_pill.add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
-	_stars_pill.add_theme_stylebox_override(&"panel", _pill_style())
+	_stars_pill.add_theme_stylebox_override(&"panel", _star_tab_style())
 	_name_label.add_theme_font_override(&"font", _name_font)
 	_name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_name_label.clip_text = true
@@ -111,10 +111,35 @@ func set_gear(piece: GearData, price_text := "") -> void:
 	_gear_stats.text = "[center]%s[/center]" % Readable.on_parchment(MonsterInfo.stats_bbcode(piece).trim_suffix("."))
 	_show_traits(null)
 	_stars_pill.visible = true
-	_stars.text = "[center][color=#f3e7c9]T%d[/color][/center]" % piece.tier
+	_stars.text = "[center][color=#231b17]T%d[/color][/center]" % piece.tier
 	GoldText.apply(_price_label, price_text)
 	_price_label.visible = price_text != ""
 	RichTip.set_tip(self, MonsterInfo.describe_gear_bb(piece))
+	_fit_height()
+
+
+## Items (healing, mutation) on the same card kit (Chronicle 2026-12-23): the
+## item on its medallion (green healing, purple mutation), its name and
+## what it does under it.
+func set_item(item: ItemData, price_text := "") -> void:
+	monster = null
+	gear = null
+	disabled = false
+	if not is_node_ready():
+		await ready
+	_show_gear_parts(true)
+	_icon.monster = null
+	_gear_sprite.texture = PillMaker.item_data_badge(item, 2)
+	_name_label.text = item.display_name
+	_name_label.modulate = Color.WHITE
+	_rarity_label.text = ""
+	_rarity_label.visible = false
+	_gear_stats.text = "[center]%s[/center]" % Readable.on_parchment(Readable.format(item.description))
+	_show_traits(null)
+	_stars_pill.visible = false
+	GoldText.apply(_price_label, price_text)
+	_price_label.visible = price_text != ""
+	RichTip.set_tip(self, "[b]%s[/b]\n%s" % [item.display_name, Readable.format(item.description)])
 	_fit_height()
 
 
@@ -259,6 +284,17 @@ static func _trait_pill_style(color: Color) -> StyleBoxFlat:
 	return box
 
 
+## Hand-drawn star pill (kit mix, tools/make_kit_mix.py): gold-rimmed parchment tab.
+static func _star_tab_style() -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = preload("res://Sprites/UI/kit_mix/tab.png")
+	box.set_texture_margin_all(4.0)
+	box.set_content_margin_all(3.0)
+	box.content_margin_left = 4.0
+	box.content_margin_right = 4.0
+	return box
+
+
 static func _pill_style() -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color("#5a4632")
@@ -281,18 +317,14 @@ func _show_traits(data: MonsterData) -> void:
 	var traits := [[Readable.element_icon_path(data.element), GameEnums.element_name(data.element), GameEnums.element_color(data.element)],
 		[Readable.class_icon_path(data.monster_class), GameEnums.class_name_of(data.monster_class), CLASS_COLORS[data.monster_class]]]
 	for entry in traits:
+		# Hand-drawn synergy badge: medallion in the trait color, icon baked in.
 		var icon := TextureRect.new()
-		icon.texture = load(entry[0])
-		icon.custom_minimum_size = Vector2(16, 16)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture = PillMaker.badge(entry[2], entry[0])
+		icon.custom_minimum_size = Vector2(PillMaker.CIRCLE, PillMaker.CIRCLE)
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		icon.tooltip_text = entry[1]
 		icon.mouse_filter = Control.MOUSE_FILTER_PASS
-		var pill := PanelContainer.new()
-		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pill.add_theme_stylebox_override(&"panel", _trait_pill_style(entry[2]))
-		pill.add_child(icon)
-		_traits.add_child(pill)
+		_traits.add_child(icon)
 	if not MonsterInfo.is_leader_form(data):
 		_stars.text = MonsterInfo.form_stars_bb(data)
 

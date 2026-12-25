@@ -18,6 +18,7 @@ static func ask(host: Node, piece: GearData, can_equip: bool) -> Array:
 	var dialog := BackpackFullDialog.new()
 	host.add_child(dialog)
 	dialog._build(piece, can_equip)
+	JournalTheme.ink_colors(dialog)
 	var answer: Array = await dialog._answered
 	dialog.queue_free()
 	return answer
@@ -36,6 +37,7 @@ func _build(piece: GearData, can_equip: bool) -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = 560.0
 	center.add_child(panel)
+	JournalTheme.paper(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 10)
 	panel.add_child(box)
@@ -80,11 +82,12 @@ func _build(piece: GearData, can_equip: bool) -> void:
 		var button := Button.new()
 		button.text = owned.display_name
 		GearIcon.apply(button, owned, 2, true)
+		button.icon = PillMaker.item_badge(&"gear", owned.icon, 2)
 		button.toggle_mode = true
 		button.button_group = group
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = PIECE_SIZE
-		button.theme_type_variation = &"SlotButton"
+		button.theme_type_variation = &"LeatherSlotButton"
 		RichTip.set_tip(button, MonsterInfo.describe_gear_bb(owned))
 		button.add_theme_font_size_override(&"font_size", 12)
 		button.add_theme_color_override(&"font_color", GearPanel.TIER_COLORS[owned.tier - 1])

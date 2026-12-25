@@ -10,78 +10,89 @@ area_id = &"builder_house"
 display_name = "Builder House"
 size = Vector2(400, 420)
 color = Color(0.55, 0.4, 0.25, 1)
+art = &"builder_house"
 
 [sub_resource type="Resource" id="Block_1"]
 script = ExtResource("2_block")
 kind = 3
 size = Vector2(240, 270)
 color = Color(0.3, 0.42, 0.36, 1)
+art = &"npc_house_wide"
 
 [sub_resource type="Resource" id="Block_2"]
 script = ExtResource("2_block")
 kind = 0
 area_id = &"library"
 display_name = "Library"
-size = Vector2(400, 430)
+size = Vector2(560, 520)
 color = Color(0.3, 0.4, 0.65, 1)
+art = &"library"
 
 [sub_resource type="Resource" id="Block_3"]
 script = ExtResource("2_block")
 kind = 3
 size = Vector2(150, 330)
 color = Color(0.42, 0.36, 0.3, 1)
+art = &"npc_house_narrow"
 
 [sub_resource type="Resource" id="Block_4"]
 script = ExtResource("2_block")
 kind = 0
 area_id = &"research_center"
 display_name = "Research Center"
-size = Vector2(420, 440)
+size = Vector2(540, 510)
 color = Color(0.3, 0.55, 0.4, 1)
+art = &"research_center"
 
 [sub_resource type="Resource" id="Block_5"]
 script = ExtResource("2_block")
 kind = 2
 area_id = &"gate"
 display_name = "Summoning Gate"
-size = Vector2(340, 400)
+size = Vector2(380, 430)
 color = Color(0.55, 0.12, 0.18, 1)
+art = &"summoning_gate"
 
 [sub_resource type="Resource" id="Block_6"]
 script = ExtResource("2_block")
 kind = 3
 size = Vector2(170, 350)
 color = Color(0.36, 0.3, 0.42, 1)
+art = &"npc_house_tall"
 
 [sub_resource type="Resource" id="Block_7"]
 script = ExtResource("2_block")
 kind = 0
 area_id = &"summoner_altar"
 display_name = "Summoner Altar"
-size = Vector2(460, 460)
+size = Vector2(520, 480)
 color = Color(0.36, 0.25, 0.53, 1)
+art = &"summoner_altar"
 
 [sub_resource type="Resource" id="Block_8"]
 script = ExtResource("2_block")
 kind = 1
 area_id = &"blacksmith"
 display_name = "Blacksmith"
-size = Vector2(280, 270)
+size = Vector2(350, 310)
 color = Color(0.48, 0.32, 0.22, 1)
+art = &"blacksmith"
 
 [sub_resource type="Resource" id="Block_9"]
 script = ExtResource("2_block")
 kind = 3
 size = Vector2(260, 260)
 color = Color(0.3, 0.38, 0.42, 1)
+art = &"npc_house_square"
 
 [sub_resource type="Resource" id="Block_10"]
 script = ExtResource("2_block")
 kind = 1
 area_id = &"shop"
 display_name = "Shop"
-size = Vector2(280, 270)
+size = Vector2(340, 300)
 color = Color(0.6, 0.48, 0.2, 1)
+art = &"shop"
 
 [resource]
 script = ExtResource("1_layout")

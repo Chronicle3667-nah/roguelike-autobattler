@@ -18,6 +18,16 @@ const BOSS_SCALE := 1.5
 const START_RADIUS := 18.0
 ## The summoner figure (hub placeholder) drawn smaller on the map.
 const SUMMONER_SCALE := 0.6
+## Parchment map sheet: covers x -155..1145 of the canvas (tools/make_map.py).
+const SHEET_LEFT := -155.0
+const SHEET_WIDTH := 1300.0
+const INK := Color(0.23, 0.16, 0.11)
+const START_TEX := preload("res://Sprites/UI/map/node_start.png")
+## Trails stop short of the landmarks.
+const TRAIL_GAP := 30.0
+
+var _sheet: Texture2D
+var _pin: MapPin
 
 var _map: ActMap
 var _positions: Dictionary = {}  # MapNode -> Vector2 centre
@@ -27,6 +37,7 @@ var _summoner: Summoner
 
 func build(map: ActMap) -> void:
 	_map = map
+	_sheet = load("res://Sprites/UI/map/sheet_%s.png" % ActBanner.NAMES[map.theme])
 	for child in get_children():
 		child.queue_free()
 	_positions.clear()
@@ -61,14 +72,16 @@ func build(map: ActMap) -> void:
 	_info_label = Label.new()
 	_info_label.hide()
 	add_child(_info_label)
-	# GDD round 7: the player's sprite stands on the current node.
-	_summoner = Summoner.new()
-	_summoner.can_move = false
-	_summoner.scale = Vector2.ONE * SUMMONER_SCALE
+	# The leader's pin stands on the current node (Chronicle 2026-12-23;
+	# was the summoner sprite).
 	var here: MapNode = map.current if map.current else map.start
 	if here and _positions.has(here):
-		_summoner.position = _positions[here] + Vector2(0, NODE_SIZE.y * 0.25)
-		add_child(_summoner)
+		_pin = MapPin.new()
+		var form := RunState.leader.current_form().monster if RunState.leader else null
+		_pin.setup(form, RunState.leader.data.element if RunState.leader else map.theme)
+		# Tip just above the landmark, so the landmark stays visible.
+		_pin.position = _positions[here] + Vector2(0, -26.0 if here != map.start else 2.0)
+		add_child(_pin)
 	queue_redraw()
 
 
@@ -128,18 +141,43 @@ func current_row_y() -> float:
 func _draw() -> void:
 	if _map == null:
 		return
-	# The path taken is a solid line; the ways on from the current node are
-	# brighter dashes; all other paths are faint dashes.
+	if _sheet:
+		draw_texture_rect(_sheet, Rect2(SHEET_LEFT, 0.0, SHEET_WIDTH, size.y), false)
+	# Ink trails: the path taken is solid ink; the ways on from the current
+	# node are dark dashes; all other paths are faint dashes.
+	var here := _map.current if _map.current else _map.start
 	for node: MapNode in _positions:
 		for next in node.next:
-			if node.visited and next.visited:
-				draw_line(_positions[node], _positions[next], Color(1, 1, 1, 0.9), 3.0)
+			var from: Vector2 = _positions[node]
+			var to: Vector2 = _positions[next]
+			if node.visited and next.visited or node == _map.start and next.visited:
+				_ink_trail(from, to, Color(INK, 0.9), 3.0, false)
 			else:
-				var here := _map.current if _map.current else _map.start
-				var alpha := 0.6 if here == node else 0.25
-				draw_dashed_line(_positions[node], _positions[next], Color(1, 1, 1, alpha), 2.0, 8.0)
-	# The empty starting node (no type yet; reserved for a future pick).
+				_ink_trail(from, to, Color(INK, 0.85 if here == node else 0.32), 2.0, true)
+	# The starting node: a small summoning circle.
 	if _map.start and _positions.has(_map.start):
 		var c: Vector2 = _positions[_map.start]
-		draw_circle(c, START_RADIUS, Color(0.3, 0.3, 0.34))
-		draw_arc(c, START_RADIUS, 0.0, TAU, 32, Color(0.8, 0.8, 0.85), 2.0)
+		draw_texture(START_TEX, c - START_TEX.get_size() / 2.0)
+
+
+## A hand-inked trail between two nodes: a slight wobble, in dashes or solid.
+func _ink_trail(from: Vector2, to: Vector2, color: Color, width: float, dashed: bool) -> void:
+	var dir := (to - from).normalized()
+	var normal := Vector2(-dir.y, dir.x)
+	var a := from + dir * TRAIL_GAP
+	var b := to - dir * TRAIL_GAP
+	var length := a.distance_to(b)
+	var steps := maxi(2, int(length / 6.0))
+	var seed := from.x * 0.013 + to.y * 0.007
+	var points := PackedVector2Array()
+	for i in steps + 1:
+		var t := float(i) / steps
+		var wob := sin(t * PI * 2.0 + seed * 10.0) * 2.5 * sin(t * PI)
+		points.append(a.lerp(b, t) + normal * wob)
+	if not dashed:
+		draw_polyline(points, color, width)
+		return
+	# Dashes: 2 segments on, 1 off.
+	for i in range(0, points.size() - 1, 3):
+		var seg := PackedVector2Array([points[i], points[mini(i + 1, points.size() - 1)], points[mini(i + 2, points.size() - 1)]])
+		draw_polyline(seg, color, width)

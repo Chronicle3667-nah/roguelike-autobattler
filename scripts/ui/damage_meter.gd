@@ -20,6 +20,9 @@ var _since_redraw := 0.0
 
 
 func _ready() -> void:
+	# Same arcane kit as the synergies panel (Chronicle 2026-12-23).
+	theme_type_variation = &"ArcanePanel"
+	_tabs.theme_type_variation = &"ArcaneTabBar"
 	_tabs.tab_changed.connect(func(_tab: int) -> void: _bars.queue_redraw())
 	_bars.draw.connect(_draw_bars)
 
@@ -74,5 +77,13 @@ func _draw_bars() -> void:
 		var bar_width := width - bar_x
 		_bars.draw_string(font, Vector2(bar_x, y + text_size), unit.data.display_name, HORIZONTAL_ALIGNMENT_LEFT, bar_width - 50 * TextScale.factor, text_size, Color("#eef0f7"))
 		_bars.draw_string(font, Vector2(bar_x, y + text_size), str(roundi(value)), HORIZONTAL_ALIGNMENT_RIGHT, bar_width, text_size, Color("#eef0f7"))
-		_bars.draw_rect(Rect2(bar_x, y + text_size + 4, bar_width, 7), Color("#30364b"))
-		_bars.draw_rect(Rect2(bar_x, y + text_size + 4, bar_width * value / top, 7), BAR_COLORS[_tabs.current_tab])
+		# Inked track with a sunk inner shade; the fill has a light top edge.
+		var track := Rect2(bar_x, y + text_size + 3, bar_width, 9)
+		_bars.draw_rect(track, Color("#0e0b14"))
+		_bars.draw_rect(track.grow(-1), Color("#231d3a"))
+		var fill_w := floorf((bar_width - 2.0) * value / top)
+		if fill_w > 0.0:
+			var color: Color = BAR_COLORS[_tabs.current_tab]
+			_bars.draw_rect(Rect2(bar_x + 1, track.position.y + 1, fill_w, 7), color)
+			_bars.draw_rect(Rect2(bar_x + 1, track.position.y + 1, fill_w, 2), color.lightened(0.35))
+			_bars.draw_rect(Rect2(bar_x + 1, track.position.y + 6, fill_w, 2), color.darkened(0.3))

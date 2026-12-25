@@ -16,8 +16,21 @@ var _buttons := {}  # GearData -> Button
 @onready var _close_button: Button = %CloseButton
 
 
+## Paper kit (Chronicle 2026-12-23): the window is a parchment page, the
+## component list paper plates, all text in ink.
+const PAGE_THEME := preload("res://resources/ui/page_theme.tres")
+const INK := Color("#231b17")
+const AMBER := Color("#8a5a12")
+
+
 func _ready() -> void:
 	hide()
+	var panel: PanelContainer = $Panel
+	panel.theme = PAGE_THEME
+	for label: Label in [$Panel/VBox/Header/Title, $Panel/VBox/Body/Components/ComponentsTitle]:
+		label.add_theme_color_override(&"font_color", INK if label.name == "Title" else AMBER)
+		label.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0))
+	_results.add_theme_color_override(&"default_color", INK)
 	_close_button.pressed.connect(hide)
 	var group := ButtonGroup.new()
 	for piece in GameData.gear_of_tier(1):
@@ -77,7 +90,7 @@ func show_piece(piece: GearData) -> void:
 	if not tier_3.is_empty():
 		lines.append("\n[b]Tier 3 that uses these[/b]")
 		lines.append_array(tier_3)
-	_results.text = "\n\n".join(lines)
+	_results.text = Readable.on_parchment("\n\n".join(lines))
 
 
 ## The 5 Class Emblems share one recipe; list it once as "Class Emblem".

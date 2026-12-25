@@ -26,6 +26,21 @@ const TYPE_COLORS := {
 	MapNode.Type.MYTHIC_TRIAL: Color("#C24FA0"),
 }
 const VISITED_COLOR := Color(0.45, 0.45, 0.47)
+## Ink landmarks on the parchment map (Chronicle 2026-12-23,
+## tools/make_map.py).
+const LANDMARKS := {
+	MapNode.Type.BATTLE: preload("res://Sprites/UI/map/node_battle.png"),
+	MapNode.Type.ELITE: preload("res://Sprites/UI/map/node_elite.png"),
+	MapNode.Type.BOSS: preload("res://Sprites/UI/map/node_boss.png"),
+	MapNode.Type.EVENT: preload("res://Sprites/UI/map/node_event.png"),
+	MapNode.Type.SHOP: preload("res://Sprites/UI/map/node_shop.png"),
+	MapNode.Type.TREASURE: preload("res://Sprites/UI/map/node_treasure.png"),
+	MapNode.Type.REST: preload("res://Sprites/UI/map/node_rest.png"),
+	MapNode.Type.MYTHIC_TRIAL: preload("res://Sprites/UI/map/node_mythic.png"),
+}
+const TICK := preload("res://Sprites/UI/map/tick.png")
+## Visited landmarks fade to a dry ink tone.
+const VISITED_TINT := Color(0.7, 0.62, 0.52)
 const UNREACHABLE_ALPHA := 0.45
 const LONG_PRESS_SECONDS := 0.5
 
@@ -80,6 +95,40 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
+	var tex: Texture2D = LANDMARKS[type]
+	if state == State.LEGEND:
+		draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
+		return
+	var center := size / 2.0
+	# The landmark is drawn at its own pixel size (2x art), centred.
+	var tex_size := tex.get_size()
+	var top_left := center - tex_size / 2.0
+	var tint := Color.WHITE
+	if state == State.REACHABLE:
+		# A soft glow in the node's colour under it, and a small bob.
+		var t := sin(_pulse / 1.6 * TAU) * 0.5 + 0.5
+		var glow: Color = TYPE_COLORS[type]
+		var foot := center + Vector2(0, tex_size.y * 0.36)
+		for i in 3:
+			var r := tex_size.x * (0.42 + i * 0.1) + t * 4.0
+			draw_set_transform(foot, 0.0, Vector2(1.0, 0.35))
+			draw_circle(Vector2.ZERO, r, Color(glow, (0.22 - i * 0.06) + t * 0.12))
+		draw_set_transform(Vector2.ZERO)
+		draw_circle(center, tex_size.x * 0.5 + t * 3.0, Color(glow, 0.08 + t * 0.08))
+		top_left.y -= 2.0 + t * 2.0
+	elif state == State.VISITED:
+		tint = VISITED_TINT
+	draw_texture_rect(tex, Rect2(top_left, tex_size), false, tint)
+	if state == State.VISITED:
+		draw_texture(TICK, center + Vector2(tex_size.x * 0.1, -tex_size.y * 0.15))
+	if mutant and state != State.VISITED:
+		var radius := minf(size.x, size.y) / 2.0
+		draw_arc(center, radius + 3.0, 0, TAU, 40, MutationMark.COLOR, 3.0)
+		MutationMark.draw_icon(self, center + Vector2(radius * 0.6, -radius * 0.5), 18)
+
+
+## The flat coloured circles from before the parchment map (unused).
+func _draw_old() -> void:
 	var center := size / 2.0
 	var radius := minf(size.x, size.y) / 2.0 - 4.0
 	var color: Color = VISITED_COLOR if state == State.VISITED else TYPE_COLORS[type]

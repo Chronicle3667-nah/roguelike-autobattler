@@ -240,6 +240,39 @@ extends Resource
 
 ## GDD round 7: Gold to evolve `monster` one form in the shop (before
 ## discounts).
+@export_group("Act hazards")
+## Act hazards (Chronicle 2026-12-23, trial): each act's element brings a
+## battlefield hazard, shown before it lands and hitting both teams; units
+## of the act's element ignore it. Placeholder numbers for the bot runs.
+@export var hazards_enabled: bool = true
+## First act (0 = act 1) with hazards; act 1 has none so players learn the board.
+@export var hazard_first_act: int = 1
+## Warning time before every hazard lands.
+@export var hazard_warning_seconds: float = 1.5
+## Fire, Eruption vents: every N s, one vent on each half.
+@export var vent_interval: float = 8.0
+@export var vent_radius: float = 34.0
+@export var vent_damage_percent: float = 6.0  # % of max HP
+## Water, Rising tide: every N s a wave over one team's frontline.
+@export var tide_interval: float = 12.0
+@export var tide_attack_speed_percent: float = -30.0
+@export var tide_seconds: float = 3.0
+## Wind, Gusts: every N s down one row; ranged units there lose range.
+@export var gust_interval: float = 10.0
+@export var gust_range_percent: float = -40.0
+@export var gust_seconds: float = 3.0
+## Earth, Rockfall: every N s one boulder on each half.
+@export var rockfall_interval: float = 10.0
+@export var rockfall_radius: float = 30.0
+@export var rockfall_damage_percent: float = 5.0  # % of max HP
+@export var rockfall_stun_seconds: float = 1.0
+## Thunder, Lightning: every N s a strike on one unit, chaining once.
+@export var lightning_interval: float = 10.0
+@export var lightning_damage_percent: float = 6.0  # % of max HP
+@export var lightning_chain_percent: float = 50.0  # of the first hit
+@export var lightning_chain_range: float = 90.0
+
+
 func shop_evolve_price(monster: MonsterData) -> int:
 	if monster.rarity == GameEnums.Rarity.RARE:
 		return shop_evolve_rare_price

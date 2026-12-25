@@ -8,6 +8,9 @@ const GEAR_COLOR := Color("#f2c14e")
 var unit: MonsterInstance
 var board: TeamBoard
 var row_color := Color("#41496a")
+## Row title (FRONTLINE, BACKLINE, BENCH, LEADER), for the board kit.
+var kind := ""
+static var _kit_cache := {}
 ## Draws the sprite (with the mutation aura and badge when mutated).
 var _icon: MonsterIcon
 
@@ -54,14 +57,31 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
-	draw_rect(rect, Color(0, 0, 0, 0.25))
-	draw_rect(rect, Color(row_color, 0.8), false, 1.5)
+	if board and board.kit:
+		draw_texture_rect(_kit_texture(), rect, false)
+	else:
+		draw_rect(rect, Color(0, 0, 0, 0.25))
+		draw_rect(rect, Color(row_color, 0.8), false, 1.5)
 	if unit == null:
 		return
 	for i in unit.gear.size():
 		draw_rect(Rect2(size.x / 2.0 - 10 + i * 8, size.y - 7, 5, 4), GEAR_COLOR)
 	if unit.is_leader:
 		draw_circle(Vector2(6, 6), 3.0, GEAR_COLOR)
+
+
+func _kit_texture() -> Texture2D:
+	var element: GameEnums.Element = RunState.act_map.theme if RunState.act_map else GameEnums.Element.FIRE
+	var name: String = ActBanner.NAMES[element]
+	var path := "res://Sprites/UI/fields/%s_slot.png" % name
+	if kind == "BENCH":
+		path = "res://Sprites/UI/arcane/x2/bench_slot.png"
+	elif kind == "LEADER":
+		var leader := RunState.roster.leader() if RunState.roster else null
+		path = "res://Sprites/UI/arcane/x2/leader_%s.png" % ActBanner.NAMES[leader.data.element if leader else element]
+	if not _kit_cache.has(path):
+		_kit_cache[path] = load(path)
+	return _kit_cache[path]
 
 
 func _get_drag_data(_at_position: Vector2) -> Variant:

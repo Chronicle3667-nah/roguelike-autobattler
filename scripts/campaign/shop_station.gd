@@ -59,12 +59,7 @@ func _make_box(index: int) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = BOX_BG
-	style.border_color = BOX_BORDER
-	style.set_border_width_all(1)
-	style.set_content_margin_all(8)
-	panel.add_theme_stylebox_override(&"panel", style)
+	panel.theme_type_variation = &"ArcaneBox"
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 4)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE

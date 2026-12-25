@@ -201,7 +201,17 @@ static func stat_value_bb(s: GameEnums.Stat, number: String) -> String:
 
 ## Kit-style pill: parchment fill, 1 px border and bold text in `color`.
 ## An inline one-cell table, so it never breaks across lines.
+## Preview switch for small inline bookmarks on keywords (pill kind "B").
+## Off until Chronicle picks it (2026-12-23).
+static var inline_tags := false
+
+
 static func pill(text: String, color: String, icon := "") -> String:
+	if inline_tags:
+		var fill := Color(color)
+		if fill.get_luminance() > 0.45:
+			fill = fill.darkened(0.3)
+		return "[img tooltip=\"%s\"]%s[/img]" % [text, PillMaker.path_color(fill, text, icon, &"inline")]
 	# Plain tag (Chronicle 2026-12-18: no box or border): icon + bold colored word.
 	return (icon_bb(icon) + JOIN if icon != "" else "") + "[b][color=%s]%s[/color][/b]" % [color, text]
 

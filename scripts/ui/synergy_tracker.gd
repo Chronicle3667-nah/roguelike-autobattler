@@ -43,7 +43,7 @@ func update_team(team: Array[MonsterInstance], preview: MonsterData = null) -> v
 
 func _row(synergy: SynergyData, count: int, tier: int, raised: bool, new_tier: bool) -> Control:
 	var row := PanelContainer.new()
-	row.theme_type_variation = &"CardPanel" if tier >= 0 or raised else &"SlotPanel"
+	row.theme_type_variation = &"ArcaneRowLit" if tier >= 0 or raised else &"ArcaneRowDim"
 	row.mouse_entered.connect(synergy_hovered.emit.bind(synergy, count, tier))
 	var box := HBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE

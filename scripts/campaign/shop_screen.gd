@@ -10,7 +10,8 @@ extends Control
 ## gear piece you don't need, then one prompt sells them all (or Cancel).
 
 const MONSTER_CARD_SCENE := preload("res://scenes/ui/monster_card.tscn")
-const MONSTER_OFFERS := 5
+## 8 offers fill the counter in two rows of 4 (Chronicle 2026-12-24; was 5).
+const MONSTER_OFFERS := 8
 const GEAR_OFFERS := 3
 ## Sometimes (balance.shop_item_chance) one gear offer slot holds a
 ## mutation item instead: Twist Serum or Graft Stone, 50/50.
@@ -86,7 +87,93 @@ func _ready() -> void:
 	_team_board.unit_pressed.connect(_ask_unequip)
 	_leave_button.pressed.connect(_on_leave)
 	_build_sell()
+	_style_stall()
 	_refresh()
+
+
+## Merchant's stall look (Chronicle 2026-12-24, tools/make_shop_ui.py): a
+## striped awning with the name and Gold on a hanging wooden sign, the goods
+## on a wooden counter, the team on a paper page with the board kit, and a
+## wooden Leave button.
+func _style_stall() -> void:
+	var cream := Color("#fae8b4")
+	var shade := Color(0, 0, 0, 0.6)
+	var header: HBoxContainer = $Layout/Header
+	var awning := PanelContainer.new()
+	var cloth := StyleBoxTexture.new()
+	cloth.texture = load("res://Sprites/UI/shop/awning.png")
+	cloth.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	awning.add_theme_stylebox_override(&"panel", cloth)
+	awning.custom_minimum_size.y = 44.0
+	awning.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Across the whole screen top, behind the layout.
+	add_child(awning)
+	move_child(awning, 1)
+	awning.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	awning.offset_bottom = 44.0
+	# Name and Gold on a hanging sign under it.
+	var sign := PanelContainer.new()
+	var wood := StyleBoxTexture.new()
+	wood.texture = load("res://Sprites/UI/village/sign.png")
+	wood.texture_margin_left = 12.0
+	wood.texture_margin_right = 12.0
+	wood.texture_margin_top = 18.0
+	wood.texture_margin_bottom = 8.0
+	wood.content_margin_left = 22.0
+	wood.content_margin_right = 22.0
+	wood.content_margin_top = 16.0
+	wood.content_margin_bottom = 6.0
+	sign.add_theme_stylebox_override(&"panel", wood)
+	sign.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	header.add_child(sign)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 18)
+	sign.add_child(row)
+	_title.reparent(row, false)
+	_gold_label.reparent(row, false)
+	_title.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_title.add_theme_color_override(&"font_color", cream)
+	_title.add_theme_color_override(&"font_outline_color", shade)
+	_title.add_theme_constant_override(&"outline_size", 4)
+	_gold_label.add_theme_color_override(&"font_outline_color", shade)
+	_gold_label.add_theme_constant_override(&"outline_size", 4)
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
+	($Layout as VBoxContainer).offset_top = 34.0
+	# Goods on a wooden counter.
+	var counter := StyleBoxTexture.new()
+	counter.texture = load("res://Sprites/UI/shop/counter.png")
+	counter.set_texture_margin_all(16.0)
+	counter.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	counter.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	counter.set_content_margin_all(16.0)
+	counter.content_margin_top = 18.0
+	($Layout/Body/Offers as PanelContainer).add_theme_stylebox_override(&"panel", counter)
+	for label: Label in [$Layout/Body/Offers/Scroll/VBox/MonstersTitle, $Layout/Body/Offers/Scroll/VBox/GearTitle, $Layout/Body/Offers/Scroll/VBox/GearHint]:
+		label.add_theme_color_override(&"font_color", cream if label.name != "GearHint" else Color("#e6d3a8"))
+		label.add_theme_color_override(&"font_outline_color", shade)
+		label.add_theme_constant_override(&"outline_size", 4)
+	# The team on a paper page with the battle board kit.
+	var team: PanelContainer = $Layout/Body/Team
+	JournalTheme.paper(team)
+	team.get_theme_stylebox(&"panel").set_content_margin_all(20.0)
+	_team_board.kit = true
+	_backpack_row.get_parent().theme = preload("res://resources/ui/game_theme.tres")
+	# Wooden Leave button.
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var plank := StyleBoxTexture.new()
+		plank.texture = load("res://Sprites/UI/shop/plank_%s.png" % state)
+		plank.set_texture_margin_all(12.0)
+		plank.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		plank.content_margin_left = 18.0
+		plank.content_margin_right = 18.0
+		plank.content_margin_top = 6.0 + (2.0 if state == "pressed" else 0.0)
+		plank.content_margin_bottom = 10.0 - (2.0 if state == "pressed" else 0.0)
+		_leave_button.add_theme_stylebox_override(state, plank)
+	_leave_button.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
+	for key in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_hover_pressed_color"]:
+		_leave_button.add_theme_color_override(key, cream)
+	_leave_button.add_theme_color_override(&"font_outline_color", shade)
+	_leave_button.add_theme_constant_override(&"outline_size", 4)
 
 
 ## GDD round 5 shop gear by act: act 1 sells components only; from act 2
@@ -143,27 +230,31 @@ func _refresh() -> void:
 
 
 func _gear_button(index: int) -> Button:
-	var button := Button.new()
-	button.custom_minimum_size = Vector2(128, 70)
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.focus_mode = Control.FOCUS_NONE
+	# Paper cards like the monsters (Chronicle 2026-12-24).
+	var card := _offer_card()
 	var piece := _gear[index]
 	if piece == null:
-		button.text = "Sold"
-		button.disabled = true
-		return button
+		card.clear()
+		card.disabled = true
+		return card
 	var price := _price(_gear_price(piece))
-	_card_content(button, GearIcon.texture(piece, 2), piece.display_name, price)
-	RichTip.set_tip(button, MonsterInfo.describe_gear_bb(piece))
-	button.disabled = RunState.gold < price
-	button.pressed.connect(_buy_gear.bind(index))
+	card.set_gear(piece, "%d{g}" % price)
+	card.disabled = RunState.gold < price
+	card.pressed.connect(_buy_gear.bind(index))
 	# Drag onto a team monster to buy and equip in one go.
-	button.set_drag_forwarding(func(_at: Vector2) -> Variant:
+	card.set_drag_forwarding(func(_at: Vector2) -> Variant:
 		if _gear[index] == null or RunState.gold < price:
 			return null
-		button.set_drag_preview(GearIcon.drag_preview(piece))
+		card.set_drag_preview(GearIcon.drag_preview(piece))
 		return {"type": "shop_gear", "index": index}, Callable(), Callable())
-	return button
+	return card
+
+
+func _offer_card() -> MonsterCard:
+	var card: MonsterCard = MONSTER_CARD_SCENE.instantiate()
+	card.custom_minimum_size = Vector2(118, 150)
+	card.focus_mode = Control.FOCUS_NONE
+	return card
 
 
 ## The mutation item offer: bought into the backpack (items don't count
@@ -208,18 +299,14 @@ func _card_content(button: Button, sprite: Texture2D, title: String, price: int)
 
 
 func _item_button() -> Button:
-	var button := Button.new()
-	button.custom_minimum_size = Vector2(128, 70)
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.focus_mode = Control.FOCUS_NONE
+	var button := _offer_card()
 	if _item_offer == null:
-		button.text = "Sold"
+		button.clear()
 		button.disabled = true
 		return button
 	var item := _item_offer
 	var price := _price(GameData.balance.shop_item_price)
-	_card_content(button, null, item.display_name, price).modulate = MutationMark.COLOR
-	RichTip.set_tip(button, "[b]%s[/b]\n%s" % [item.display_name, Readable.format(item.description)])
+	button.set_item(item, "%d{g}" % price)
 	button.disabled = RunState.gold < price
 	button.pressed.connect(func() -> void:
 		if RunState.spend_gold(price):
@@ -232,18 +319,14 @@ func _item_button() -> Button:
 ## The healing slot: bought into the item bag. When the bag is full the
 ## full-bag prompt asks first, and Gold is only spent if the item is taken.
 func _heal_button() -> Button:
-	var button := Button.new()
-	button.custom_minimum_size = Vector2(128, 70)
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.focus_mode = Control.FOCUS_NONE
+	var button := _offer_card()
 	if _heal_offer == null:
-		button.text = "Sold"
+		button.clear()
 		button.disabled = true
 		return button
 	var item := _heal_offer
 	var price := _price(item.price)
-	_card_content(button, null, item.display_name, price).modulate = ItemBagFullDialog.COLOR
-	RichTip.set_tip(button, "[b]%s[/b]\n%s" % [item.display_name, Readable.format(item.description)])
+	button.set_item(item, "%d{g}" % price)
 	button.disabled = RunState.gold < price
 	button.pressed.connect(func() -> void:
 		if RunState.gold < price:
@@ -381,11 +464,7 @@ func _ask_unequip(unit: MonsterInstance) -> void:
 			return
 	if unit.gear.is_empty():
 		return
-	var options := PackedStringArray()
-	for piece in unit.gear:
-		options.append(piece.display_name)
-	options.append("Cancel")
-	var answer := await _choice_dialog.ask("Unequip gear", "Take a piece off %s? It goes back to your backpack." % unit.data.display_name, options)
+	var answer := await _choice_dialog.ask_cards("Unequip gear", "Pick a piece to take off %s. It goes back to your backpack." % unit.data.display_name, unit.gear, PackedStringArray(["Cancel"]), true)
 	if answer < 0 or answer >= unit.gear.size():
 		return
 	if not GearIntake.has_room():
@@ -534,7 +613,11 @@ func _build_sell() -> void:
 	_backpack_row = HFlowContainer.new()
 	_backpack_row.add_theme_constant_override(&"h_separation", 4)
 	_backpack_row.add_theme_constant_override(&"v_separation", 4)
-	_backpack_label.add_sibling(_backpack_row)
+	# Worn leather backpack (Chronicle 2026-12-23).
+	var leather := PanelContainer.new()
+	leather.theme_type_variation = &"LeatherPanel"
+	leather.add_child(_backpack_row)
+	_backpack_label.add_sibling(leather)
 
 
 func _fill_backpack_row() -> void:
@@ -546,10 +629,10 @@ func _fill_backpack_row() -> void:
 		if _sell_zone.has_gear(i):
 			# In the Sell basket: shown dimmed, can't be dragged again.
 			slot.modulate = Color(1, 1, 1, 0.3)
-		slot.theme_type_variation = &"SlotButton"
+		slot.theme_type_variation = &"LeatherSlotButton"
 		slot.custom_minimum_size = GearPanel.SLOT_SIZE
 		slot.focus_mode = Control.FOCUS_NONE
-		GearIcon.apply(slot, piece, 2)
+		slot.icon = PillMaker.item_badge(&"gear", piece.icon, 2)
 		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		RichTip.set_tip(slot, MonsterInfo.describe_gear_bb(piece))
 		slot.set_drag_forwarding(func(_at: Vector2) -> Variant:
@@ -567,10 +650,11 @@ func _fill_backpack_row() -> void:
 		var slot := Button.new()
 		if _sell_zone.has_item(item_index):
 			slot.modulate = Color(1, 1, 1, 0.3)
-		slot.theme_type_variation = &"SlotButton"
+		slot.theme_type_variation = &"LeatherSlotButton"
 		slot.custom_minimum_size = GearPanel.SLOT_SIZE
 		slot.focus_mode = Control.FOCUS_NONE
-		slot.text = item.display_name.get_slice(" ", item.display_name.get_slice_count(" ") - 1)
+		slot.icon = PillMaker.item_data_badge(item)
+		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		slot.clip_text = true
 		slot.add_theme_font_size_override(&"font_size", 10)
 		slot.add_theme_color_override(&"font_color", MutationMark.COLOR)
@@ -584,10 +668,11 @@ func _fill_backpack_row() -> void:
 		var slot := Button.new()
 		if _sell_zone.has_bag_item(bag_index):
 			slot.modulate = Color(1, 1, 1, 0.3)
-		slot.theme_type_variation = &"SlotButton"
+		slot.theme_type_variation = &"LeatherHealSlotButton"
 		slot.custom_minimum_size = GearPanel.BAG_SLOT_SIZE
 		slot.focus_mode = Control.FOCUS_NONE
-		slot.text = item.display_name.get_slice(" ", item.display_name.get_slice_count(" ") - 1)
+		slot.icon = PillMaker.item_data_badge(item)
+		slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		slot.clip_text = true
 		slot.add_theme_font_size_override(&"font_size", 10)
 		slot.add_theme_color_override(&"font_color", ItemBagFullDialog.COLOR)

@@ -9,40 +9,89 @@ const LINE_LENGTH := 420.0
 const CONE_HALF_ANGLE := deg_to_rad(35.0)
 
 
-## `pulse` is true for the repeats of a skill with several pulses.
+## Casts at once, without an animation. `pulse` is true for the repeats of a
+## skill with several pulses and for gear echoes.
 static func cast(caster: BattleUnit, skill: SkillData, pulse := false) -> void:
 	if not caster.alive:
 		return
-	var arena := caster.arena
+	var plan := plan_cast(caster, skill)
 	if not pulse:
-		arena.show_text(caster.position, skill.display_name, Color(0.6, 0.85, 1.0))
-		if skill.pulses > 1:
-			arena.schedule_pulses(caster, skill)
-	_apply(caster, skill)
-	if not pulse:
-		PassiveRules.on_skill_cast(caster)
+		announce(plan)
+	SkillArt.play(plan)
+	land(plan, pulse)
 
 
-static func _apply(caster: BattleUnit, skill: SkillData) -> void:
-	var targets := _targets(caster, skill)
-	if skill.dash and not targets.is_empty():
-		caster.dash_to(targets[targets.size() - 1])
+static func announce(plan: SkillCast) -> void:
+	plan.caster.arena.show_text(plan.caster.position, plan.skill.display_name, Color(0.6, 0.85, 1.0))
+
+
+## Picks the targets. BattleUnit plans a cast when its animation releases it
+## and lands it on the hit frame.
+static func plan_cast(caster: BattleUnit, skill: SkillData) -> SkillCast:
+	var plan := SkillCast.new()
+	plan.caster = caster
+	plan.skill = skill
+	plan.origin = caster.position
+	plan.power = caster.skill_power
+	plan.is_ultimate = caster.casting_ultimate
+	plan.targets = _targets(caster, skill)
+	match skill.target:
+		T.AREA, T.LINE, T.CONE:
+			plan.focus = caster.current_target()
+		T.LARGEST_GROUP:
+			plan.focus = caster.arena.largest_enemy_group(caster, skill.radius)
+		_:
+			if skill.targets_enemies() and not plan.targets.is_empty():
+				plan.focus = plan.targets[0]
+	return plan
+
+
+## The moment the cast takes effect.
+static func land(plan: SkillCast, pulse := false) -> void:
+	if not pulse and plan.skill.pulses > 1:
+		plan.caster.arena.schedule_pulses(plan.caster, plan.skill)
+	_apply(plan)
+	if not pulse:
+		PassiveRules.on_skill_cast(plan.caster)
+
+
+static func _apply(plan: SkillCast) -> void:
+	var caster := plan.caster
+	var skill := plan.skill
+	if skill.dash and not plan.has_dashed and not plan.targets.is_empty():
+		caster.dash_to(plan.targets[plan.targets.size() - 1])
 	if skill.self_buff_value != 0.0:
 		caster.add_buff(skill.self_buff_stat, skill.self_buff_value, skill.self_buff_seconds)
 	if skill.targets_enemies():
-		_draw_hit(caster, skill, targets)
-		var extra := PassiveRules.take_stored_skill_damage(caster)
-		for target in targets:
-			for i in skill.hits:
-				_hit_enemy(caster, skill, target, extra)
-				extra = 0.0
+		# Damage stored by Lightning Rod is added to the first blow only.
+		var extra := [PassiveRules.take_stored_skill_damage(caster)]
+		SkillArt.deliver(plan, func(target: BattleUnit) -> void:
+			_strike(plan, target, extra[0])
+			extra[0] = 0.0)
 	else:
-		for target in targets:
+		for target in plan.targets:
+			SkillArt.show_on_ally(plan, target)
 			_help_ally(caster, skill, target)
 	if skill.special == SkillData.Special.REVIVE_FIRST_ALLY:
 		caster.arena.set_team_revive(caster.team, skill.special_value)
 	if skill.follow_up:
-		_apply(caster, skill.follow_up)
+		var next := plan_cast(caster, skill.follow_up)
+		SkillArt.play(next)
+		_apply(next)
+
+
+## All hits on one enemy, with the strength the skill was cast at.
+static func _strike(plan: SkillCast, target: BattleUnit, extra_damage: float) -> void:
+	var caster := plan.caster
+	var power := caster.skill_power
+	var was_ultimate := caster.casting_ultimate
+	caster.skill_power = plan.power
+	caster.casting_ultimate = plan.is_ultimate
+	for i in plan.skill.hits:
+		_hit_enemy(caster, plan.skill, target, extra_damage)
+		extra_damage = 0.0
+	caster.skill_power = power
+	caster.casting_ultimate = was_ultimate
 
 
 static func _hit_enemy(caster: BattleUnit, skill: SkillData, target: BattleUnit, extra_damage: float) -> void:
@@ -100,6 +149,8 @@ static func _help_ally(caster: BattleUnit, skill: SkillData, ally: BattleUnit) -
 		SkillData.Special.ALLIES_STRIKE:
 			var enemy := ally.current_target()
 			if enemy:
+				var strip := AssetPack.element_key(caster.data.element) + "_claw_slash_s3"
+				caster.arena.effects.play_aimed(strip, enemy.position, enemy.position - ally.position)
 				ally.dash_to(enemy)
 				enemy.take_damage(ally.stat(GameEnums.Stat.ATTACK) * skill.special_value, ally, BattleUnit.HitKind.SKILL)
 
@@ -220,18 +271,3 @@ static func _bounce(caster: BattleUnit, first: BattleUnit, count: int) -> Array[
 				next = enemy
 		current = next
 	return result
-
-
-## Short visual cue for the area a skill hit.
-static func _draw_hit(caster: BattleUnit, skill: SkillData, targets: Array[BattleUnit]) -> void:
-	var arena := caster.arena
-	var color := GameEnums.element_color(caster.data.element)
-	match skill.target:
-		T.AREA, T.LARGEST_GROUP:
-			if not targets.is_empty():
-				arena.spawn_burst(targets[0].position, skill.radius, color)
-		T.AROUND_SELF:
-			arena.spawn_burst(caster.position, skill.radius, color)
-		_:
-			for target in targets:
-				arena.spawn_chain(caster.position, target.position, color)

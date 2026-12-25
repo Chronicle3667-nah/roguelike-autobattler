@@ -67,6 +67,9 @@ func _ready() -> void:
 		_lock_button.text = "Locked" if on else "Lock"
 		lock_toggled.emit(on))
 	_upgrade_button.pressed.connect(upgrade_pressed.emit)
+	# Cloth banner in the act's element colours (Chronicle 2026-12-23).
+	BannerButton.apply(_upgrade_button, RunState.act_map.theme if RunState.act_map else GameEnums.Element.FIRE, false)
+	_upgrade_button.custom_minimum_size.y = 28.0
 	_portrait.mouse_entered.connect(leader_hovered.emit)
 	_portrait.pressed.connect(ultimate_pressed.emit)
 	_ultimate_lock = TextureRect.new()

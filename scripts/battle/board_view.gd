@@ -39,13 +39,53 @@ var _press_time := 0.0
 var _long_pressed := false
 ## Field cap counter left of the player's rows (Preparation only).
 var _cap_badge := FieldCapBadge.new()
+## Act battlefield (Chronicle 2026-12-23, trial): ground and slot tiles for
+## the act's element (tools/make_fields.py). The ground covers the field,
+## bench and leader spot.
+const GROUND_RECT := Rect2(-900, -800, 1800, 1700)
+var ground_texture: Texture2D
+var slot_texture: Texture2D
+var leader_texture: Texture2D
+## Bench tray (Chronicle 2026-12-23, trial): the bench and the leader spot
+## live in an arcane tray on top of the gate bar, a fixed size on screen
+## whatever the camera does. Drawn here so the tokens sit in it; hidden in
+## battle (the battle view shows the whole field down to the gate bar).
+## Returns the screen rect the tray may use; its bottom is the gate bar top.
+var tray_room: Callable = func() -> Rect2: return Rect2()
+const TRAY_SLOT := 48.0
+const TRAY_GAP := 6.0
+const TRAY_LABEL := 0.0
+const TRAY_SIDE := 14.0
+const TRAY_TOP := 16.0
+const TRAY_BOTTOM := 8.0
+const TRAY_HEIGHT := TRAY_SLOT + TRAY_TOP + TRAY_BOTTOM
+const TRAY_Z := 4
+const TRAY_TOKEN_Z := 5
+var _tray := Node2D.new()
+var _tray_screen := Rect2()
+var _tray_slot := TRAY_SLOT
+var _tray_style := StyleBoxTexture.new()
+var _tray_slot_tex: Texture2D = load("res://Sprites/UI/arcane/x2/bench_slot.png")
+var _tray_leader_tex: Texture2D = load("res://Sprites/UI/arcane/x2/bench_leader.png")
+## Leader spot in the leader's element (Chronicle 2026-12-23), glowing and
+## with the act bar's element effect over it.
+var _leader_element := -1
+var _leader_fx := ActBanner.new()
+var _glow_time := 0.0
+var _tray_xf := Transform2D()
 ## "Field full" tooltip while a refused drag hovers the field, and after the drop.
 var _full_tip := PanelContainer.new()
 var _full_tip_time := 0.0
 const FULL_TIP_SECONDS := 1.4
 
 
+## Animated effects and props over the ground (field_fx.gd).
+var field_fx := FieldFx.new()
+
+
 func _ready() -> void:
+	add_child(field_fx)
+	set_field_element(RunState.act_map.theme if RunState.act_map else GameEnums.Element.FIRE)
 	_cap_badge.position = Vector2(_badge_x(), (BoardLayout.FRONT_Y + BoardLayout.BACK_Y) / 2.0)
 	add_child(_cap_badge)
 	_full_tip.theme_type_variation = &"PillPanel"
@@ -60,9 +100,19 @@ func _ready() -> void:
 	_full_tip.add_child(tip_label)
 	_full_tip.hide()
 	add_child(_full_tip)
+	_tray_style.texture = load("res://Sprites/UI/arcane/x2/bench_tray.png")
+	_tray_style.set_texture_margin_all(24)
+	_tray_style.texture_margin_top = 30
+	_tray_style.texture_margin_bottom = 4
+	_tray.z_index = TRAY_Z
+	_tray.draw.connect(_draw_tray)
+	add_child(_tray)
+	_leader_fx.z_index = TRAY_TOKEN_Z + 1
+	add_child(_leader_fx)
 
 
 func _process(delta: float) -> void:
+	_update_tray()
 	if _full_tip_time > 0.0:
 		_full_tip_time -= delta
 		if _full_tip_time <= 0.0 and not _over_full_field():
@@ -105,6 +155,7 @@ func refresh() -> void:
 		var token: MonsterToken = _tokens[unit]
 		if not (_dragging and unit == _pressed_unit):
 			token.position = BoardLayout.slot_position(unit.zone, unit.slot_index)
+			_fit_tray_token(unit, token)
 		token.can_evolve = roster.can_evolve(unit)
 		token.refresh()
 	_cap_badge.set_counts(roster.field_count(), roster.field_cap)
@@ -132,7 +183,8 @@ func show_enemies(wave: WaveData) -> void:
 func set_battle_mode(in_battle: bool) -> void:
 	interactive = not in_battle
 	for unit: MonsterInstance in _tokens:
-		_tokens[unit].visible = not (in_battle and unit.is_on_field())
+		# The tray hides in battle, and its monsters with it.
+		_tokens[unit].visible = not in_battle
 	for token in _enemy_tokens:
 		token.visible = not in_battle
 	_cap_badge.visible = not in_battle
@@ -222,7 +274,8 @@ func _input(event: InputEvent) -> void:
 				queue_redraw()
 			if _dragging:
 				_tokens[_pressed_unit].position = get_global_mouse_position()
-				_tokens[_pressed_unit].z_index = 5
+				_tokens[_pressed_unit].z_index = TRAY_TOKEN_Z + 2
+				_tokens[_pressed_unit].scale = Vector2.ONE
 				_update_full_tip()
 
 
@@ -265,7 +318,9 @@ func _release_unit(screen_pos: Vector2) -> void:
 	_full_tip.hide()
 	queue_redraw()
 	if _tokens.has(unit):
-		_tokens[unit].z_index = 0
+		# Back to its own layer: tray monsters draw over the tray (z 0 hid
+		# them behind it, the "leader disappears on click" bug).
+		_fit_tray_token(unit, _tokens[unit])
 	if not was_dragging:
 		if not _long_pressed:
 			unit_clicked.emit(unit)
@@ -328,19 +383,31 @@ func _cancel_drag() -> void:
 		_drag_ghost = null
 	_drag_gear = null
 	if _pressed_unit and _tokens.has(_pressed_unit):
-		_tokens[_pressed_unit].z_index = 0
+		_fit_tray_token(_pressed_unit, _tokens[_pressed_unit])
 	_pressed_unit = null
 	_dragging = false
 	queue_redraw()
 
 
+func set_field_element(element: GameEnums.Element, ground_override: Texture2D = null) -> void:
+	var name: String = ActBanner.NAMES[element]
+	ground_texture = ground_override if ground_override else load("res://Sprites/UI/fields/%s_ground.png" % name)
+	slot_texture = load("res://Sprites/UI/fields/%s_slot.png" % name)
+	leader_texture = load("res://Sprites/UI/fields/%s_leader.png" % name)
+	if field_fx.is_inside_tree():
+		field_fx.setup(element)
+	queue_redraw()
+
+
 func _draw() -> void:
 	var radius := BoardLayout.SLOT_RADIUS
-	# Field halves.
-	var field := BoardLayout.FIELD_RECT
-	draw_rect(Rect2(field.position, Vector2(field.size.x, field.size.y / 2.0)), Color(0.35, 0.15, 0.15, 0.25))
-	draw_rect(Rect2(field.position + Vector2(0, field.size.y / 2.0), Vector2(field.size.x, field.size.y / 2.0)), Color(0.15, 0.25, 0.35, 0.25))
-	draw_line(Vector2(field.position.x, 0), Vector2(field.end.x, 0), Color(1, 1, 1, 0.2), 2.0)
+	# Ground, kept to its aspect and cropped to cover the area.
+	if ground_texture:
+		var tex_size := ground_texture.get_size()
+		var scale := maxf(GROUND_RECT.size.x / tex_size.x, GROUND_RECT.size.y / tex_size.y)
+		var drawn := tex_size * scale
+		var src := Rect2((drawn - GROUND_RECT.size) / 2.0 / scale, GROUND_RECT.size / scale)
+		draw_texture_rect_region(ground_texture, GROUND_RECT, src)
 	if not interactive:
 		return
 	var font := ThemeDB.fallback_font
@@ -350,9 +417,6 @@ func _draw() -> void:
 			_draw_slot(BoardLayout.slot_position(GameEnums.Zone.BACK, i, team), radius, Color(0.4, 0.7, 1.0, 0.5))
 	_draw_wanted_row(radius)
 	_draw_full_tint(radius)
-	for i in roster.bench_size:
-		_draw_slot(BoardLayout.slot_position(GameEnums.Zone.BENCH, i), radius, Color(0.7, 0.7, 0.7, 0.4))
-	_draw_slot(BoardLayout.slot_position(GameEnums.Zone.LEADER_BENCH, 0), radius, Color(1, 0.85, 0.3, 0.6))
 	if roster.special_slot_unlocked:
 		_draw_slot(BoardLayout.slot_position(GameEnums.Zone.LEADER_SLOT_A, 0), radius, Color(1, 0.85, 0.3, 0.8))
 		_draw_slot(BoardLayout.slot_position(GameEnums.Zone.LEADER_SLOT_B, 0), radius, Color(1, 0.85, 0.3, 0.8))
@@ -363,10 +427,6 @@ func _draw() -> void:
 	var label_dy := -radius - 6
 	draw_string(font, Vector2(label_x, BoardLayout.FRONT_Y + label_dy), "FRONTLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.9, 0.6, 0.4))
 	draw_string(font, Vector2(label_x, BoardLayout.BACK_Y + label_dy), "BACKLINE", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.5, 0.75, 1.0))
-	var bench_x := BoardLayout.slot_position(GameEnums.Zone.BENCH, 0).x - radius
-	var benched := roster.units.filter(func(u: MonsterInstance) -> bool: return u.zone == GameEnums.Zone.BENCH).size()
-	draw_string(font, Vector2(bench_x, BoardLayout.BENCH_Y + label_dy), "BENCH %d/%d" % [benched, roster.bench_size], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.8, 0.8, 0.8))
-	draw_string(font, Vector2(field.position.x, 12), "Enemy side above", HORIZONTAL_ALIGNMENT_CENTER, field.size.x, 10, Color(1, 1, 1, 0.35))
 
 
 ## GDD readability: while a monster is dragged, the row its passive wants
@@ -399,4 +459,101 @@ func _draw_full_tint(radius: float) -> void:
 
 
 func _draw_slot(center: Vector2, radius: float, color: Color) -> void:
-	draw_rect(Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0), color, false, 2.0)
+	var rect := Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0)
+	if slot_texture:
+		# Gold-rimmed tile for the leader spots; the row tint stays as a faint wash.
+		# Inset marks cut into the ground; the row colour stays as a faint wash.
+		draw_texture_rect(leader_texture if color.r > 0.95 and color.g > 0.8 else slot_texture, rect, false)
+		draw_rect(rect.grow(-4), Color(color, 0.08))
+		return
+	draw_rect(rect, color, false, 2.0)
+
+
+## Bench tray layout: places it on the gate bar, works out where its sockets
+## are in the world for this camera, and keeps tray monsters screen-sized.
+func _update_tray() -> void:
+	var room: Rect2 = tray_room.call()
+	var shown := interactive and roster != null and room.size.x > 0.0
+	_tray.visible = shown
+	var leader := roster.leader() if roster else null
+	_leader_fx.visible = shown and leader != null
+	if not shown:
+		return
+	_glow_time += get_process_delta_time()
+	_tray.queue_redraw()
+	if leader and int(leader.data.element) != _leader_element:
+		_leader_element = int(leader.data.element)
+		_tray_leader_tex = load("res://Sprites/UI/arcane/x2/leader_%s.png" % ActBanner.NAMES[leader.data.element])
+		_leader_fx.element = leader.data.element
+	var count := roster.bench_size
+	var slot := TRAY_SLOT
+	var fixed := TRAY_SIDE * 2.0 + TRAY_LABEL + TRAY_GAP * 2.0
+	var width := fixed + (count + 1) * (slot + TRAY_GAP)
+	if width > room.size.x:
+		slot = (room.size.x - fixed) / (count + 1) - TRAY_GAP
+		width = room.size.x
+	var rect := Rect2(room.position.x + (room.size.x - width) / 2.0, room.end.y - TRAY_HEIGHT, width, TRAY_HEIGHT)
+	var xf := get_global_transform_with_canvas()
+	if rect == _tray_screen and xf == _tray_xf and BoardLayout.bench_world.size() == count:
+		return
+	_tray_screen = rect
+	_tray_slot = slot
+	_tray_xf = xf
+	var inv := xf.affine_inverse()
+	var y := rect.position.y + TRAY_TOP + slot / 2.0
+	var x0 := rect.position.x + TRAY_SIDE + TRAY_LABEL + slot / 2.0
+	var bench: Array[Vector2] = []
+	for i in count:
+		bench.append(inv * Vector2(x0 + i * (slot + TRAY_GAP), y))
+	BoardLayout.bench_world = bench
+	BoardLayout.leader_bench_world = inv * Vector2(rect.end.x - TRAY_SIDE - slot / 2.0, y)
+	# The element effect over the Leader spot, screen-sized like the tray.
+	var fx_rect := Rect2(Vector2(rect.end.x - TRAY_SIDE - slot - 4.0, y - slot / 2.0 - 4.0), Vector2(slot + 8.0, slot + 8.0))
+	_leader_fx.position = inv * fx_rect.position
+	_leader_fx.scale = Vector2.ONE / maxf(xf.get_scale().x, 0.01)
+	_leader_fx.size = fx_rect.size
+	_leader_fx.band_override = Rect2(Vector2.ZERO, fx_rect.size)
+	for unit: MonsterInstance in _tokens:
+		if not (_dragging and unit == _pressed_unit):
+			_tokens[unit].position = BoardLayout.slot_position(unit.zone, unit.slot_index)
+			_fit_tray_token(unit, _tokens[unit])
+	_tray.queue_redraw()
+	queue_redraw()
+
+
+func _fit_tray_token(unit: MonsterInstance, token: MonsterToken) -> void:
+	if unit.is_on_field():
+		token.scale = Vector2.ONE
+		token.z_index = 0
+		return
+	var zoom := get_global_transform_with_canvas().get_scale().x
+	token.scale = Vector2.ONE * (_tray_slot / (BoardLayout.SLOT_RADIUS * 2.0)) / maxf(zoom, 0.01)
+	token.z_index = TRAY_TOKEN_Z
+
+
+func _draw_tray() -> void:
+	# Drawn in screen pixels, so the 2x kit stays crisp at any zoom.
+	_tray.draw_set_transform_matrix(get_global_transform_with_canvas().affine_inverse())
+	_tray.draw_style_box(_tray_style, _tray_screen)
+	var y := _tray_screen.position.y + TRAY_TOP
+	var size := Vector2(_tray_slot, _tray_slot)
+	var x := _tray_screen.position.x + TRAY_SIDE + TRAY_LABEL
+	for i in roster.bench_size:
+		_tray.draw_texture_rect(_tray_slot_tex, Rect2(Vector2(x + i * (_tray_slot + TRAY_GAP), y), size), false)
+	var leader_x := _tray_screen.end.x - TRAY_SIDE - _tray_slot
+	var leader_rect := Rect2(Vector2(leader_x, y), size)
+	if _leader_element >= 0:
+		# A soft pulsing glow in the element's colour behind the spot.
+		var glow: Color = ActBanner.FX[_leader_element][0]
+		var pulse := 0.55 + 0.45 * sin(_glow_time * 3.0)
+		for i in 4:
+			_tray.draw_rect(leader_rect.grow(2.0 + i * 2.0), Color(glow, (0.16 - i * 0.035) * pulse))
+	_tray.draw_texture_rect(_tray_leader_tex, leader_rect, false)
+	# A thin silver divider between the bench and the leader spot.
+	var div_x := leader_x - TRAY_GAP
+	_tray.draw_line(Vector2(div_x, y + 4), Vector2(div_x, y + _tray_slot - 4), Color("#5a698a"), 2.0)
+
+
+## Height of the tray on screen (the prep camera keeps the field above it).
+static func tray_height() -> float:
+	return TRAY_HEIGHT

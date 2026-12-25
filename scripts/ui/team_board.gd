@@ -21,6 +21,10 @@ var accept_drop: Callable
 var on_drop: Callable
 ## (unit) -> bool: monsters shown greyed out (e.g. loaded into a shop station).
 var dimmed: Callable
+## Draw slots with the battle board kit (field slot marks, purple bench
+## sockets, the leader spot) instead of coloured boxes (shop; Chronicle
+## 2026-12-24).
+var kit := false
 
 
 func show_roster(roster: Roster) -> void:
@@ -59,4 +63,5 @@ func _add_row(title: String, slot_units: Array, color: Color) -> void:
 	for slot_unit in slot_units:
 		var slot := TeamSlot.new()
 		row.add_child(slot)
+		slot.kind = title
 		slot.setup(slot_unit, self, color)

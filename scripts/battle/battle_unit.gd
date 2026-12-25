@@ -111,6 +111,14 @@ var _opening_stun_used := false
 var _target: BattleUnit
 var _visual: MonsterVisual
 var _lunge_tween: Tween
+## The attack or skill animation being played (null when none).
+var _action: UnitAction
+## The leader's power-up before its ultimate.
+var _power_up: UnitAction
+## Seconds an attack was ready but had to wait for a skill animation; the
+## next attack cooldowns are shorter by this, so attack numbers stay.
+var _owed_time := 0.0
+var _is_walking := false
 
 # Synergy effect values for this unit (0 when inactive).
 var _fire_burn_percent := 0.0
@@ -338,6 +346,7 @@ func tick(delta: float) -> void:
 		modulate.a = 0.35 if _dive_time > 0.0 else 1.0
 		return
 	PassiveRules.tick(self, delta)
+	_visual.hold = _stun_time > 0.0 and not is_powering_up()
 	if _stun_time > 0.0:
 		_stun_time -= delta
 		return
@@ -345,7 +354,44 @@ func tick(delta: float) -> void:
 	_tick_skill(delta)
 	if arena.leader_unit == self and arena.ultimate_enabled():
 		ultimate_progress = minf(ultimate_progress + delta / GameData.balance.ultimate_fill_seconds, 1.0)
-	_tick_combat(delta)
+	if _is_busy():
+		_wait_for_action(delta)
+	else:
+		_tick_combat(delta)
+	if _is_walking:
+		_visual.walk(stat(GameEnums.Stat.SPEED))
+	else:
+		_visual.loop("idle")
+
+
+## True until the blow of the current animation has landed.
+func _is_busy() -> bool:
+	return is_powering_up() or (_action != null and _action.is_locked())
+
+
+## Stands (or dashes) through an animation until its blow lands.
+func _wait_for_action(delta: float) -> void:
+	_is_walking = false
+	_attack_cooldown -= delta
+	if _attack_cooldown <= 0.0:
+		_owed_time += delta
+	if is_powering_up():
+		return
+	if _action.dash_target:
+		position = _dash_position(delta)
+	else:
+		position = arena.clamp_to_field(position + arena.separation_push(self) * delta)
+	_action.advance(delta)
+
+
+## Where the dash is `delta` seconds from now: it slides next to its target.
+func _dash_position(delta: float) -> Vector2:
+	_target = _action.dash_target
+	var side := (_action.dash_from - _target.position).normalized()
+	if side == Vector2.ZERO:
+		side = Vector2.DOWN
+	var goal := arena.clamp_to_field(_target.position + side * MELEE_REACH * 0.8)
+	return _action.dash_from.lerp(goal, _action.dash_progress(delta))
 
 
 func _tick_effects(delta: float) -> void:
@@ -376,32 +422,123 @@ func _tick_skill(delta: float) -> void:
 	if data.skill == null:
 		return
 	skill_progress += delta * stat(GameEnums.Stat.SKILL_RATE) / data.skill.interval
-	if skill_progress >= 1.0 and _current_target_valid():
+	if skill_progress >= 1.0 and _current_target_valid() and not _is_busy():
 		skill_progress = 0.0
-		SkillCaster.cast(self, data.skill)
-		arena.report_skill(self)
-		# GDD round 6: +2% ultimate charge per leader skill cast.
-		ultimate_progress = minf(ultimate_progress + GameData.balance.ultimate_fill_per_skill, 1.0)
-		GearRules.on_skill_cast(self, data.skill)
+		_start_skill()
+
+
+## Plays the skill animation: the effect starts on the art's frame and the
+## skill lands on the hit frame.
+func _start_skill() -> void:
+	var skill := data.skill
+	var anim := AssetPack.animation(data.id, "skill")
+	if anim.is_empty():
+		SkillCaster.cast(self, skill)
+		_after_skill()
+		return
+	_face(current_target())
+	_visual.play_once("skill")
+	_action = UnitAction.new()
+	var land_time := AssetPack.hit_time(anim)
+	if anim.kind == "zigzag_path":
+		land_time = AssetPack.frame_time(anim, anim.start)
+	var art_time := minf(AssetPack.frame_time(anim, anim.fx_frame), land_time)
+	# The plan in use, in an array so the effect event can replace it.
+	var held := [SkillCaster.plan_cast(self, skill)]
+	SkillCaster.announce(held[0])
+	if skill.dash and not held[0].targets.is_empty():
+		var plan: SkillCast = held[0]
+		plan.has_dashed = true
+		_action.dash_target = plan.targets[plan.targets.size() - 1]
+		_action.dash_from = position
+		_action.dash_start = AssetPack.frame_time(anim, anim.start)
+		_action.dash_end = land_time
+		_face(_action.dash_target)
+		_action.add_event(art_time, SkillArt.play.bind(plan))
+	else:
+		# Targets are picked when the effect starts, then kept for the hit.
+		_action.add_event(art_time, func() -> void:
+			held[0] = SkillCaster.plan_cast(self, skill)
+			SkillArt.play(held[0])
+			if anim.kind == "zigzag_path":
+				_run_zigzag(held[0], AssetPack.frame_time(anim, anim.peak - anim.start)))
+	_action.add_event(land_time, func() -> void: _land_skill(held[0]))
+
+
+func _land_skill(plan: SkillCast) -> void:
+	if plan.skill.targets_enemies() and not plan.has_dashed and not plan.has_living_target():
+		# Everyone aimed at died during the wind-up: aim again.
+		plan = SkillCaster.plan_cast(self, plan.skill)
+	SkillCaster.land(plan)
+	_after_skill()
+
+
+func _after_skill() -> void:
+	arena.report_skill(self)
+	# GDD round 6: +2% ultimate charge per leader skill cast.
+	ultimate_progress = minf(ultimate_progress + GameData.balance.ultimate_fill_per_skill, 1.0)
+	GearRules.on_skill_cast(self, data.skill)
+
+
+## Zig Zag: the sprite runs through the targets and comes back; the unit
+## itself stays in place.
+func _run_zigzag(plan: SkillCast, seconds: float) -> void:
+	if plan.targets.is_empty():
+		return
+	var tween := create_tween()
+	for target in plan.targets:
+		tween.tween_property(_visual, "position", target.position - position, seconds / plan.targets.size())
+	tween.tween_property(_visual, "position", Vector2.ZERO, 0.2)
+
+
+## Plays the leader's power-up, then calls `release` on its trigger frame.
+func power_up(release: Callable) -> void:
+	var anim := AssetPack.animation(data.id, "ult")
+	_power_up = UnitAction.new()
+	if anim.is_empty():
+		_power_up.add_event(0.0, release)
+		return
+	_visual.hold = false
+	_visual.play_once("ult")
+	_power_up.add_event(AssetPack.frame_time(anim, anim.trigger), release)
+
+
+func is_powering_up() -> bool:
+	return _power_up != null and _power_up.is_locked()
+
+
+## Driven by Arena, so stuns and the leader bench do not stop it.
+func tick_power_up(delta: float) -> void:
+	if alive and is_powering_up():
+		_power_up.advance(delta)
+
+
+## Turns the sprite toward a unit.
+func _face(other: BattleUnit) -> void:
+	if other and absf(other.position.x - position.x) > 2.0:
+		_visual.flip_h = other.position.x < position.x
 
 
 func _tick_combat(delta: float) -> void:
 	_attack_cooldown -= delta
 	_target = _choose_target()
+	_is_walking = false
 	if _target == null:
 		return
 	var distance := position.distance_to(_target.position)
 	var reach := MELEE_REACH if row == GameEnums.Row.FRONT else stat(GameEnums.Stat.RANGE)
-	_visual.flip_h = _target.position.x < position.x if absf(_target.position.x - position.x) > 2.0 else _visual.flip_h
+	_face(_target)
 	if distance > reach:
 		var step := (_target.position - position).normalized() * stat(GameEnums.Stat.SPEED) * delta
 		position += step
+		_is_walking = true
+		_visual.stop_once()
 	elif _attack_cooldown <= 0.0:
-		_attack_cooldown = PassiveRules.cooldown_scale(self) / maxf(stat(GameEnums.Stat.ATTACK_SPEED), 0.05)
-		if row == GameEnums.Row.FRONT:
-			_melee_attack(_target)
-		else:
-			_ranged_attack()
+		var interval := PassiveRules.cooldown_scale(self) / maxf(stat(GameEnums.Stat.ATTACK_SPEED), 0.05)
+		var refund := minf(_owed_time, interval * 0.5)
+		_owed_time -= refund
+		_attack_cooldown = interval - refund
+		_start_attack(_target, _attack_cooldown)
 	position = arena.clamp_to_field(position + arena.separation_push(self) * delta)
 
 
@@ -424,9 +561,69 @@ func current_target() -> BattleUnit:
 	return _target if _current_target_valid() else arena.nearest_enemy(self)
 
 
+## Plays the row's attack animation; the blow lands on its hit frame and shots
+## leave on its release frame. Fast attackers play it faster.
+func _start_attack(target: BattleUnit, interval: float) -> void:
+	var key := "melee" if row == GameEnums.Row.FRONT else "ranged"
+	var anim := AssetPack.animation(data.id, key)
+	if anim.is_empty():
+		_land_attack(target)
+		return
+	var speed := maxf(AssetPack.seconds(anim) / interval, 1.0)
+	_visual.play_once(key, speed)
+	_action = UnitAction.new()
+	_action.add_event(AssetPack.hit_time(anim) / speed, _land_attack.bind(target))
+
+
+func _land_attack(target: BattleUnit) -> void:
+	if row != GameEnums.Row.FRONT:
+		if arena.enemies_in_range(self, stat(GameEnums.Stat.RANGE)).is_empty():
+			_attack_cooldown = 0.0  # nobody left to shoot at: attack again at once
+			return
+		_ranged_attack()
+		return
+	if not target.alive:
+		target = _choose_target()
+		if target == null or position.distance_to(target.position) > MELEE_REACH:
+			_attack_cooldown = 0.0
+			return
+	_play_melee_effect(target)
+	_melee_attack(target)
+
+
+## The attack's own slash or bite; a leader whose attack is ranged uses its
+## element's claw slash.
+func _play_melee_effect(target: BattleUnit) -> void:
+	var anim := AssetPack.animation(data.id, "melee")
+	if anim.is_empty():
+		return
+	var strip: String = anim.fx
+	if anim.kind != "melee":
+		strip = "%s_claw_slash_s%d" % [AssetPack.element_key(data.element), AssetPack.stage(data)]
+	arena.effects.play_aimed(strip, target.position, target.position - position)
+
+
+## Strip of this monster's shots: its own, or its element's orb for a leader
+## whose attack is melee. Hopping skills (`as_attack` false) need a strip
+## that flies, so beams and drops use the element's dart.
+func shot_strip(as_attack := false) -> String:
+	var anim := AssetPack.animation(data.id, "ranged")
+	if anim.is_empty():
+		return ""
+	if anim.kind == "proj" or (as_attack and anim.kind != "melee"):
+		return anim.fx
+	return "%s_proj_%s_s%d" % [AssetPack.element_key(data.element), "orb" if anim.kind == "melee" else "dart", AssetPack.stage(data)]
+
+
+## "proj", "beam" or "drop".
+func shot_kind() -> String:
+	var kind: String = AssetPack.animation(data.id, "ranged").get("kind", "proj")
+	return "proj" if kind == "melee" else kind
+
+
 func _melee_attack(target: BattleUnit) -> void:
 	var attack := data.melee_attack
-	if not _visual.play_animation(&"melee"):
+	if not _visual.has_strips() and not _visual.play_animation(&"melee"):
 		_play_lunge(target.position)
 	melee_hits += 1
 	attacks_made += 1
@@ -792,6 +989,9 @@ func dash_to(target: BattleUnit) -> void:
 func _die(killer: BattleUnit) -> void:
 	alive = false
 	hp = 0.0
+	for action: UnitAction in [_action, _power_up]:
+		if action:
+			action.cancel()
 	PassiveRules.on_death(self)
 	arena.report_death(self, killer)
 	var tween := create_tween()

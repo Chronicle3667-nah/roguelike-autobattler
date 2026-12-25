@@ -27,11 +27,12 @@ static func receive(piece: GearData, dialog: ChoiceDialog, source := "") -> void
 		var answer: Array = await BackpackFullDialog.ask(dialog.get_parent(), piece, not targets.is_empty())
 		match answer[0]:
 			"equip":
-				var names := PackedStringArray()
+				var cards: Array = []
+				var hints := PackedStringArray()
 				for unit in targets:
-					names.append("%s (%d / %d)" % [unit.data.display_name, unit.gear.size(), slots])
-				names.append("Back")
-				var pick := await dialog.ask("Equip %s on" % piece.display_name, "", names)
+					cards.append(unit.data)
+					hints.append("Gear %d / %d" % [unit.gear.size(), slots])
+				var pick := await dialog.ask_cards("Equip %s on" % piece.display_name, "", cards, PackedStringArray(["Back"]), true, -1, hints)
 				if pick < targets.size():
 					targets[pick].gear.append(piece)
 					RunState.roster.changed.emit()
